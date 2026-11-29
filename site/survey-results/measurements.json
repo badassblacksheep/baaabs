@@ -149,13 +149,15 @@
       "id": "CH-001",
       "name": "Chassis rail outside-to-outside width",
       "date": "2026-11-28",
-      "value": 33.5
+      "value": 33.5,
+      "notes": "Front inward-facing rail pair; do not apply to rear outward-facing channel section."
     },
     {
       "id": "CH-002",
       "name": "Chassis rail inside-to-inside width",
       "date": "2026-11-28",
-      "value": 27
+      "value": 27,
+      "notes": "Front inward-facing rail pair; do not apply to rear outward-facing channel section."
     },
     {
       "id": "CH-003",
@@ -197,6 +199,20 @@
       "date": "2026-11-28",
       "value": 22.5,
       "notes": "Sidewall reads 11R22.5, Goodyear G661 HSA, radial tubeless; photographed wheel has ten lugs. Other tires and load range unconfirmed."
+    },
+    {
+      "id": "CH-007",
+      "name": "Front rail flange width",
+      "date": "2026-11-28",
+      "value": 3.25,
+      "notes": "Owner confirmed front C-channel openings face inward."
+    },
+    {
+      "id": "CH-008",
+      "name": "Rear rail flange width",
+      "date": "2026-11-28",
+      "value": 3.5,
+      "notes": "Owner confirmed rear C-channel openings face outward. Rear pair spacing, height and thickness not separately measured."
     }
   ],
   "inferences": {
@@ -268,14 +284,28 @@
       "notes": "Compare with prior 427-inch roof centerline length. Preserve raw readings; no forced closure. Absolute R7/R8 and relation to actual bows/pillars remain unverified."
     },
     "chassis_rail_geometry": {
-      "profile": "nominal inward-facing C-channel; orientation and exact cross-section to verify",
+      "profile": "Front C-channels open inward; rear C-channels open outward, owner observed. Transition geometry unmeasured.",
       "individual_flange_width": 3.25,
       "geometric_centerline_spacing": 30.25,
       "web_thickness": 0.25,
       "web_thickness_status": "owner assumption, not directly measured",
       "top_above_ground": 40,
       "midheight_above_ground": 35,
-      "notes": "Width and midpoint derivations assume identical symmetric rails and inside readings at flange tips. No material grade, section rating, attachment design or load capacity verified."
+      "notes": "Front width and midpoint derivations assume identical symmetric front rails and inside readings at flange tips. Do not apply front width or centerline spacing to rear. Location of previous height, thickness and elevation readings not separately specified for each section. No material grade, section rating, attachment design or load capacity verified.",
+      "front": {
+        "flange_width": 3.25,
+        "opening": "inward",
+        "outside_width": 33.5,
+        "inside_width": 27,
+        "geometric_centerline_spacing": 30.25
+      },
+      "rear": {
+        "flange_width": 3.5,
+        "opening": "outward",
+        "outside_width": null,
+        "inside_width": null,
+        "geometric_centerline_spacing": null
+      }
     },
     "tire_geometry": {
       "observed_make": "Goodyear",
@@ -295,7 +325,8 @@
     "Absolute pillar offsets and rear endpoint membership",
     "Full structural bow and body mount map, portal geometry, chassis rail web thickness/material/section details, absolute R7/R8 offsets",
     "Wheel track, actual loaded hub height, tire load range and all-wheel fitment, vehicle-specific mass/axle loads",
-    "Window/door openings, engine enclosure and wheel well intrusions"
+    "Window/door openings, engine enclosure and wheel well intrusions",
+    "Rear rail pair spacing, rear rail height and thickness, longitudinal transition between inward- and outward-facing channels."
   ],
   "release": "No fabrication or occupancy release. Geometry, structural capacity, attachments and load paths require verification.",
   "last_survey_date": "2026-11-28"
