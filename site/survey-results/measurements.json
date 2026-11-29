@@ -213,6 +213,13 @@
       "date": "2026-11-28",
       "value": 3.5,
       "notes": "Owner confirmed rear C-channel openings face outward. Rear pair spacing, height and thickness not separately measured."
+    },
+    {
+      "id": "CH-009",
+      "name": "Rear chassis rail outside-to-outside width",
+      "date": "2026-11-28",
+      "value": 41,
+      "notes": "Owner-reported exterior envelope of outward-facing rear channels."
     }
   ],
   "inferences": {
@@ -302,9 +309,10 @@
       "rear": {
         "flange_width": 3.5,
         "opening": "outward",
-        "outside_width": null,
-        "inside_width": null,
-        "geometric_centerline_spacing": null
+        "outside_width": 41,
+        "inside_width": 34,
+        "geometric_centerline_spacing": 37.5,
+        "derived_notes": "Inside width and geometric envelope midpoint spacing inferred assuming identical 3.5-inch channels and outside measurement across flange extremities; verify directly. Not section centroid spacing."
       }
     },
     "tire_geometry": {
@@ -326,7 +334,7 @@
     "Full structural bow and body mount map, portal geometry, chassis rail web thickness/material/section details, absolute R7/R8 offsets",
     "Wheel track, actual loaded hub height, tire load range and all-wheel fitment, vehicle-specific mass/axle loads",
     "Window/door openings, engine enclosure and wheel well intrusions",
-    "Rear rail pair spacing, rear rail height and thickness, longitudinal transition between inward- and outward-facing channels."
+    "Rear rail inside spacing, rear rail height and thickness, longitudinal transition between inward- and outward-facing channels."
   ],
   "release": "No fabrication or occupancy release. Geometry, structural capacity, attachments and load paths require verification.",
   "last_survey_date": "2026-11-28"
