@@ -220,6 +220,13 @@
       "date": "2026-11-28",
       "value": 41,
       "notes": "Owner-reported exterior envelope of outward-facing rear channels."
+    },
+    {
+      "id": "CH-010",
+      "name": "Rear chassis rail inside-to-inside width",
+      "date": "2026-11-28",
+      "value": 34.5,
+      "notes": "Owner-reported direct measurement of outward-facing rear rail pair; supersedes inferred 34 in."
     }
   ],
   "inferences": {
@@ -310,9 +317,9 @@
         "flange_width": 3.5,
         "opening": "outward",
         "outside_width": 41,
-        "inside_width": 34,
-        "geometric_centerline_spacing": 37.5,
-        "derived_notes": "Inside width and geometric envelope midpoint spacing inferred assuming identical 3.5-inch channels and outside measurement across flange extremities; verify directly. Not section centroid spacing."
+        "inside_width": 34.5,
+        "geometric_centerline_spacing": 37.75,
+        "derived_notes": "Geometric envelope midpoint spacing (41 + 34.5)/2 = 37.75 in, assuming symmetric readings. Raw widths imply 3.25 in per rail, 0.25 in less than separately reported 3.5 in flange width; total closure residual 0.5 in. Retain all readings and verify common datums and section location; not section centroid spacing."
       }
     },
     "tire_geometry": {
@@ -334,7 +341,7 @@
     "Full structural bow and body mount map, portal geometry, chassis rail web thickness/material/section details, absolute R7/R8 offsets",
     "Wheel track, actual loaded hub height, tire load range and all-wheel fitment, vehicle-specific mass/axle loads",
     "Window/door openings, engine enclosure and wheel well intrusions",
-    "Rear rail inside spacing, rear rail height and thickness, longitudinal transition between inward- and outward-facing channels."
+    "Rear rail spacing/flange datum reconciliation, rear rail height and thickness, longitudinal transition between inward- and outward-facing channels."
   ],
   "release": "No fabrication or occupancy release. Geometry, structural capacity, attachments and load paths require verification.",
   "last_survey_date": "2026-11-28"
