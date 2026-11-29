@@ -341,6 +341,21 @@
       "loaded_radius_status": "model estimate, not measured or verified for this exact tire",
       "catalog_reference": "https://www.giga-tires.com/11-22.5/goodyear-tires/g661/tirecode/138953337",
       "notes": "Catalog diameter and width refer to matching size/model listing, not a field measurement. Verify all tires, load range and actual loaded hub height."
+    },
+    "rear_attachment_study": {
+      "status": "candidate investigation only; not fabrication or occupancy release",
+      "notes": [
+        "Front and rear transverse sill interfaces must be treated separately given measured section widths and opposite channel orientations.",
+        "Investigate existing web holes and OEM attachment provisions for reversible mounting; no assumption that holes are approved or rated. Verify OEM body-builder guidance before drilling, welding, or loading existing holes or flanges.",
+        "Preserve powertrain movement, cooling airflow, hoses, wiring, service access and body/chassis relative movement. Verify complete load paths, fastener geometry and local rail strength, fatigue, corrosion and remaining thickness."
+      ],
+      "next_measurements": [
+        "Rear rail bottom elevation above ground at documented suspension state; rear flange/web thickness.",
+        "Channel transition location and elevation relative to rear axle centerline.",
+        "Map existing hole diameters, pitch, vertical offsets, edge distances, side, longitudinal coordinates and existing fastener function.",
+        "Trace gusseted member to body/floor; document floor elevation and existing body-to-chassis mount interfaces.",
+        "Underbody access only with rated mechanical support independent of air suspension and appropriate wheel chocks."
+      ]
     }
   },
   "unmeasured": [
@@ -353,5 +368,31 @@
     "Rear rail spacing/flange datum reconciliation, rear rail thickness, longitudinal transition between inward- and outward-facing channels."
   ],
   "release": "No fabrication or occupancy release. Geometry, structural capacity, attachments and load paths require verification.",
-  "last_survey_date": "2026-11-28"
+  "last_survey_date": "2026-11-28",
+  "photographic_observations": [
+    {
+      "id": "PHOTO-20261128-REAR-01",
+      "date": "2026-11-28",
+      "source": "Owner-supplied underbody photograph IMG_8050.jpeg",
+      "region": "Rear powertrain compartment",
+      "observations": [
+        "Apparent longitudinal rail and transverse steel members adjacent to cast powertrain housings.",
+        "Finned heat exchanger, fan, piping, hoses and wiring occupy the space around the rear rail."
+      ],
+      "limitations": "Exact component identification, clearances, vehicle-side designation and longitudinal position not established from image."
+    },
+    {
+      "id": "PHOTO-20261128-REAR-02",
+      "date": "2026-11-28",
+      "source": "Owner-supplied rear underbody close-ups: IMG_441CBEE8-DF0C-4FD5-B63F-F145242DC54A.jpeg; IMG_295B7E81-48CA-4BC0-83F2-8C8006BCE0D5.jpeg; IMG_5A914272-8228-4F5A-806F-1F400E2199E1.jpeg. Original images remain in conversation; this record preserves observations only.",
+      "region": "Rear outward-facing C-channel, adjacent brackets",
+      "observations": [
+        "Visible web and flange surfaces with multiple apparently unoccupied round web holes.",
+        "Gusset-like plate at a transverse member near the upper rail region; exact joint construction and load path unverified.",
+        "Existing bolted hardware near the lower flange; purpose and attachment details unknown.",
+        "Visible rust, coating deterioration and surface irregularity; depth of corrosion and remaining thickness cannot be determined from photographs."
+      ],
+      "limitations": "No scale or confirmed axle datum in the close-ups; no hole diameter, pitch, capacity or material grade established. Photographs are evidence of geometry, not approved mounting points."
+    }
+  ]
 }
