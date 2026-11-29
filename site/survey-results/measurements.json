@@ -65,6 +65,138 @@
       "name": "Typical window pillar pitch",
       "value": 29,
       "notes": "Front-to-first and last-to-rear intervals shorter; 14 pillars, 15 total reference positions including front; rear endpoint membership unclear."
+    },
+    {
+      "id": "ROOF-001",
+      "name": "Major transverse exterior rivet seam count",
+      "date": "2026-11-28",
+      "value": 8,
+      "notes": "Count, not inches; varying placement. Seam lines are not verified structural bows."
+    },
+    {
+      "id": "ROOF-002",
+      "name": "Front roof edge to R1",
+      "date": "2026-11-28",
+      "value": 38
+    },
+    {
+      "id": "ROOF-003",
+      "name": "Front roof edge to R2",
+      "date": "2026-11-28",
+      "range": [
+        67,
+        68
+      ]
+    },
+    {
+      "id": "ROOF-004",
+      "name": "Front roof edge to R3",
+      "date": "2026-11-28",
+      "value": 125
+    },
+    {
+      "id": "ROOF-005",
+      "name": "Front roof edge to R4",
+      "date": "2026-11-28",
+      "value": 182
+    },
+    {
+      "id": "ROOF-006",
+      "name": "Front roof edge to R5",
+      "date": "2026-11-28",
+      "value": 240
+    },
+    {
+      "id": "ROOF-007",
+      "name": "Front roof edge to R6",
+      "date": "2026-11-28",
+      "range": [
+        297,
+        298
+      ]
+    },
+    {
+      "id": "ROOF-008",
+      "name": "Typical major seam spacing",
+      "date": "2026-11-28",
+      "range": [
+        57,
+        58
+      ],
+      "approximate": true,
+      "notes": "Exterior rivet seams, not verified structural member centerlines."
+    },
+    {
+      "id": "ROOF-009",
+      "name": "R6 to R7",
+      "date": "2026-11-28",
+      "value": 57
+    },
+    {
+      "id": "ROOF-010",
+      "name": "R7 to R8",
+      "date": "2026-11-28",
+      "value": 57
+    },
+    {
+      "id": "ROOF-011",
+      "name": "R8 to rear roof edge",
+      "date": "2026-11-28",
+      "value": 14,
+      "approximate": true
+    },
+    {
+      "id": "CH-001",
+      "name": "Chassis rail outside-to-outside width",
+      "date": "2026-11-28",
+      "value": 33.5
+    },
+    {
+      "id": "CH-002",
+      "name": "Chassis rail inside-to-inside width",
+      "date": "2026-11-28",
+      "value": 27
+    },
+    {
+      "id": "CH-003",
+      "name": "Chassis rail overall height",
+      "date": "2026-11-28",
+      "value": 10
+    },
+    {
+      "id": "CH-004",
+      "name": "Bottom flange thickness",
+      "date": "2026-11-28",
+      "value": 0.25,
+      "approximate": true
+    },
+    {
+      "id": "CH-005",
+      "name": "Top flange thickness",
+      "date": "2026-11-28",
+      "value": 0.25,
+      "approximate": true
+    },
+    {
+      "id": "CH-006",
+      "name": "Bottom of chassis rail above ground",
+      "date": "2026-11-28",
+      "value": 30,
+      "notes": "At surveyed suspension/load condition; location along rail not recorded."
+    },
+    {
+      "id": "WH-001",
+      "name": "Observed tire outside diameter",
+      "date": "2026-11-28",
+      "value": 40,
+      "approximate": true
+    },
+    {
+      "id": "WH-002",
+      "name": "Photographed tire rim diameter",
+      "date": "2026-11-28",
+      "value": 22.5,
+      "notes": "Sidewall reads 11R22.5, Goodyear G661 HSA, radial tubeless; photographed wheel has ten lugs. Other tires and load range unconfirmed."
     }
   ],
   "inferences": {
@@ -107,15 +239,64 @@
       },
       "candidate_four_pitch_shore_spacing": 116,
       "notes": "No absolute pillar phase or full bow map established. Count/datum ambiguity: 14 interior pillars imply 13 typical intervals (377 in) plus two end intervals; if 15 total positions instead include both endpoints, 12 typical intervals (348 in) plus two short intervals. Do not fit to aisle or roof length without common datums. Retain existing nominal phase provisionally if needed; show end spacing as assumption."
+    },
+    "roof_seam_layout": {
+      "datum": "x=0 at front top roof edge, positive aft; distinct from bumper datum",
+      "derived_from_front": {
+        "R7": [
+          354,
+          355
+        ],
+        "R8": [
+          411,
+          412
+        ],
+        "rear": [
+          425,
+          426
+        ]
+      },
+      "derived_from_rear": {
+        "R8": 413,
+        "R7": 356,
+        "R6": 299
+      },
+      "closure_residual": [
+        1,
+        2
+      ],
+      "notes": "Compare with prior 427-inch roof centerline length. Preserve raw readings; no forced closure. Absolute R7/R8 and relation to actual bows/pillars remain unverified."
+    },
+    "chassis_rail_geometry": {
+      "profile": "nominal inward-facing C-channel; orientation and exact cross-section to verify",
+      "individual_flange_width": 3.25,
+      "geometric_centerline_spacing": 30.25,
+      "web_thickness": 0.25,
+      "web_thickness_status": "owner assumption, not directly measured",
+      "top_above_ground": 40,
+      "midheight_above_ground": 35,
+      "notes": "Width and midpoint derivations assume identical symmetric rails and inside readings at flange tips. No material grade, section rating, attachment design or load capacity verified."
+    },
+    "tire_geometry": {
+      "observed_make": "Goodyear",
+      "observed_model": "G661 HSA",
+      "observed_size": "11R22.5",
+      "catalog_nominal_diameter": 41.8,
+      "catalog_section_width": 10.8,
+      "provisional_loaded_radius": 19.5,
+      "loaded_radius_status": "model estimate, not measured or verified for this exact tire",
+      "catalog_reference": "https://www.giga-tires.com/11-22.5/goodyear-tires/g661/tirecode/138953337",
+      "notes": "Catalog diameter and width refer to matching size/model listing, not a field measurement. Verify all tires, load range and actual loaded hub height."
     }
   },
   "unmeasured": [
     "Exterior width, exterior roof crown/eave heights and cross-section",
     "Floor elevation relative to ground/chassis",
     "Absolute pillar offsets and rear endpoint membership",
-    "Full structural bow and body mount map, chassis rails and portal geometry",
-    "Wheel track, tire dimensions and vehicle-specific mass/axle loads",
+    "Full structural bow and body mount map, portal geometry, chassis rail web thickness/material/section details, absolute R7/R8 offsets",
+    "Wheel track, actual loaded hub height, tire load range and all-wheel fitment, vehicle-specific mass/axle loads",
     "Window/door openings, engine enclosure and wheel well intrusions"
   ],
-  "release": "No fabrication or occupancy release. Geometry, structural capacity, attachments and load paths require verification."
+  "release": "No fabrication or occupancy release. Geometry, structural capacity, attachments and load paths require verification.",
+  "last_survey_date": "2026-11-28"
 }
