@@ -25,7 +25,7 @@ function show() {
   status.textContent = ({donor:'Earl with the shell and dance floor removed. Drag to orbit.',roof:'Eight transverse seams follow the rolled roof from the front edge aft.',front:'Front transverse sill and seats over the inward-opening channels.',rear:'Rear transverse sill and seats over the outward-opening channels.',event:'Both wings deployed, support arms extended and the safety railing in place.'})[view];
 }
 viewer.addEventListener('load',()=>{
-  originals = viewer.model.materials.map(m=>[m,[...m.pbrMetallicRoughness.baseColorFactor],m.getAlphaMode(),m.getAlphaCutoff()]);
+  originals = viewer.model.materials.filter(m=>m.isLoaded).map(m=>[m,[...m.pbrMetallicRoughness.baseColorFactor],m.getAlphaMode(),m.getAlphaCutoff()]);
   show();
 });
 viewer.addEventListener('error',()=>{status.textContent='The interactive model could not load. The GLB download and field dimensions are available below.';});
