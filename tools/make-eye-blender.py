@@ -195,7 +195,7 @@ def add_survey_guides(doc):
     inch = .0254
     def metres(key):
         return readings[key]['value'] * inch
-    group = bpy.data.collections.new('Survey rulers · ' + meta['survey_date'])
+    group = bpy.data.collections.new('Survey rulers · ' + meta.get('field_survey_date',meta['survey_date']))
     bpy.context.scene.collection.children.link(group)
     group.hide_render = True
     group['placement'] = 'Centered for comparison. Aisle endpoints, absolute pillar position, roof endpoints and cabin floor elevation need field registration.'
@@ -217,13 +217,23 @@ def add_survey_guides(doc):
                           ('INT-006','one typical pillar interval',floor+wall)]:
         span = metres(key)
         ruler(key + ' · ' + label, [(middle-span/2,0,z), (middle+span/2,0,z)])
+    if 'roof_stations_in' in meta:
+        for i,station in enumerate(meta['roof_stations_in'],1):
+            x = meta['roof_front_world_x_m'] + station*inch
+            ruler(f'R{i} · {station:g} in aft of roof edge', [(x,-half,3.15),(x,half,3.15)])
+        for end,keys in [('front',('CH-001','CH-002','CH-003')),('rear',('CH-009','CH-010','CH-011'))]:
+            x = meta['portal_x_world_m'][end]
+            z = metres('CH-006')+metres(keys[2])
+            for key in keys[:2]:
+                width = metres(key)
+                ruler(key+' · '+end+' rail pair',[(x,-width/2,z),(x,width/2,z)])
     group.hide_viewport = True
 
 
 def verify(destination, doc):
     bpy.ops.wm.open_mainfile(filepath=str(destination))
     scene = bpy.context.scene
-    if doc['asset'].get('extras',{}).get('roof_iteration')=='09':
+    if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10'):
         for pose,layer,other in [('folded','Road','Event'),('event','Event','Road')]:
             objs=[o for o in scene.view_layers[layer].objects if o.get('floor_role')=='slide arm']
             assert len(objs)==8 and all(o.get('floor_pose')==pose for o in objs)
@@ -326,7 +336,7 @@ if __name__ == "__main__":
     source, destination = [Path(arg).resolve() for arg in sys.argv[sys.argv.index("--") + 1:]]
     doc = gltf_document(source)
     populate_scene(source)
-    if doc['asset'].get('extras',{}).get('roof_iteration')=='09':
+    if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10'):
         install_floor_views(bpy.context.scene)
     if (visibility := doc['asset'].get('extras', {}).get('panelVisibility')):
         install_panel_visibility(bpy.context.scene, visibility)

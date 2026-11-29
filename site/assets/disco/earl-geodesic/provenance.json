@@ -1,6 +1,6 @@
 {
-  "source": "site/assets/models/earl-survey-fit.glb",
-  "source_sha256": "326096908ae635e85e18dcb9c5f5c1714df84ac8f53768866c343df62b341159",
+  "source": "site/assets/models/baaabs-earl-iteration10.glb",
+  "source_sha256": "bf41c6a8440acddfa62a1fec3761b23f862f7a5ba4487735530a56a41e187c66",
   "frames": 192,
   "fps": 24,
   "eye_clip": "First 8 seconds of the authored Ovine Sauron show at 24 fps",

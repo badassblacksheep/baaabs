@@ -1,0 +1,11 @@
+{
+  "revision": "10",
+  "assetVersion": "rev10-field-1",
+  "glb": "baaabs-earl-iteration10.glb",
+  "blend": "baaabs-earl-iteration10.blend",
+  "survey": "survey-results/measurements.json",
+  "floor": "structural/floor-09/design.json",
+  "sectionDisplayLengthIn": 24,
+  "seatThicknessM": 0.028,
+  "shoeThicknessM": 0.034
+}

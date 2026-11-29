@@ -11,13 +11,15 @@ import numpy as np
 from dj_booth import read_accessor
 from dj_panel_layout import apply_sheet_spec, gltf_coordinates, install_piece, node_matrix, sheet_sources, transform_points
 from panel_skin import apply_panel_skin
+from field10 import CONFIG
+from field10_assembly import install_field_fit
 from floor09_assembly import install_folding_floor
 from survey_deck import install_deck
 from survey_fit import ARCHIVE_LAYOUT, ROOT, SURVEY, LongitudinalFit, donor_datums
 
 Model = runpy.run_path(str(ROOT / 'tools/build-animated-eyes.py'))['Model']
 MODELS = ROOT / 'site/assets/models'
-CURRENT = MODELS / 'earl-survey-fit.glb'
+CURRENT = MODELS / CONFIG['glb']
 LAYOUT = ROOT / 'site/assets/earl-panel-layout.json'
 
 
@@ -147,5 +149,6 @@ if __name__ == '__main__':
     recipe = json.loads((ROOT / 'site/assets/earl-deck-model.json').read_text())
     install_deck(model, recipe, donor_datums(model.doc)[0])
     install_folding_floor(model, donor_datums(model.doc)[0])
+    install_field_fit(model)
     apply_panel_skin(model)
     model.save(args.destination)

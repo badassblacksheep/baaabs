@@ -5,6 +5,7 @@ import subprocess
 
 import numpy as np
 
+from field10 import CONFIG, fit_portals
 from dj_booth import read_accessor
 from dj_panel_layout import gltf_coordinates, node_matrix, transform_points
 from survey_deck import member_matrix, mesh_bounds, set_matrix
@@ -13,7 +14,9 @@ RECIPE = Path(__file__).with_name('floor09-recipe.mjs')
 
 
 def floor_recipe():
-    return json.loads(subprocess.check_output(['node', str(RECIPE)]))
+    recipe = json.loads(subprocess.check_output(['node', str(RECIPE)]))
+    fit_portals(recipe['parts'])
+    return recipe
 
 
 def part_matrix(part, thickness, bumper):

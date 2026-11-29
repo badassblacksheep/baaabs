@@ -30,11 +30,12 @@ jobs:
       ANIMATED_EYE_MODEL: site/assets/models/earl-animated-eyes.glb
       WORKSHOP_MODEL: baaabs-earl-x-braced-workshop.glb
       STRUCTURAL_MODEL: baaabs-earl-iteration06-six-shores.glb
-      SURVEY_MODEL: earl-survey-fit.glb
-      BLENDER_MODEL: BAAABS-Animated-Eyes.blend
     steps:
       - name: Check out the site
         uses: actions/checkout@v4
+      - name: Read active model release
+        run: |
+          node -e "const r=require('./site/structural/field-10/design.json'); console.log('SURVEY_MODEL='+r.glb); console.log('BLENDER_MODEL='+r.blend)" >> "$GITHUB_ENV"
       - name: Check generated site configuration
         run: node tools/sync-site-config.mjs --check
       # Exact matches only: cached outputs must belong to these model inputs.
@@ -46,7 +47,7 @@ jobs:
           path: |
             ${{ env.ANIMATED_EYE_MODEL }}
             ${{ env.MODEL_BUILD_DIR }}
-          key: model-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/deploy-pages.yml', 'tools/build-animated-eyes.py', 'tools/dj_booth.py', 'tools/dj_panel_layout.py', 'tools/survey_fit.py', 'tools/survey_deck.py', 'tools/floor09_assembly.py', 'tools/floor09-recipe.mjs', 'site/structural/floor-09/*', 'site/structural/road-08/road.mjs', 'site/structural/road-08/design.json', 'site/structural/modular-07/design.json', 'site/structural/modular-07/backbone.mjs', 'site/structural/iteration-06-materials.json', 'site/assets/earl-deck-model.json', 'tools/build-survey-assembly.py', 'tools/panel_skin.py', 'site/assets/panel-skin.json', 'site/assets/images/materials/*.png', 'tools/panel_patterns.py', 'tools/flat_panels.py', 'reference/panels/earl-iteration06-layout.json', 'site/survey-results/measurements.json', 'site/assets/earl-symmetric-panel-register.csv', 'tools/infernal_eyes.py', 'tools/hypnotoad_eyes.py', 'tools/build-workshop-roof.py', 'tools/glb_bounds.py', 'tools/bake-structural06.mjs', 'tools/make-eye-blender.py', 'site/assets/models/earl-roof-attachment-study.glb', 'site/assets/models/baaabs-earl-symmetric-workshop.glb', 'site/assets/structural-models-06.json', 'site/assets/structural-preview-06.js', 'site/assets/earl-panel-layout.json') }}
+          key: model-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/deploy-pages.yml', 'tools/build-animated-eyes.py', 'tools/dj_booth.py', 'tools/dj_panel_layout.py', 'tools/survey_fit.py', 'tools/survey_deck.py', 'tools/field10.py', 'tools/field10_assembly.py', 'site/structural/field-10/design.json', 'tools/floor09_assembly.py', 'tools/floor09-recipe.mjs', 'site/structural/floor-09/*', 'site/structural/road-08/road.mjs', 'site/structural/road-08/design.json', 'site/structural/modular-07/design.json', 'site/structural/modular-07/backbone.mjs', 'site/structural/iteration-06-materials.json', 'site/assets/earl-deck-model.json', 'tools/build-survey-assembly.py', 'tools/panel_skin.py', 'site/assets/panel-skin.json', 'site/assets/images/materials/*.png', 'tools/panel_patterns.py', 'tools/flat_panels.py', 'reference/panels/earl-iteration06-layout.json', 'site/survey-results/measurements.json', 'site/assets/earl-symmetric-panel-register.csv', 'tools/infernal_eyes.py', 'tools/hypnotoad_eyes.py', 'tools/build-workshop-roof.py', 'tools/glb_bounds.py', 'tools/bake-structural06.mjs', 'tools/make-eye-blender.py', 'site/assets/models/earl-roof-attachment-study.glb', 'site/assets/models/baaabs-earl-symmetric-workshop.glb', 'site/assets/structural-models-06.json', 'site/assets/structural-preview-06.js', 'site/assets/earl-panel-layout.json') }}
       - name: Determine whether models require rebuilding
         id: model-build
         env:
@@ -104,6 +105,7 @@ jobs:
         run: |
           python3 tools/check-panel-skin.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           python3 tools/check-survey-deck.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
+          python3 tools/check-field10.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           node tools/bake-drive-model.mjs --check "$MODEL_BUILD_DIR/$SURVEY_MODEL"
       - uses: actions/setup-python@v5
         if: steps.model-build.outputs.rebuild_models == 'true'
@@ -128,11 +130,14 @@ jobs:
             test -s "$MODEL_BUILD_DIR/$asset"
             cp "$MODEL_BUILD_DIR/$asset" pages-dist/assets/models/
           done
+          # Preserve existing bookmarked download URLs.
+          cp "$MODEL_BUILD_DIR/$SURVEY_MODEL" pages-dist/assets/models/earl-survey-fit.glb
+          cp "$MODEL_BUILD_DIR/$BLENDER_MODEL" pages-dist/assets/models/BAAABS-Animated-Eyes.blend
           test -s "pages-dist/${ANIMATED_EYE_MODEL#site/}"
       - uses: actions/upload-artifact@v4
         with:
           name: baaabs-dj-blender
-          path: pages-dist/assets/models/${{ env.BLENDER_MODEL }}
+          path: .generated-models/*.blend
           compression-level: 0
       - name: Package the site
         uses: actions/upload-pages-artifact@v3

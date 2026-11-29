@@ -9,7 +9,8 @@ import zlib
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'site/assets/models/earl-survey-fit.glb'
+RELEASE = json.loads((ROOT/'site/structural/field-10/design.json').read_text())
+SOURCE = ROOT / 'site/assets/models' / RELEASE['glb']
 DEST = ROOT / 'site/assets/home-model'
 STEP = 2  # 12 fps, 16 seconds, including all three ovine ripple variants.
 

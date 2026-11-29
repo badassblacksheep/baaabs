@@ -47,11 +47,41 @@ replace('the_build.html', /<a data-panel-material[^>]*>/,
   '<a data-panel-material data-finish="'+escape(skin.name)+'" href="assets/'+escape(skin.reference)+'">');
 
 // Keep active model consumers, including static poster fallbacks, on one asset revision.
-const floorVersion=JSON.parse(read('structural/floor-09/design.json')).assetVersion;
-const currentAsset=/(earl-survey-fit\.glb|BAAABS-Animated-Eyes\.blend|earl-front-x-hero\.jpg|earl-symmetric\.jpg|earl-pitch-\d+\.jpg|earl-painted-panel-detail\.jpg|home-model\/(?:viewer\.js|shell\.mesh|poster\.jpg)|drive-model\.mesh|(?:game|renderer)\.js|floor-09\/report\.mjs)\?v=[\w.-]+/g;
-for(const page of ['index.html','pitch.html','eyes.html','the_build.html','script.js','structural/iteration-09.html',
+const release = JSON.parse(read('structural/field-10/design.json'));
+const fieldPage = 'structural/iteration-10.html';
+const survey = JSON.parse(read(release.survey));
+const readings = new Map(survey.measurements.map(m=>[m.id,m]));
+const value = id=>readings.get(id).value;
+const row = cells=>'<tr><th scope="row">'+escape(cells[0])+'</th>'+
+  cells.slice(1).map(cell=>'<td>'+escape(cell)+'</td>').join('')+'</tr>';
+const sections = survey.inferences.chassis_rail_geometry;
+replace(fieldPage,/<tbody id="rail-readings">[\s\S]*?<\/tbody>/,'<tbody id="rail-readings">'+
+  ['front','rear'].map(end=>{
+    const r=sections[end];
+    return row([end==='front'?'Front':'Rear',r.opening,...[r.outside_width,r.inside_width,r.height,r.flange_width].map(n=>n+' in')]);
+  }).join('')+'</tbody>');
+let lastRange;
+const roofRows = Array.from({length:value('ROOF-001')},(_,i)=>{
+  const id = 'ROOF-'+String(i<6?i+2:i+3).padStart(3,'0');
+  const m = readings.get(id);
+  const interval = i<6 ? m.range ?? [m.value,m.value] : lastRange.map(x=>x+m.value);
+  lastRange=interval;
+  const span=interval[0]===interval[1]?String(interval[0]):interval.join('–');
+  return row(['R'+(i+1),span+' in'+(i<6?'':' · chained'),(interval[0]+interval[1])/2+' in']);
+});
+replace(fieldPage,/<tbody id="roof-readings">[\s\S]*?<\/tbody>/,'<tbody id="roof-readings">'+roofRows.join('')+'</tbody>');
+replace(fieldPage,/<p id="wheel-reading">[\s\S]*?<\/p>/,'<p id="wheel-reading">The photographed '+
+  escape(survey.inferences.tire_geometry.observed_size)+' tire sets the wheel model to about '+value('WH-001')+
+  ' in outside diameter with a '+value('WH-002')+' in bead seat. All six tire positions use that envelope. The '+
+  survey.inferences.tire_geometry.provisional_loaded_radius+' in hub height is an estimate. The axle centers retain Earl’s measured '+
+  value('EXT-002')+' in wheelbase.</p>');
+const currentAsset=/(earl-survey-fit\.glb|BAAABS-Animated-Eyes\.blend|baaabs-earl-iteration\d+\.(?:glb|blend)|earl-front-x-hero\.jpg|earl-symmetric\.jpg|earl-pitch-\d+\.jpg|earl-painted-panel-detail\.jpg|home-model\/(?:viewer\.js|shell\.mesh|poster\.jpg)|drive-model\.mesh|(?:script|game|renderer)\.js|field-10\/report\.mjs)\?v=[\w.-]+/g;
+for(const page of ['index.html','pitch.html','eyes.html','the_build.html','script.js',fieldPage,
   'test-drive/index.html','test-drive/game.js','test-drive/renderer.js']){
-  changes.set(page,source(page).replace(currentAsset,(_,asset)=>asset+'?v='+floorVersion));
+  changes.set(page,source(page).replace(currentAsset,(_,asset)=>{
+    const file = asset.endsWith('.glb')?release.glb:asset.endsWith('.blend')?release.blend:asset;
+    return file+'?v='+release.assetVersion;
+  }));
 }
 
 const layerHash=createHash('sha256').update(read('panel-layers.js')).digest('hex').slice(0,10);

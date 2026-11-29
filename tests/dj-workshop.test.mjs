@@ -58,7 +58,8 @@ test('booth deep link and interior button set opposite sightlines at the same ta
   assert.equal(model.cameraTarget,target);
   assert.match(model.cameraOrbit,/^180deg 90deg/);
   assert.equal(q('#inspect-vertices').checked,false);
-  assert.ok(html.includes('assets/models/BAAABS-Animated-Eyes.blend'));
+  const release=JSON.parse(fs.readFileSync(new URL('structural/field-10/design.json',site),'utf8'));
+  assert.ok(html.includes('assets/models/'+release.blend));
 });
 
 test('every detachable piece occupies one flat sheet inside 5 × 10 ft stock', () => {
