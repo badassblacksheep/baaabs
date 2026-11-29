@@ -212,7 +212,7 @@
       "name": "Rear rail flange width",
       "date": "2026-11-28",
       "value": 3.5,
-      "notes": "Owner confirmed rear C-channel openings face outward. Rear pair spacing, height and thickness not separately measured."
+      "notes": "Owner confirmed rear C-channel openings face outward. Rear height and pair spacings recorded separately; thickness not separately measured."
     },
     {
       "id": "CH-009",
@@ -227,6 +227,13 @@
       "date": "2026-11-28",
       "value": 34.5,
       "notes": "Owner-reported direct measurement of outward-facing rear rail pair; supersedes inferred 34 in."
+    },
+    {
+      "id": "CH-011",
+      "name": "Rear chassis rail overall height",
+      "date": "2026-11-28",
+      "value": 10,
+      "notes": "Owner-reported direct measurement of rear outward-facing channel."
     }
   ],
   "inferences": {
@@ -311,7 +318,8 @@
         "opening": "inward",
         "outside_width": 33.5,
         "inside_width": 27,
-        "geometric_centerline_spacing": 30.25
+        "geometric_centerline_spacing": 30.25,
+        "height": 10
       },
       "rear": {
         "flange_width": 3.5,
@@ -319,7 +327,8 @@
         "outside_width": 41,
         "inside_width": 34.5,
         "geometric_centerline_spacing": 37.75,
-        "derived_notes": "Geometric envelope midpoint spacing (41 + 34.5)/2 = 37.75 in, assuming symmetric readings. Raw widths imply 3.25 in per rail, 0.25 in less than separately reported 3.5 in flange width; total closure residual 0.5 in. Retain all readings and verify common datums and section location; not section centroid spacing."
+        "derived_notes": "Geometric envelope midpoint spacing (41 + 34.5)/2 = 37.75 in, assuming symmetric readings. Raw widths imply 3.25 in per rail, 0.25 in less than separately reported 3.5 in flange width; total closure residual 0.5 in. Retain all readings and verify common datums and section location; not section centroid spacing.",
+        "height": 10
       }
     },
     "tire_geometry": {
@@ -341,7 +350,7 @@
     "Full structural bow and body mount map, portal geometry, chassis rail web thickness/material/section details, absolute R7/R8 offsets",
     "Wheel track, actual loaded hub height, tire load range and all-wheel fitment, vehicle-specific mass/axle loads",
     "Window/door openings, engine enclosure and wheel well intrusions",
-    "Rear rail spacing/flange datum reconciliation, rear rail height and thickness, longitudinal transition between inward- and outward-facing channels."
+    "Rear rail spacing/flange datum reconciliation, rear rail thickness, longitudinal transition between inward- and outward-facing channels."
   ],
   "release": "No fabrication or occupancy release. Geometry, structural capacity, attachments and load paths require verification.",
   "last_survey_date": "2026-11-28"
