@@ -1,0 +1,7 @@
+# The BAAABS project
+
+BAAABS—the Bad Ass Amazingly Awesome Black Sheep—is a towering, fire-eyed black sheep built around Earl, a 2007 Thomas HDX rear-engine school bus. The project combines a rooftop dance floor, sculptural panel skin, sound, and fire effects.
+
+- [Structure and transport](structure-and-transport.md) covers the field survey, folding floor, and earlier support concepts.
+- [Exterior panels](exterior-panels.md) covers the detachable shell, provisional material choice, and earlier mass estimates.
+- Patch sales and other fundraising support the build. See [contributions](../../CONTRIBUTIONS.md) for donation information and [The Cost](https://baaabs.org/costs/total/breakdown/) for recorded spending.
