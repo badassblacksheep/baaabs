@@ -21,7 +21,7 @@ from glb_scene import Scene
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "site/assets"
-RELEASE = json.loads((ROOT/"site/structural/field-10/design.json").read_text())
+RELEASE = json.loads((ROOT/"site/assets/vehicle-release.json").read_text())
 SOURCE = ASSETS / "models" / RELEASE["glb"]
 FRAMES = 192
 FPS = 24

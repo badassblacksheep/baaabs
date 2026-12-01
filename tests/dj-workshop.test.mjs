@@ -58,7 +58,7 @@ test('booth deep link and interior button set opposite sightlines at the same ta
   assert.equal(model.cameraTarget,target);
   assert.match(model.cameraOrbit,/^180deg 90deg/);
   assert.equal(q('#inspect-vertices').checked,false);
-  const release=JSON.parse(fs.readFileSync(new URL('structural/field-10/design.json',site),'utf8'));
+  const release=JSON.parse(fs.readFileSync(new URL('assets/vehicle-release.json',site),'utf8'));
   assert.ok(html.includes('assets/models/'+release.blend));
 });
 
@@ -303,6 +303,23 @@ test('the wing material poses follow panel visibility and the isolated support p
   assert.match(q('#rear-frame-status').textContent,/Support detail/);
   cx.location.hash='#road';vm.runInContext('openLinkedView()',cx);
   assert.match(q('#rear-frame-status').textContent,/Road configuration/);
+});
+
+test('rear tote inspection aims at the baked fit and uncovers both assemblies', () => {
+  const {q,cx,location}=workshop();
+  const viewer=q('#model');
+  viewer.originalGltfJson={scene:0,scenes:[{extras:{tote_fit:{inspection_target_m:[5.5,1.3,0]}}}],nodes:[],materials:[]};
+  viewer.model={materials:[]};
+  vm.runInContext(fs.readFileSync(new URL('panel-layers.js',site),'utf8'),cx);
+  location.hash='#rear-totes';
+  vm.runInContext('openLinkedView()',cx);
+  assert.equal(viewer.cameraTarget,'5.5m 1.3m 0m');
+  assert.equal(q('#layer-panels').checked,false);
+  assert.equal(q('#layer-equipment').checked,true);
+  assert.equal(q('#layer-bus').checked,true);
+  q('#layer-panels').checked=true;
+  q('#layer-panels').emit('change');
+  assert.equal(viewer.cameraTarget,'5.5m 1.3m 0m');
 });
 
 test('camera framing resolves real cutouts up close and closes them at whole-sheep scale', () => {

@@ -62,7 +62,7 @@ function bakeVehicle(data){
 }
 
 const check = process.argv[2] === '--check';
-const release = JSON.parse(readFileSync(new URL('../site/structural/field-10/design.json',import.meta.url)));
+const release = JSON.parse(readFileSync(new URL('../site/assets/vehicle-release.json',import.meta.url)));
 const source = readFileSync(check && process.argv[3] ? process.argv[3] :
   new URL('../site/assets/models/'+release.glb,import.meta.url));
 const {model,outlets}=bakeVehicle(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength));

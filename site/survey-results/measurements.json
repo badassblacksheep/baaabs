@@ -371,6 +371,17 @@
   "last_survey_date": "2026-11-28",
   "photographic_observations": [
     {
+      "id": "PHOTO-20261127-CABIN-01",
+      "date": "2026-11-27",
+      "source": "Owner cabin photograph IMG_7961.jpeg",
+      "region": "Cabin looking forward",
+      "observations": [
+        "Transverse ceiling seams and upper window trim are visible.",
+        "Bench seats and their legs flank the aisle. A marked driver-side emergency door, roof hatch trim and ceiling fittings are visible."
+      ],
+      "limitations": "The photograph provides landmarks. Absolute pillar phase, bow connections, floor elevation, door openings and swept cargo clearances remain unmeasured."
+    },
+    {
       "id": "PHOTO-20261128-REAR-01",
       "date": "2026-11-28",
       "source": "Owner-supplied underbody photograph IMG_8050.jpeg",

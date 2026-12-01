@@ -1,4 +1,4 @@
-import {loadPanelSkin, panelFragment} from '../panel-skin.mjs?v=perforation-lod1';
+import {loadPanelSkin, panelFragment} from '../panel-skin.mjs?v=rev11-shell-1';
 
 const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');

@@ -101,6 +101,19 @@
  window.revealWorkshopPanels=()=>{leaveRoad();supportDetail=false;if(!inputs.panels.checked){inputs.panels.checked=true;apply()}};
  barePreview?.addEventListener('change',apply);
  for(const input of Object.values(inputs))input.addEventListener('change',()=>{supportDetail=false;apply()});
+ function inspectRearTotes(){
+   const gltf=model.originalGltfJson;
+   const target=gltf?.scenes?.[gltf.scene??0]?.extras?.tote_fit?.inspection_target_m;
+   if(!target)return;
+   leaveRoad();supportDetail=false;
+   for(const [group,input] of Object.entries(inputs))input.checked=group==='bus'||group==='equipment';
+   apply();
+   model.cameraTarget=target.map(n=>n+'m').join(' ');
+   model.cameraOrbit='114deg 50deg 6m';
+   document.querySelector('#viewer-status').textContent='Looking down on both totes. Toggle Sheep panels to inspect the rear skin from this position.';
+ }
+ window.inspectRearTotes=inspectRearTotes;
+ document.querySelector('#inspect-rear-totes')?.addEventListener('click',inspectRearTotes);
  function inspectSupports(){
    leaveRoad();supportDetail=true;
    for(const g of groups)inputs[g].checked=['deckframe','mounts'].includes(g);

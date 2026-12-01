@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 304" role="img" aria-labelledby="title desc">
+<title id="title">Rear tote and sheep skin, viewed from above</title>
+<desc id="desc">The dashed Rev 10 footprint crossed the rear skin. The solid Rev 11 footprint sits forward of the skin. Both sides share this fit.</desc>
+<rect width="520" height="304" rx="10" fill="#201e26"/>
+<g font-family="monospace" font-size="14" fill="#eeeaf1">
+<text x="22" y="31">Plan view · driver side</text>
+<text x="22" y="294" fill="#d1ffe9">Forward shift 9.67 in · rear gap 6.19 in</text>
+<text x="22" y="57" fill="#c3bacb">Front ←</text><text x="412" y="57" fill="#c3bacb">→ Rear</text>
+<path d="M42 85V244" stroke="#a8a4b1" stroke-width="4"/>
+<rect x="164.07" y="105.82" width="169.68" height="117.86" rx="2" fill="#36564e" stroke="#a1e4c9" stroke-width="3"/>
+<rect x="226.73" y="105.82" width="169.68" height="117.86" rx="2" fill="none" stroke="#ffc581" stroke-width="2" stroke-dasharray="6 5"/>
+<path d="M373.85 83V244" stroke="#e9a5d8" stroke-width="4"/>
+<text x="22" y="272" fill="#c3bacb">Earl bumper</text><text x="333.85" y="272" fill="#e9a5d8">Rear skin</text>
+<text x="176.07" y="164.75" fill="#d1ffe9">Rev 11</text>
+<text x="402.40" y="217.68" fill="#ffc581">Rev 10</text>
+</g></svg>

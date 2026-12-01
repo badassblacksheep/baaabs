@@ -1,0 +1,8 @@
+{
+  "revision": "11",
+  "assetVersion": "rev11-shell-1",
+  "glb": "baaabs-earl-iteration11.glb",
+  "blend": "baaabs-earl-iteration11.blend",
+  "survey": "survey-results/measurements.json",
+  "fieldFit": "structural/field-10/design.json"
+}

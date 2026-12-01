@@ -11,7 +11,9 @@ import numpy as np
 from dj_booth import read_accessor
 from dj_panel_layout import apply_sheet_spec, gltf_coordinates, install_piece, node_matrix, sheet_sources, transform_points
 from panel_skin import apply_panel_skin
-from field10 import CONFIG
+from field10 import CONFIG as FIELD10
+from panel_skin import CONFIG as ACTIVE_SKIN
+from shell_refinement import register_totes
 from field10_assembly import install_field_fit
 from floor09_assembly import install_folding_floor
 from survey_deck import install_deck
@@ -19,7 +21,7 @@ from survey_fit import ARCHIVE_LAYOUT, ROOT, SURVEY, LongitudinalFit, donor_datu
 
 Model = runpy.run_path(str(ROOT / 'tools/build-animated-eyes.py'))['Model']
 MODELS = ROOT / 'site/assets/models'
-CURRENT = MODELS / CONFIG['glb']
+RELEASE = json.loads((ROOT / 'site/assets/vehicle-release.json').read_text())
 LAYOUT = ROOT / 'site/assets/earl-panel-layout.json'
 
 
@@ -137,18 +139,27 @@ def apply_survey(model):
                   survey_field_readings=survey['measurements'], survey_inferences=survey['inferences'],
                   survey_unmeasured=survey['unmeasured'], survey_release=survey['release'],
                   survey_stations_world_x_m=fit.target.tolist())
+    return fit
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
-    parser.add_argument('destination', type=Path, nargs='?', default=CURRENT)
+    parser.add_argument('destination', type=Path, nargs='?', default=None)
+    parser.add_argument('--field10', action='store_true', help='Reproduce the archived Rev 10 display')
     args = parser.parse_args()
     model = Model(args.source)
-    apply_survey(model)
+    fit = apply_survey(model)
     recipe = json.loads((ROOT / 'site/assets/earl-deck-model.json').read_text())
     install_deck(model, recipe, donor_datums(model.doc)[0])
     install_folding_floor(model, donor_datums(model.doc)[0])
     install_field_fit(model)
-    apply_panel_skin(model)
-    model.save(args.destination)
+    release = FIELD10 if args.field10 else RELEASE
+    if not args.field10:
+        register_totes(model, fit.shift[-1])
+        survey = json.loads((ROOT / 'site' / release['survey']).read_text())
+        scene = model.doc['scenes'][model.doc.get('scene', 0)]
+        scene['extras']['survey_photographic_observations'] = survey['photographic_observations']
+        model.doc['asset']['extras'].update(model_revision=release['revision'], asset_version=release['assetVersion'])
+    apply_panel_skin(model, ROOT/'reference/panels/field10-skin.json' if args.field10 else ACTIVE_SKIN)
+    model.save(args.destination or MODELS / release['glb'])

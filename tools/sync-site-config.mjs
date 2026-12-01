@@ -74,9 +74,21 @@ replace('eyes.html', /<model-viewer id="eye-model" poster="[^"]*"/,
   '<model-viewer id="eye-model" poster="' + escape(eyePreview.image) + '"');
 
 // Keep active model consumers, including static poster fallbacks, on one asset revision.
-const release = JSON.parse(read('structural/field-10/design.json'));
+const release = JSON.parse(read('assets/vehicle-release.json'));
 const fieldPage = 'structural/iteration-10.html';
 const survey = JSON.parse(read(release.survey));
+const modelPage = 'structural/iteration-'+release.revision+'.html';
+const openArea = Math.PI / (2*Math.sqrt(3)) * (skin.holeDiameterInches/skin.nearestCenterInches)**2;
+const inches = n => {
+  for (const denominator of [1,2,4,8,16,32,64]) {
+    if (Number.isInteger(n*denominator)) return denominator===1?String(n):(n*denominator)+'/'+denominator;
+  }
+  return String(n);
+};
+replace(modelPage,/<p id="skin-pattern">[\s\S]*?<\/p>/,'<p id="skin-pattern">The working McNichols pattern has '+
+  inches(skin.holeDiameterInches)+' in round holes on '+inches(skin.nearestCenterInches)+' in staggered centers, giving '+
+  (100*openArea).toFixed(1)+'% open area. The painted web retains fine grain from the reference photograph.</p>');
+replace('the_build.html',/Download Rev \d+ GLB/,'Download Rev '+release.revision+' GLB');
 const readings = new Map(survey.measurements.map(m=>[m.id,m]));
 const value = id=>readings.get(id).value;
 const row = cells=>'<tr><th scope="row">'+escape(cells[0])+'</th>'+
@@ -102,8 +114,8 @@ replace(fieldPage,/<p id="wheel-reading">[\s\S]*?<\/p>/,'<p id="wheel-reading">T
   ' in outside diameter with a '+value('WH-002')+' in bead seat. All six tire positions use that envelope. The '+
   survey.inferences.tire_geometry.provisional_loaded_radius+' in hub height is an estimate. The axle centers retain Earl’s measured '+
   value('EXT-002')+' in wheelbase.</p>');
-const currentAsset=/(earl-survey-fit\.glb|BAAABS-Animated-Eyes\.blend|baaabs-earl-iteration\d+\.(?:glb|blend)|earl-front-x-hero\.jpg|earl-symmetric\.jpg|earl-pitch-\d+\.jpg|earl-painted-panel-detail\.jpg|home-model\/(?:viewer\.js|shell\.mesh|poster\.jpg)|drive-model\.mesh|(?:script|game|renderer)\.js|field-10\/report\.mjs)\?v=[\w.-]+/g;
-for(const page of ['index.html','pitch.html','eyes.html','the_build.html','script.js',fieldPage,
+const currentAsset=/(earl-survey-fit\.glb|BAAABS-Animated-Eyes\.blend|baaabs-earl-iteration\d+\.(?:glb|blend)|earl-front-x-hero\.jpg|earl-symmetric\.jpg|earl-pitch-\d+\.jpg|earl-painted-panel-detail\.jpg|home-model\/(?:viewer\.js|shell\.mesh|poster\.jpg)|drive-model\.mesh|(?:script|game|renderer)\.js|panel-skin\.mjs)\?v=[\w.-]+/g;
+for(const page of ['index.html','pitch.html','eyes.html','the_build.html','script.js',modelPage,'assets/home-model/viewer.js',
   'test-drive/index.html','test-drive/game.js','test-drive/renderer.js']){
   changes.set(page,source(page).replace(currentAsset,(_,asset)=>{
     const file = asset.endsWith('.glb')?release.glb:asset.endsWith('.blend')?release.blend:asset;

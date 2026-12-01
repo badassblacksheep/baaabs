@@ -26,6 +26,8 @@ def calibration_digest(spec):
     # Trace the tile to the input pixels and the settings that affect its samples.
     settings = {key:spec[key] for key in ('photo','holeDiameterInches','nearestCenterInches','lattice')}
     settings.update(maskVersion=2, alphaCutoff=spec['alphaCutoff'])
+    if 'coating' in spec:
+        settings.update(maskVersion=3, coating=spec['coating'])
     return hashlib.sha256((ASSETS / spec['reference']).read_bytes()
                           + json.dumps(settings, sort_keys=True).encode()).hexdigest()
 
@@ -45,18 +47,37 @@ def make_tile(spec):
     y *= rows
     # The two sublattices share one rectangular repeat. Mask to the specified punched diameter.
     distance = np.full_like(x, np.inf)
+    nearest_x, nearest_y = np.zeros_like(x), np.zeros_like(y)
     for offset in (0, .5):
         dx = ((x / math.sqrt(3) - offset + .5) % 1 - .5) * math.sqrt(3)
         dy = (y - offset + .5) % 1 - .5
-        distance = np.minimum(distance, np.hypot(dx, dy))
+        d = np.hypot(dx, dy)
+        closer = d < distance
+        nearest_x[closer], nearest_y[closer] = dx[closer], dy[closer]
+        distance = np.minimum(distance, d)
     radius = .5 * spec['holeDiameterInches'] / spec['nearestCenterInches']
     alpha = np.clip(.5 + (distance - radius) * n / rows, 0, 1)
     ox, oy = photo['firstHoleCenterPx']
-    sx = ox + x * photo['nearestCenterPx']
-    sy = oy + y * photo['nearestCenterPx']
+    # Register the photographed punch edge to the specified aperture. Keep cell
+    # boundaries fixed so the staggered pattern remains seamless when repeated.
+    original_radius = photo.get('sourceHoleRadiusInPitches', radius)
+    shift = (original_radius - radius) * np.clip((.5-distance)/(.5-radius), 0, 1)
+    inv_distance = 1 / np.maximum(distance, 1e-9)
+    sx = ox + (x + nearest_x * inv_distance * shift) * photo['nearestCenterPx']
+    sy = oy + (y + nearest_y * inv_distance * shift) * photo['nearestCenterPx']
     ix, iy = sx.astype(int), sy.astype(int)
     fx, fy = (sx-ix)[...,None], (sy-iy)[...,None]
     color = (1-fy)*((1-fx)*pixels[iy,ix] + fx*pixels[iy,ix+1]) + fy*((1-fx)*pixels[iy+1,ix] + fx*pixels[iy+1,ix+1])
+    if coating := spec.get('coating'):
+        # The opaque coat mutes mill markings. Retain measured surface grain
+        # and a narrow directional edge on the metal side of each opening.
+        luminance = color @ np.array([.2126,.7152,.0722])
+        web_level = np.median(luminance[distance > radius+.05])
+        edge = np.exp(-np.maximum(distance-radius, 0) / coating['rimWidthInPitches'])
+        facing = (.6*nearest_x - .8*nearest_y) * inv_distance
+        painted = (web_level + coating['grainContrast']*(luminance-web_level))
+        painted *= 1 + coating['rimContrast'] * edge * facing
+        color = np.repeat(painted[..., None], 3, axis=2)
     # The threshold contour remains exactly the punched radius. Lowering the threshold
     # closes each aperture continuously as the holes become too fine to resolve.
     cutoff = spec['alphaCutoff']
@@ -94,8 +115,8 @@ def sheet_uv(points, triangles, period):
     return uv - np.floor(uv.min(axis=0))
 
 
-def apply_panel_skin(model):
-    spec = json.loads(CONFIG.read_text())
+def apply_panel_skin(model, config=CONFIG):
+    spec = json.loads(config.read_text())
     period = tile_period(spec)
     doc = model.doc
     doc['asset'].setdefault('extras', {})['panelVisibility'] = {

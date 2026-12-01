@@ -103,13 +103,13 @@ test('06 public runtime preserves sheep/deck and places six short shores under t
 
 test('current surfaces use the active donor, archives keep their data, and game handles transformed matrix nodes',()=>{
  assert.match(read('site/structural/iteration-06.html'),/structural-preview-06.js/);
- const release=JSON.parse(read('site/structural/field-10/design.json'));
+ const release=JSON.parse(read('site/assets/vehicle-release.json'));
  assert.ok(read('site/the_build.html').includes('src="assets/models/'+release.glb+'?v='+release.assetVersion+'"'));
  assert.match(read('site/structural/iteration-05a.html'),/structural-preview-05.js/);
  assert.match(read('site/structural/iteration-05.html'),/structural-preview-05.js/);
  assert.match(read('site/index.html'),/home-model\/viewer.js/);
- assert.match(read('tools/build-home-model.py'),/field-10\/design\.json/);
- assert.match(read('tools/bake-drive-model.mjs'),/field-10\/design\.json/);
+ assert.match(read('tools/build-home-model.py'),/assets\/vehicle-release\.json/);
+ assert.match(read('tools/bake-drive-model.mjs'),/assets\/vehicle-release\.json/);
  const source=read('tools/bake-drive-model.mjs'),a=source.indexOf('function transform('),b=source.indexOf('function bakeVehicle');
  const ctx={};vm.runInNewContext(source.slice(a,b)+';globalThis.apply=transform;',ctx);
  const m=[2,0,0,0,0,3,0,0,0,0,4,0,10,20,30,1];
