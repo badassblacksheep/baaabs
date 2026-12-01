@@ -219,10 +219,21 @@ nav a:focus-visible::after {
 
 .intro {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 1.45fr 0.55fr;
   gap: var(--pitch-spacing);
   padding-block: var(--pitch-spacing);
+}
+
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("assets/brand/rainbow-babs.webp") 40% top / contain no-repeat;
+  opacity: 0.24;
 }
 
 .intro-copy,
