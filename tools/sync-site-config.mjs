@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { DRIVE_CONFIG, speedLimitWords } from '../site/test-drive/drive-config.mjs';
 
+import { buildPatchPages } from './build-patch-pages.mjs';
 import { buildCostPages, costLedger } from './build-cost-pages.mjs';
 
 const root = fileURLToPath(new URL('../site/', import.meta.url));
@@ -93,17 +94,9 @@ const sandbox = {window:{}, module:{exports:{}}, URL};
 runInNewContext(read('assets/patch-config.js'),sandbox);
 runInNewContext(read('assets/patch.js'),sandbox);
 const patch = sandbox.window.BAAABS_PATCH;
-const checkout = sandbox.module.exports.checkoutLink(patch,false,'baaabs');
-if (![patch.widthInches,patch.heightInches].every(n=>Number.isFinite(n)&&n>0)) throw Error('Invalid patch dimensions');
-const price = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2}).format(patch.priceUsd);
-const dimensions = patch.widthInches+'″ wide × '+patch.heightInches+'″ tall';
-const fallback = (label)=>checkout?'<a class="button" href="'+escape(checkout)+'">'+label+'</a>':'<span>Checkout unavailable</span>';
-replace('index.html',/(?:<a class="button" href="https:\/\/buy\.stripe\.com\/[^"]+">Buy the patch · [^<]+<\/a>|<span>Checkout unavailable<\/span>)/,fallback('Buy the patch · '+price+' shipped'));
-replace('patch.html',/(?:<a class="button" href="https:\/\/buy\.stripe\.com\/[^"]+">Buy the patch ↗<\/a>|<span>Checkout unavailable<\/span>)/,fallback('Buy the patch ↗'));
-replace('patch.html',/<p class="price">[^<]+<span>USD · US shipping included<\/span><\/p>/,'<p class="price">'+price+' <span>USD · US shipping included</span></p>');
-replace('patch.html',/<figcaption>The patch measures [^<]+\. Lighter shown for scale\.<\/figcaption>/,'<figcaption>The patch measures '+dimensions+'. Lighter shown for scale.</figcaption>');
-replace('patch.html',/<li>[\d.]+″ wide × [\d.]+″ tall<\/li>/,'<li>'+dimensions+'</li>');
-replace('patch.html',/<p id="shipping-detail">[^<]*<\/p>/,'<p id="shipping-detail">'+escape(patch.fulfillmentSummary)+'</p>');
+for (const [page, html] of buildPatchPages(patch, sandbox.module.exports.checkoutLink, mainNavigation)) {
+  changes.set(page, html);
+}
 
 const drive = 'test-drive/index.html', mph=DRIVE_CONFIG.speedLimitMph;
 replace(drive,/<small>MPH &nbsp;\/&nbsp; LIMIT [\d.]+<\/small>/,'<small>MPH &nbsp;/&nbsp; LIMIT '+mph+'</small>');

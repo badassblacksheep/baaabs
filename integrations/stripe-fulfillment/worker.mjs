@@ -51,22 +51,34 @@ async function googleReadOrWrite(url, token, body) {
   return response.json();
 }
 
-function patchPriceForLink(link, env) {
-  if (link === env.PATCH_LINK_ID) return env.PATCH_PRICE_ID;
-  if (link && link === env.PREVIOUS_PATCH_LINK_ID) return env.PREVIOUS_PATCH_PRICE_ID;
+function patchOffers(env) {
+  return [
+    {link: env.PATCH_LINK_ID, price: env.PATCH_PRICE_ID, edition: "v1"},
+    {link: env.PREVIOUS_PATCH_LINK_ID, price: env.PREVIOUS_PATCH_PRICE_ID, edition: "v1"},
+    {link: env.V2_SINGLE_LINK_ID, price: env.V2_SINGLE_PRICE_ID, edition: "v2"},
+    {link: env.V2_PACK_LINK_ID, price: env.V2_PACK_PRICE_ID, edition: "v2"},
+  ].filter(offer => offer.link && offer.price);
 }
 
 async function sync(session, env) {
   const path = "checkout/sessions/" + encodeURIComponent(session.id) + "/line_items?limit=100";
   const items = await stripe(path, env.STRIPE_RESTRICTED_KEY);
   if (items.has_more) throw new Error("Line items require review");
-  const priceId = patchPriceForLink(session.payment_link, env);
-  if (!priceId) throw new Error("Unknown patch payment link");
-  const patches = items.data.filter(item => item.price?.id === priceId);
-  if (!patches.length || patches.some(item => !Number.isSafeInteger(item.quantity) || item.quantity < 1)) {
-    throw new Error("Patch quantity requires review");
+  const offers = patchOffers(env);
+  const primary = offers.find(offer => offer.link === session.payment_link);
+  if (!primary || !items.data.some(item => item.price?.id === primary.price)) {
+    throw new Error("Missing primary patch price");
   }
-  const quantity = patches.reduce((total, item) => total + item.quantity, 0);
+  // Optional items can belong to the other edition or the discounted three-pack.
+  const counts = new Map();
+  let quantity = 0;
+  for (const item of items.data) {
+    const offer = offers.find(offer => offer.price === item.price?.id);
+    if (!offer) continue;
+    if (!Number.isSafeInteger(item.quantity) || item.quantity < 1) throw new Error("Patch quantity requires review");
+    counts.set(offer.edition, (counts.get(offer.edition) || 0) + item.quantity);
+    quantity += item.quantity;
+  }
   if (session.currency !== "usd" || !Number.isSafeInteger(session.amount_total) || session.amount_total < 0) {
     throw new Error("Amount requires review");
   }
@@ -74,9 +86,11 @@ async function sync(session, env) {
   const address = shipping?.address;
   const formatted = address ? [address.line1, address.line2, address.city, address.state,
     address.postal_code, address.country].filter(Boolean).join(", ") : "";
+  const notes = [...counts].sort().map(([edition, count]) => edition + " × " + count);
+  if (!formatted) notes.push("Shipping address missing; review before mailing.");
   const row = [session.id, shipping?.name || session.customer_details?.name || "", quantity,
     session.amount_total / 100, "Paid", "Awaiting fulfillment", "", "", "", formatted,
-    session.payment_intent || "", "Stripe API", formatted ? "" : "Shipping address missing; review before mailing."];
+    session.payment_intent || "", "Stripe API", notes.join(". ")];
 
   const token = await googleToken(env);
   const base = "https://sheets.googleapis.com/v4/spreadsheets/" + env.LEDGER_ID;
@@ -131,7 +145,7 @@ export default {
     const session = event.data?.object;
     if (!event.id || !session?.id || session.object !== "checkout.session") return json({error: "invalid event"}, 400);
     if (event.livemode !== (env.STRIPE_MODE === "live") || session.livemode !== event.livemode ||
-        session.payment_status !== "paid" || !patchPriceForLink(session.payment_link, env)) return json({ok: true, ignored: true});
+        session.payment_status !== "paid" || !patchOffers(env).some(offer => offer.link === session.payment_link)) return json({ok: true, ignored: true});
     const id = env.ORDER_COORDINATOR.idFromName("baaabs-patch-orders");
     return env.ORDER_COORDINATOR.get(id).fetch("https://internal/order", {
       method: "POST", body: JSON.stringify({id: event.id, session})

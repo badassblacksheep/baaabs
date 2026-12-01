@@ -15,12 +15,20 @@ test("signed checkout deliveries, retries and isolation", async t => {
     PATCH_LINK_ID:"test-link", PATCH_PRICE_ID:"patch", STRIPE_WEBHOOK_SECRET:"whsec_fixture",
     STRIPE_RESTRICTED_KEY:"rk_test_fixture",
     GOOGLE_SERVICE_ACCOUNT_JSON:JSON.stringify({client_email:"fixture@example.invalid",private_key:account.privateKey})};
+  env.V2_SINGLE_LINK_ID = "v2-single-link";
+  env.V2_SINGLE_PRICE_ID = "v2-single";
+  env.V2_PACK_LINK_ID = "v2-pack-link";
+  env.V2_PACK_PRICE_ID = "v2-pack";
   const rows = [], storage = new Map();
   const object = new OrderCoordinator({blockConcurrencyWhile:fn=>fn(),
     storage:{get:k=>storage.get(k),put:(k,v)=>storage.set(k,v)}},env);
   env.ORDER_COORDINATOR = {idFromName:()=>1,get:()=>({fetch:(url,init)=>object.fetch(new Request(url,init))})};
   let failedResponse = false;
   t.mock.method(globalThis,"fetch",async (url,init) => {
+    if (url.includes("/cs_mixed/")) return Response.json({has_more:false,data:[
+      {price:{id:"v2-pack"},quantity:3},{price:{id:"patch"},quantity:1}]});
+    if (url.includes("/cs_single/")) return Response.json({has_more:false,data:[
+      {price:{id:"v2-single"},quantity:1},{price:{id:"v2-pack"},quantity:3}]});
     if (url.includes("/cs_previous/line_items")) return Response.json({has_more:false,data:[
       {price:{id:"previous-price"},quantity:2}]});
     if (url.startsWith("https://api.stripe.com/")) return Response.json({has_more:false,data:[
@@ -70,6 +78,15 @@ test("signed checkout deliveries, retries and isolation", async t => {
   assert.equal(rows[1][3],20);
   assert.equal((await send("wrong-price",{...previous,id:"cs_mismatch"})).status,503);
   assert.equal(rows.length,2);
+  for (const [id, link, amount, breakdown] of [
+    ["cs_mixed", "v2-pack-link", 1550, "v1 × 1. v2 × 3"],
+    ["cs_single", "v2-single-link", 1550, "v2 × 4"],
+  ]) {
+    const result = await send(id, {...session,id,payment_link:link,amount_total:amount});
+    assert.equal((await result.json()).result, "created");
+    assert.equal(rows.at(-1)[2], 4);
+    assert.ok(rows.at(-1)[12].startsWith(breakdown));
+  }
   env.STRIPE_WEBHOOK_SECRET=undefined;
   assert.equal((await send("x")).status,503);
 });

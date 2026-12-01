@@ -30,3 +30,25 @@ test('rejects malformed, credential-bearing and deceptive destinations', () => {
 test('does not forward arbitrary parameters or customer information', () => {
   assert.equal(checkoutLink({...ready,checkoutUrl:ready.checkoutUrl+'?prefilled_email=private@example.com'},false,'unknown'),ready.checkoutUrl+'?client_reference_id=baaabs_patch');
 });
+
+test('static storefront routes each edition to its own verified offers', () => {
+  const {readFileSync} = require('node:fs');
+  const {resolve} = require('node:path');
+  const {runInNewContext} = require('node:vm');
+  const read = path => readFileSync(resolve(__dirname, '../site', path), 'utf8');
+  const context = {window:{}};
+  runInNewContext(read('assets/patch-config.js'), context);
+  const catalog = context.window.BAAABS_PATCH;
+  const hub = read('patch/index.html');
+  for (const edition of catalog.editions) {
+    const path = 'patch/' + edition.id + '/';
+    assert.ok(hub.includes('href="/' + path + '"'));
+    const page = read(path + 'index.html');
+    const links = Array.from(page.matchAll(/data-patch-offer="\d+" href="([^"]+)"/g), match => match[1]);
+    assert.deepEqual(links, Array.from(edition.offers, offer => checkoutLink({...catalog, ...offer}, false, 'baaabs')));
+    assert.ok(page.includes('rel="canonical" href="https://baaabs.org/' + path + '"'));
+  }
+  assert.match(read('patch/v2/index.html'), /3 for \$10\.50 \(\$3\.50 each\)/);
+  assert.match(read('patch/v1/index.html'), /Choose 1–5 patches/);
+  assert.ok(read('patch.html').includes('url=/patch/'));
+});

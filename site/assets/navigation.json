@@ -1,7 +1,6 @@
 {
   "pages": [
     "index.html",
-    "patch.html",
     "pitch.html",
     "the_build.html",
     "itch.html",
@@ -16,7 +15,8 @@
   ],
   "links": [
     {
-      "href": "patch.html",
+      "href": "/patch/",
+      "page": "patch/index.html",
       "label": "The Patch"
     },
     {

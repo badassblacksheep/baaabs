@@ -44,7 +44,7 @@ and `STRIPE_WEBHOOK_SECRET`. The Worker rejects deliveries until all are configu
 The Worker checks the headers and existing Checkout Session IDs, then adds a unique
 named range for the session and appends its row in one atomic Sheets request. Keep
 the `baaabs_` named ranges. Further events leave owner-edited rows intact. Missing
-addresses are flagged in Notes. Only quantities for the configured patch price count.
+addresses are flagged in Notes. Quantity counts physical patches across the configured v1 and v2 prices, including checkout add-ons. Notes record the packing count for each edition.
 
 For sandbox verification use a separate Worker, sandbox payment link and price,
 signing secret, restricted test key, and a test ledger with matching headers.

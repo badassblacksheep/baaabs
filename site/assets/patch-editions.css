@@ -1,0 +1,30 @@
+.patch-shop { max-width: 82rem; margin: auto; padding: clamp(2rem, 5vw, 5rem) 5vw; }
+.patch-shop h1 { font-size: clamp(2.75rem, 7vw, 5.5rem); margin: 0 0 1rem; }
+.patch-shop h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); margin: .5rem 0; }
+.patch-shop p { line-height: 1.55; }
+.patch-shop .intro { color: #d2cadc; margin: 0 0 2rem; }
+.patch-grid, .edition-view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 4rem); }
+.patch-card { display: flex; flex-direction: column; align-items: stretch; }
+.patch-photo { margin: 0; overflow: hidden; border-radius: .75rem; background: #201b27; }
+.patch-card .patch-photo { aspect-ratio: 1.75; display: grid; place-items: center; }
+.patch-card img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.edition-view .patch-photo img { width: 100%; max-height: 64vh; object-fit: contain; }
+.patch-shop .version { color: #e2a9ff; font-size: .9rem; margin: 1.2rem 0 .4rem; }
+.patch-shop .offer-line { margin: .35rem 0 1rem; }
+.patch-card .button { align-self: flex-start; margin-top: auto; }
+.edition-view { align-items: start; }
+.edition-view .version { margin-top: 0; }
+.patch-shop .back { display: inline-block; margin: 0 0 1.5rem; text-decoration: underline; text-underline-offset: .22em; }
+.offer-buttons { display: grid; gap: .6rem; margin: 1.5rem 0 .75rem; }
+.offer-buttons .button { white-space: normal; text-align: center; }
+.offer-buttons .button + .button { color: #f4e2ff; border-color: #d6a1f6; background: transparent; }
+.patch-shop details { border-bottom: 1px solid #ffffff30; padding: .85rem 0; }
+.patch-shop summary { cursor: pointer; }
+.patch-shop details img { max-height: 32rem; margin: 1rem auto; }
+.patch-shop small, .patch-shop figcaption { color: #c7c1cf; font-size: .875rem; }
+.patch-shop details a { text-decoration: underline; }
+.patch-shop .terms { margin-top: 2rem; }
+@media(max-width: 700px) {
+  .patch-grid, .edition-view { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .edition-view .patch-photo img { max-height: 40vh; }
+}
