@@ -47,6 +47,32 @@ replace('the_build.html', /<input id="preview-bare-steel"[^>]*>/,
 replace('the_build.html', /<a data-panel-material[^>]*>/,
   '<a data-panel-material data-finish="'+escape(skin.name)+'" href="assets/'+escape(skin.reference)+'">');
 
+// Project the Eye Lab screenshot into static share cards and the loading poster.
+const eyePreview = JSON.parse(read('assets/eye-preview.json'));
+const eyePage = source('eyes.html');
+const eyeTitle = eyePage.match(/<title>([^<]+)<\/title>/)[1];
+const eyeDescription = eyePage.match(/<meta name="description" content="([^"]+)">/)[1];
+const eyeImage = escape(new URL(eyePreview.image, eyePreview.page).href);
+replace('eyes.html', /<!-- Eye preview -->[\s\S]*?<!-- \/Eye preview -->/, `<!-- Eye preview -->
+<link rel="canonical" href="${escape(eyePreview.page)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${eyeTitle}">
+<meta property="og:description" content="${eyeDescription}">
+<meta property="og:url" content="${escape(eyePreview.page)}">
+<meta property="og:image" content="${eyeImage}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="${eyePreview.width}">
+<meta property="og:image:height" content="${eyePreview.height}">
+<meta property="og:image:alt" content="${escape(eyePreview.alt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${eyeTitle}">
+<meta name="twitter:description" content="${eyeDescription}">
+<meta name="twitter:image" content="${eyeImage}">
+<meta name="twitter:image:alt" content="${escape(eyePreview.alt)}">
+<!-- /Eye preview -->`);
+replace('eyes.html', /<model-viewer id="eye-model" poster="[^"]*"/,
+  '<model-viewer id="eye-model" poster="' + escape(eyePreview.image) + '"');
+
 // Keep active model consumers, including static poster fallbacks, on one asset revision.
 const release = JSON.parse(read('structural/field-10/design.json'));
 const fieldPage = 'structural/iteration-10.html';
