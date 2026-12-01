@@ -8,7 +8,7 @@
     "heightM": 1.1,
     "gateWidthM": 0.9
   },
-  "panelLayout": "../../assets/earl-panel-layout.json",
+  "panelLayout": "./panel-layout.json",
   "omitCrownIds": [
     "B-D-013",
     "B-D-015",

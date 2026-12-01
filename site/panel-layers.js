@@ -101,6 +101,19 @@
  window.revealWorkshopPanels=()=>{leaveRoad();supportDetail=false;if(!inputs.panels.checked){inputs.panels.checked=true;apply()}};
  barePreview?.addEventListener('change',apply);
  for(const input of Object.values(inputs))input.addEventListener('change',()=>{supportDetail=false;apply()});
+ function inspectAftCorners(){
+   const gltf=model.originalGltfJson;
+   const corner=gltf?.scenes?.[gltf.scene??0]?.extras?.aft_corners;
+   if(!corner)return;
+   leaveRoad();supportDetail=false;
+   for(const input of Object.values(inputs))input.checked=true;
+   apply();
+   model.cameraTarget=corner.rear_world_x_m+'m '+corner.surface_m+'m 0m';
+   model.cameraOrbit='10deg 9deg 7.8m';
+   document.querySelector('#viewer-status').textContent='Rear wing edges, crown returns and the center stair gate. Orbit to see the clips on the outer posts.';
+ }
+ window.inspectAftCorners=inspectAftCorners;
+ document.querySelector('#inspect-aft-corners')?.addEventListener('click',inspectAftCorners);
  function inspectRearTotes(){
    const gltf=model.originalGltfJson;
    const target=gltf?.scenes?.[gltf.scene??0]?.extras?.tote_fit?.inspection_target_m;

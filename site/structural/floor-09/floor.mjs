@@ -14,10 +14,18 @@ export function foldingFloor(ctx,rev8,shape) {
     half,surface,support:shape.supportDisplay,tubeWidth,
     girder:frame.members.find(m=>m.name===rev8.edgeGirder),joist:frame.members.find(m=>m.name===rev8.joistSection),
     reach:shape.wingProjectionIn*IN,pitch,leafLength,thickness,tubeDepth};
-  const leavesPerSide=Math.round((layout.end-layout.begin)/leafLength);
+  const originalEnd=shape.extendLastLeaf ? rear-shape.previousEndInsetBays*pitch : layout.end;
+  const leavesPerSide=Math.round((originalEnd-layout.begin)/leafLength);
+  if(Math.abs(layout.begin+leavesPerSide*leafLength-originalEnd)>1e-7 || layout.end<originalEnd)
+    throw Error('Original wing stations do not align with the stock leaf length');
+  layout.stations=Array.from({length:leavesPerSide+1},(_,i)=>layout.begin+i*leafLength);
+  if(shape.extendLastLeaf)layout.stations[leavesPerSide]=originalEnd;
+  layout.leafEdges=[...layout.stations];
+  layout.leafEdges[leavesPerSide]=shape.extendLastLeaf ? layout.end : layout.stations[leavesPerSide-1]+leafLength;
+  if(layout.end-originalEnd>1e-7)layout.stations.push(layout.end);
   if(!(front<=layout.begin &&
       layout.end<=rear && layout.reach>0 && layout.reach<=stockWidth && leavesPerSide>0 &&
-      Math.abs(leavesPerSide*leafLength-layout.end+layout.begin)<1e-7)) throw Error('Invalid footprint');
+      layout.stations.at(-1)-layout.stations.at(-2)>tubeWidth)) throw Error('Invalid footprint');
   const folded=wingGeometry(layout,0,false);
   const tubeArea=tubeWidth*tubeDepth-(tubeWidth-2*wall)*(tubeDepth-2*wall);
   const length=items=>items.reduce((sum,i)=>sum+Math.hypot(...i.points[0].map((v,j)=>v-i.points[1][j])),0);
@@ -29,7 +37,7 @@ export function foldingFloor(ctx,rev8,shape) {
   const deckedLb=steelLb+(fixedArea+wingArea)*design.deck.plyLbFt2;
   return {base,layout,leavesPerSide,fixedArea,wingArea,steelLb,deckedLb,
     wingFrameLb,wingPlyLb:wingArea*design.deck.plyLbFt2,
-    stockCore:base.deck.plyStock,stockWings:Math.ceil(2*leavesPerSide/Math.floor(stockWidth/layout.reach+1e-8))};
+    stockCore:base.deck.plyStock,stockWings:Math.ceil(2*(layout.end-layout.begin)/(leafLength*Math.floor(stockWidth/layout.reach+1e-8))-1e-9)};
 }
 
 export function floorAssembly(study, degrees, fitted) {

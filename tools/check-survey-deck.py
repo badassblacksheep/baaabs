@@ -14,8 +14,10 @@ from survey_fit import ROOT, donor_datums
 
 model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model'](Path(sys.argv[1]))
 doc = model.doc
-recipe = floor_recipe()
 bumper, _, _, rear = donor_datums(doc)
+aft = doc['asset']['extras'].get('model_revision') == '12'
+recipe = floor_recipe(aft, bumper)
+supports = 10 if aft else 8
 installed = []
 access = {}
 def visit(index, parent):
@@ -48,8 +50,8 @@ for (n,world), part in zip(installed,recipe['parts'],strict=True):
     if meta['component']=='deck':
         bounds.setdefault(pose,[]).append(mesh_bounds(model,n,world))
 assert len([p for p in recipe['parts'] if p['label'].startswith('Body shore ')])==10
-assert roles['event','slide arm']==roles['folded','slide arm']==8
-assert roles['event','removable bearing saddle']==8
+assert roles['event','slide arm']==roles['folded','slide arm']==supports
+assert roles['event','removable bearing saddle']==supports
 lo, hi = {}, {}
 for pose, pieces in bounds.items():
     boxes=np.array(pieces)
@@ -64,4 +66,6 @@ vertices=transform_points(read_accessor(model,doc['meshes'][n['mesh']]['primitiv
 stair=mesh_bounds(model,*access['154028G | 15 top platform'])
 for x,y in [(hi['fixed'][0],hi['fixed'][1]),(stair[0,0],stair[1,1])]:
     close(vertices[abs(vertices[:,0]-x)<.003,1].max(),y,atol=.001)
-print('Verified Rev 09 floor, ten shores, six bilateral leaves, eight sliding supports, stepped event guard and rear stair landing.')
+if aft:
+    close(hi['event'][0], hi['fixed'][0], atol=1e-6)
+print(f'Verified ten shores, six folding leaves, {supports} sliding supports and rear stair landing.')

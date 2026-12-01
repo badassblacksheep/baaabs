@@ -130,3 +130,27 @@ test('each deployed slide retains engagement and retracts its full travel inside
     for(const w of walls){const [a,b]=radial(w);near(a,inboard);near(b,foldedTip);}
   }
 });
+
+test('Rev 12 lengthens the existing aft leaf on its hinge at every folding angle',()=>{
+  const release=read('../../assets/vehicle-release.json'),current=read('../../'+release.floor);
+  const ctx={design,frame:recipe.candidate,donor:recipe.donor,material:read(design.inputs.material)};
+  const extended=foldingFloor(ctx,read('../road-08/design.json'),
+    {...shape,...current,previousEndInsetBays:shape.wingEndInsetBays});
+  near(extended.fixedArea+extended.wingArea,400);
+  assert.equal(extended.leavesPerSide,r.leavesPerSide);
+  for(const degrees of [0,15,45,75,90]){
+    const faces=x=>wingGeometry(x.layout,degrees,true).filter(item=>item.face);
+    const before=faces(r),after=faces(extended);
+    assert.deepEqual(after.map(f=>f.label),before.map(f=>f.label));
+    for(const [i,leaf] of after.entries()){
+      const previous=before[i];
+      for(const [j,p] of leaf.points.entries()){
+        near(p[1],previous.points[j][1]);near(p[2],previous.points[j][2]);
+        near(p[0]-previous.points[j][0],leaf.label.endsWith(' 3') && (j===1||j===2) ? 4*.3048 : 0);
+      }
+    }
+  }
+  assert.equal(extended.layout.stations.length,5);
+  for(const [i,x] of r.layout.stations.entries())near(x,extended.layout.stations[i]);
+  near(extended.layout.stations.at(-1),extended.layout.rear);
+});

@@ -84,6 +84,10 @@ class PanelCoverageTests(unittest.TestCase):
             for face in panel['faces']:
                 pid = face['source']
                 actual[pid].append(face.get('vertices_m', baseline[pid]['vertices_m']))
+        # The two discarded crown corners complete the original sheet outlines.
+        self.assertEqual(set(layout['crown_offcuts_source_m']), {'B-D-023','B-P-031'})
+        for pid,offcut in layout['crown_offcuts_source_m'].items():
+            actual[pid].append(offcut)
         omitted = set(layout['omitted'])
         self.assertTrue(all(' Crown ' in baseline[pid]['name'] for pid in omitted))
         self.assertEqual(set(actual), set(baseline) - omitted)

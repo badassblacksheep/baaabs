@@ -233,10 +233,10 @@ def add_survey_guides(doc):
 def verify(destination, doc):
     bpy.ops.wm.open_mainfile(filepath=str(destination))
     scene = bpy.context.scene
-    if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10'):
+    if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10','12'):
         for pose,layer,other in [('folded','Road','Event'),('event','Event','Road')]:
             objs=[o for o in scene.view_layers[layer].objects if o.get('floor_role')=='slide arm']
-            assert len(objs)==8 and all(o.get('floor_pose')==pose for o in objs)
+            assert len(objs)==(10 if doc['asset']['extras']['roof_iteration']=='12' else 8) and all(o.get('floor_pose')==pose for o in objs)
             assert all(o.name not in scene.view_layers[other].objects for o in objs)
     expected_tracks = {clip["name"] for clip in doc["animations"]}
     tracks = {track.name for obj in scene.objects if obj.animation_data
@@ -247,10 +247,12 @@ def verify(destination, doc):
     assert "Eyes / front close-up" in scene.objects
     # Measure the reopened meshes in world coordinates. Count the actual objects
     # as well as their IDs so a duplicated plate cannot mask an omitted one.
-    layout_file = Path(__file__).resolve().parents[1] / 'site/assets/earl-panel-layout.json'
+    site = Path(__file__).resolve().parents[1] / 'site'
+    layout_file = site/('assets/earl-panel-layout.json' if doc['asset'].get('extras',{}).get('model_revision')=='12'
+                        else 'structural/floor-09/panel-layout.json')
     layout = json.loads(layout_file.read_text())
     expected_ids = {p['id'] for p in layout['pieces']}
-    skin = json.loads((layout_file.parent / 'panel-skin.json').read_text())
+    skin = json.loads((site / 'assets/panel-skin.json').read_text())
     panel_ids = set()
     max_deviation = 0.
     for obj in scene.objects:
@@ -336,7 +338,7 @@ if __name__ == "__main__":
     source, destination = [Path(arg).resolve() for arg in sys.argv[sys.argv.index("--") + 1:]]
     doc = gltf_document(source)
     populate_scene(source)
-    if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10'):
+    if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10','12'):
         install_floor_views(bpy.context.scene)
     if (visibility := doc['asset'].get('extras', {}).get('panelVisibility')):
         install_panel_visibility(bpy.context.scene, visibility)

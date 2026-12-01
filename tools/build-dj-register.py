@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import numpy as np
 
+from aft_corners import CROWN, trim_crowns
 from convex_panel_layout import redesign
 from paired_sheet_splits import split_to_target
 from dj_booth import PANEL_IDS, panel_loops
@@ -122,16 +123,22 @@ def build(refit=False):
         raise ValueError('The Rev 09 exclusion list must contain distinct registered crown sheets')
     if 'panel_count' in seams and len(parts)!=seams['panel_count']:
         raise ValueError(f"Expected {seams['panel_count']} physical sheets, found {len(parts)}")
-    split_steps = split_to_target(parts, previous, {p['id']:p for p in original['panels']},
-                                 omitted, floor['targetPanelCount'], seams.get('aliases',{}))
+    sources_by_id = {p['id']:p for p in original['panels']}
+    split_steps = split_to_target(parts, previous, sources_by_id, omitted,
+                                  floor['targetPanelCount']-len(CROWN['sheets']), seams.get('aliases',{}))
+    scraps = trim_crowns(parts, previous, sources_by_id, survey_fit.target[0])
+    trimmed = set(CROWN['sheets']) | set(CROWN['sheets'].values())
     layout=[];panels=[]
     for k in sorted(parts.keys() - set(omitted)):
         p=parts[k]
         prior = previous[k]
         finish(prior)
         finish(p)
-        dx = np.asarray(p['vertices_m'])[:,0] - np.asarray(prior['vertices_m'])[:,0]
-        p['survey_change'] = 'Resized' if np.ptp(dx) > 1e-6 else ('Repositioned' if max(abs(dx)) > 1e-6 else 'Retained')
+        if k in trimmed:
+            p['survey_change'] = 'Aft guard trim'
+        else:
+            dx = np.asarray(p['vertices_m'])[:,0] - np.asarray(prior['vertices_m'])[:,0]
+            p['survey_change'] = 'Resized' if np.ptp(dx) > 1e-6 else ('Repositioned' if max(abs(dx)) > 1e-6 else 'Retained')
         p['previous_blank_in'] = [round(prior[key]/INCH, 3) for key in ('length_m', 'width_m')]
         faces=p.pop('source_faces')
         layout.append(dict(id=k,name=p['name'],vertices_m=p['vertices_m'],holes_m=p['holes_m'],faces=faces))
@@ -142,6 +149,7 @@ def build(refit=False):
     if sources & omitted_sources or sources | omitted_sources != original_ids:
         raise ValueError(f'Unmapped source facets: {sorted(sources^original_ids)}')
     aliases={k:v for k,v in seams.get('aliases',{}).items() if v not in omitted}
+    aliases.update(CROWN['retiredSkirtSplits'])
     for retired,survivor in aliases.items():
         if retired in parts or survivor not in parts:
             raise ValueError(f'Invalid historical panel link {retired} → {survivor}')
@@ -149,7 +157,7 @@ def build(refit=False):
     special = seams['special_items']
     if len({i['id'] for i in special} | set(parts)) != len(parts) + len(special):
         raise ValueError('Duplicate ID in the panel register')
-    layout=dict(special_items=special, survey_date=survey_fit.date, face_coordinates='Historical source facets before longitudinal fit; vertices_m and holes_m on each piece are the installed geometry.', panel_count=len(layout),pieces=layout,splits=splits,paired_splits=split_steps,omitted=omitted,aliases=aliases)
+    layout=dict(crown_returns=CROWN['sheets'], crown_offcuts_source_m=scraps, special_items=special, survey_date=survey_fit.date, face_coordinates='Historical source facets before longitudinal fit; vertices_m and holes_m on each piece are the installed geometry.', panel_count=len(layout),pieces=layout,splits=splits,paired_splits=split_steps,omitted=omitted,aliases=aliases)
     return dict(special_items=special,revision=f'Earl · longitudinal field fit {survey_fit.date}',survey_date=survey_fit.date,panel_count=len(panels),panels=panels,omitted=omitted,aliases=aliases),layout,original
 
 

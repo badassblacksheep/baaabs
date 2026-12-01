@@ -1,20 +1,17 @@
 """Install the paired floor poses. The default glTF appearance is the event assembly."""
-import json
-from pathlib import Path
-import subprocess
 
 import numpy as np
 
-from field10 import CONFIG, fit_portals
+from aft_corners import add_crown_clips, raw_recipe
+from field10 import fit_portals
 from dj_booth import read_accessor
 from dj_panel_layout import gltf_coordinates, node_matrix, transform_points
 from survey_deck import member_matrix, mesh_bounds, set_matrix
 
-RECIPE = Path(__file__).with_name('floor09-recipe.mjs')
-
-
-def floor_recipe():
-    recipe = json.loads(subprocess.check_output(['node', str(RECIPE)]))
+def floor_recipe(aft=False, bumper=None):
+    recipe = raw_recipe(aft)
+    if aft:
+        add_crown_clips(recipe, bumper)
     fit_portals(recipe['parts'])
     return recipe
 
@@ -35,7 +32,7 @@ def part_matrix(part, thickness, bumper):
         matrix[:3, :3] = np.diag(abs(pts[1]-pts[0]))
         matrix[:3, 3] = pts.mean(axis=0)
     else:
-        down = gltf_coordinates([part.get('down', [0, 0, -1])])[0] * thickness
+        down = gltf_coordinates([part.get('down', [0, 0, -1])])[0] * part.get('thickness',thickness)
         matrix[:3, :3] = np.column_stack((pts[1]-pts[0], pts[3]-pts[0], down))
         matrix[:3, 3] = pts.mean(axis=0) + down/2
         if np.linalg.det(matrix[:3, :3]) < 0:
@@ -50,12 +47,12 @@ FINISH = {
     'plywood': ('deck', [.035,.032,.032]), 'leaf frame': ('deckframe', [.24,.19,.095]),
     'receiver': ('deckframe', [.12,.22,.22]), 'slide arm': ('deckframe', [.60,.40,.10]),
     'saddle': ('deckframe', [.67,.38,.09]), 'lock pin': ('deckframe', [.55,.54,.50]),
-    'guard': ('equipment', [.44,.46,.48])
+    'guard': ('equipment', [.44,.46,.48]), 'crown clip': ('equipment', [.55,.32,.12])
 }
 
 
-def install_folding_floor(model, bumper):
-    recipe = floor_recipe()
+def install_folding_floor(model, bumper, aft=False):
+    recipe = floor_recipe(aft, bumper)
     doc, nodes = model.doc, model.doc['nodes']
     scene = doc['scenes'][doc.get('scene', 0)]
     floors = []
@@ -120,7 +117,9 @@ def install_folding_floor(model, bumper):
     for part in recipe['parts']:
         pose, layer = part['pose'], part['layer']
         kind = part.get('group')
-        if part.get('face'):
+        if kind == 'crown clip':
+            finish = 'crown clip'
+        elif part.get('face'):
             finish = 'plywood'
         elif layer == 'supports':
             finish = {'removable bearing saddle':'saddle','lock pin':'lock pin','slide arm':'slide arm'}.get(kind,'receiver')
@@ -129,7 +128,7 @@ def install_folding_floor(model, bumper):
         group, rgb = FINISH[finish]
         key = pose, finish
         if key not in meshes:
-            name = f'Workshop_{group}_Rev09_{pose}_{finish}'
+            name = f'Workshop_{group}_Rev{recipe["revision"]}_{pose}_{finish}'
             pbr = {'baseColorFactor':[*rgb,0 if pose=='folded' else 1],
                    'metallicFactor':0 if finish=='plywood' else .48,'roughnessFactor':.77}
             mat = {'name':name,'pbrMetallicRoughness':pbr,'extras':{'floor_pose':pose}}
@@ -139,14 +138,14 @@ def install_folding_floor(model, bumper):
             doc['materials'].append(mat)
             meshes[key] = len(doc['meshes'])
             doc['meshes'].append({'name':name,'primitives':[{'attributes':attrs,'indices':indices,'material':material}]})
-        meta = {'floor_pose':pose,'component':'deck' if finish=='plywood' else 'rails' if finish=='guard' else group,
+        meta = {'floor_pose':pose,'component':'deck' if finish=='plywood' else 'rails' if layer=='guard' else group,
                 'floor_role':kind or part['label'],'floor_layer':layer,'road_retained':pose!='event'}
         n = {'name':f'{part["label"]} | {pose}', 'mesh':meshes[key],'extras':meta}
         set_matrix(n, part_matrix(part,recipe['thickness'],bumper))
         children.append(len(nodes))
         nodes.append(n)
     scene['nodes'].append(len(nodes))
-    nodes.append({'name':'Rev 09 | folding dance floor','children':children})
+    nodes.append({'name':'Rev '+recipe['revision']+' | folding dance floor','children':children})
     extras = doc['asset']['extras']
     extras.update(roof_iteration=recipe['revision'],structural_iteration=recipe['revision'],
                   structural_geometry='structural/floor-09/design.json',concept_shoring_revision=recipe['revision'],
@@ -154,4 +153,9 @@ def install_folding_floor(model, bumper):
                       for p in recipe['parts'] if p['label'].startswith('Body shore ')],
                   roof_revision_note='Full-width core and two folding wings; event appearance by default.')
     scene['extras']['Deck concept'] = 'Rev 09 · retained core, mirrored folding wings, retractable supports and event railing.'
-    scene['extras']['fit_revision'] = 'Surveyed longitudinal donor fit with the Rev 09 floor.'
+    if aft:
+        corner = recipe['corner']
+        scene['extras']['aft_corners'] = dict(rear_world_x_m=corner['rear']+bumper,
+            outside_m=corner['outer'],surface_m=recipe['surface'],reveal_m=corner['reveal'])
+        scene['extras']['Deck concept'] = 'Rev 12 · full-length aft wings and removable rear crown interfaces'
+    scene['extras']['fit_revision'] = 'Surveyed longitudinal donor fit with the Rev '+recipe['revision']+' floor.'

@@ -85,7 +85,7 @@ const inches = n => {
   }
   return String(n);
 };
-replace(modelPage,/<p id="skin-pattern">[\s\S]*?<\/p>/,'<p id="skin-pattern">The working McNichols pattern has '+
+replace('structural/iteration-11.html',/<p id="skin-pattern">[\s\S]*?<\/p>/,'<p id="skin-pattern">The working McNichols pattern has '+
   inches(skin.holeDiameterInches)+' in round holes on '+inches(skin.nearestCenterInches)+' in staggered centers, giving '+
   (100*openArea).toFixed(1)+'% open area. The painted web retains fine grain from the reference photograph.</p>');
 replace('the_build.html',/Download Rev \d+ GLB/,'Download Rev '+release.revision+' GLB');

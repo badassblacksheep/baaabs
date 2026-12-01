@@ -25,7 +25,8 @@ def visit(i,parent):
     for child in n.get('children',[]): visit(child,world)
 for root in scene['nodes']: visit(root,np.eye(4))
 close = lambda a,b: np.testing.assert_allclose(a,b,rtol=0,atol=.003)
-assert doc['asset']['extras']['structural_iteration']==CONFIG['revision']
+meta = doc['asset']['extras']
+assert meta.get('donor_fit_revision',meta['structural_iteration'])==CONFIG['revision']
 assert scene['extras']['field_survey_date']==SURVEY['last_survey_date']
 assert not any('Reference •' in name and 'chassis rail' in name for name in live)
 roof = live['Bus__Rolled roof'][1]

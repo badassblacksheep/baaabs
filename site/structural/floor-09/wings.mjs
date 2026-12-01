@@ -4,8 +4,8 @@ import {IN} from '../modular-07/backbone.mjs';
 export function wingGeometry(layout, degrees, fitted) {
   const angle = degrees * Math.PI / 180;
   const items = [];
-  const {begin, end, half, surface, reach, leafLength, pitch, thickness, tubeDepth} = layout;
-  const leaves = Math.round((end-begin)/leafLength);
+  const {half, surface, reach, pitch, thickness, tubeDepth} = layout;
+  const stations = layout.leafEdges;
   // The axis is at the depth of the trial underside at the inboard edge. Knuckles,
   // body clearance and the real hinge offset need a full-scale swept-volume mock-up.
   for (const sign of [-1,1]) {
@@ -13,13 +13,13 @@ export function wingGeometry(layout, degrees, fitted) {
     const offset=thickness+tubeDepth;
     const point = (x,r,below=0) => [x, sign*(half+r*Math.sin(angle)+(offset-below)*Math.cos(angle)),
       surface-offset-r*Math.cos(angle)+(offset-below)*Math.sin(angle)];
-    for (let i=0;i<leaves;i++) {
-      const a=begin+i*leafLength, b=a+leafLength;
+    for (let i=0;i<stations.length-1;i++) {
+      const a=stations[i], b=stations[i+1];
       const label=side+' wing '+(i+1);
       const mid=thickness+tubeDepth/2;
       const line=(p,q,name)=>items.push({kind:'line', layer:'wing', group:'leaf-frame', section:[layout.tubeWidth,tubeDepth], label:label+' · '+name, points:[p,q]});
       for (const r of [layout.tubeWidth/2,reach-layout.tubeWidth/2]) line(point(a,r,mid),point(b,r,mid),'long edge');
-      for (let j=0;j<=Math.round(leafLength/pitch);j++) {
+      for (let j=0;j<=Math.ceil((b-a)/pitch-1e-9);j++) {
         const x=Math.max(a+layout.tubeWidth/2,Math.min(b-layout.tubeWidth/2,a+j*pitch));
         line(point(x,layout.tubeWidth,mid),point(x,reach-layout.tubeWidth,mid),'transverse rib');
       }
@@ -80,15 +80,15 @@ export function shellFit(layout, panels, datum) {
 // The arm keeps its full length in both poses. A removable saddle bridges the
 // gap between the low receiver line and the underside of the level leaf frame.
 export function wingSupports(layout,extended) {
-  const {begin,end,leafLength,half,reach,surface,thickness,tubeDepth,support,girder,joist}=layout;
+  const {half,reach,surface,thickness,tubeDepth,support,girder,joist}=layout;
   const inches=k=>support[k]*IN;
   const sleeve=inches('receiverOutsideIn'), wall=inches('receiverWallIn'), arm=inches('armOutsideIn');
   const engage=inches('engagementIn'), length=reach+engage, seat=inches('seatLengthIn'), pin=inches('pinDiameterIn');
   const top=surface-thickness, z=top-girder.depth-sleeve/2;
   if (!(0<wall && arm<sleeve-2*wall && length<half && pin<engage && arm>0)) throw Error('Invalid support envelopes');
   const items=[];
-  for(const sign of [-1,1]) for(let i=0;i<=Math.round((end-begin)/leafLength);i++) {
-    const x=begin+i*leafLength, tip=extended?reach:0;
+  for(const sign of [-1,1]) for(let i=0;i<layout.stations.length;i++) {
+    const x=layout.stations[i], tip=extended?reach:0;
     const label=(sign<0?'Driver':'Passenger')+' support '+(i+1);
     function box(role,pose,x1,x2,r1,r2,z1,z2) {
       const y1=sign*(half+r1), y2=sign*(half+r2);
@@ -118,11 +118,17 @@ export function wingSupports(layout,extended) {
 // The removable event guard follows the whole stepped perimeter; the seam
 // between a level wing and the core is an internal walking edge.
 export function eventGuard(layout) {
-  const {front,rear,begin,end,half,reach,leafLength,surface,guard}=layout;
+  const {front,rear,begin,end,half,reach,surface,guard}=layout;
   const outside=half+reach, gate=guard.gateWidthM/2;
-  const left=[[rear,-gate],[rear,-half],[end,-half],[end,-outside]];
-  for(let x=end-leafLength;x>begin+1e-7;x-=leafLength) left.push([x,-outside]);
-  left.push([begin,-outside],[begin,-half],[front,-half]);
+  const left=[[rear,-gate],[rear,-half]];
+  if(end<rear-1e-7){
+    left.push([end,-half],[end,-outside]);
+    for(let x=end-layout.leafLength;x>begin+1e-7;x-=layout.leafLength)left.push([x,-outside]);
+    left.push([begin,-outside]);
+  }else{
+    for(const x of [...layout.stations].reverse())left.push([x,-outside]);
+  }
+  left.push([begin,-half],[front,-half]);
   const path=[...left,...left.map(([x,y])=>[x,-y]).reverse()];
   const items=[];
   for(const [i,[x,y]] of path.entries()) {

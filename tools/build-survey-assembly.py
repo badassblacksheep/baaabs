@@ -11,6 +11,7 @@ import numpy as np
 from dj_booth import read_accessor
 from dj_panel_layout import apply_sheet_spec, gltf_coordinates, install_piece, node_matrix, sheet_sources, transform_points
 from panel_skin import apply_panel_skin
+from aft_corners import ARCHIVE as OLD_LAYOUT
 from field10 import CONFIG as FIELD10
 from panel_skin import CONFIG as ACTIVE_SKIN
 from shell_refinement import register_totes
@@ -36,6 +37,8 @@ def fit_panels(model, layout):
         for parent,child in zip(step['parents'],step['added'],strict=True):
             roots[parent] = roots.get(parent,parent)
             roots[child] = roots[parent]
+    for parent,child in layout.get('crown_returns', {}).items():
+        roots[parent] = roots[child] = parent
     if active.keys() != original.keys() or kept & omitted or kept | omitted != active.keys() | roots.keys():
         raise ValueError('Source assembly and registered panel IDs differ')
     for pid in omitted:
@@ -128,9 +131,9 @@ def fit_donor(model, fit):
         raise ValueError('Baked donor does not reproduce the survey stations')
 
 
-def apply_survey(model):
+def apply_survey(model, layout=LAYOUT):
     fit = LongitudinalFit()
-    fit_panels(model, json.loads(LAYOUT.read_text()))
+    fit_panels(model, json.loads(layout.read_text()))
     fit_donor(model, fit)
     survey = json.loads(SURVEY.read_text())
     extras = model.doc['scenes'][model.doc.get('scene', 0)]['extras']
@@ -147,19 +150,25 @@ if __name__ == '__main__':
     parser.add_argument('source', type=Path)
     parser.add_argument('destination', type=Path, nargs='?', default=None)
     parser.add_argument('--field10', action='store_true', help='Reproduce the archived Rev 10 display')
+    parser.add_argument('--shell11', action='store_true', help='Reproduce the archived Rev 11 model')
     args = parser.parse_args()
+    aft = not (args.field10 or args.shell11)
     model = Model(args.source)
-    fit = apply_survey(model)
+    fit = apply_survey(model, LAYOUT if aft else OLD_LAYOUT)
     recipe = json.loads((ROOT / 'site/assets/earl-deck-model.json').read_text())
     install_deck(model, recipe, donor_datums(model.doc)[0])
-    install_folding_floor(model, donor_datums(model.doc)[0])
+    install_folding_floor(model, donor_datums(model.doc)[0], aft)
     install_field_fit(model)
-    release = FIELD10 if args.field10 else RELEASE
+    release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
     if not args.field10:
         register_totes(model, fit.shift[-1])
         survey = json.loads((ROOT / 'site' / release['survey']).read_text())
         scene = model.doc['scenes'][model.doc.get('scene', 0)]
         scene['extras']['survey_photographic_observations'] = survey['photographic_observations']
         model.doc['asset']['extras'].update(model_revision=release['revision'], asset_version=release['assetVersion'])
+    if aft:
+        model.doc['asset']['extras'].update(roof_iteration=release['revision'],floor_design_revision=release['revision'],
+                                           structural_geometry=release['floor'],structural_iteration=release['revision'],
+                                           donor_fit_revision=FIELD10['revision'])
     apply_panel_skin(model, ROOT/'reference/panels/field10-skin.json' if args.field10 else ACTIVE_SKIN)
     model.save(args.destination or MODELS / release['glb'])

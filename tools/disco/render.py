@@ -135,11 +135,17 @@ class Renderer:
         # Dip toward a crowd-height sightline as the orbit reaches the DJ side.
         elevation = 0.22 - 0.255 * ((1 + math.sin(theta)) * 0.5) ** 2 if disco else 0.17
         camera = unit([math.cos(theta), elevation, math.sin(theta)])
+        if look == "aft":
+            camera = unit([.025, 1., .14])
         right = unit(np.cross([0, 1, 0], camera))
         up = np.cross(camera, right)
         basis = np.array([right, up, camera]).T
         target = np.array([0.15, 4.12, 0])
         scale = width / (22.9 if disco else 19.55)
+        if look == "aft":
+            corner = scene.gltf["scenes"][scene.gltf["scene"]]["extras"]["aft_corners"]
+            target = np.array([corner["rear_world_x_m"]+.18, corner["surface_m"], 0])
+            scale = width / 6.35
         if look == "detail":
             # The junction just above the real DJ opening shows the punched sheet and adjacent facets.
             target = self.scene.dj_header.mean(axis=0)
@@ -166,7 +172,7 @@ class Renderer:
         light = 0.52 + 1.00 * np.abs(scene.normals @ direction) + 0.22 * np.abs(scene.normals[:, 1])
         rgb = scene.rgb.copy()
         rgb[:, :3] *= light[:, None]
-        if look in ("pitch", "detail"):
+        if look in ("pitch", "detail", "aft"):
             # The two sides of a folded sheet receive different amounts of sky and ground light.
             sheets = np.isin(scene.tex, list(scene.sheet_tiles))
             normal = scene.normals[sheets].copy()
@@ -384,6 +390,9 @@ def main():
     (args.assets / "images/earl").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         renderer = Renderer(args.source, Path(tmp))
+        if "aft_corners" in renderer.scene.gltf["scenes"][renderer.scene.gltf["scene"]]["extras"]:
+            aft = renderer.frame(0, 2400, 1800, "aft")
+            jpeg(aft, args.assets / "images/earl/rev12-aft-corners.jpg", 1200)
         studio = renderer.frame(0, 1800, 1014, "studio")
         jpeg(studio, args.assets / "images/earl/earl-front-x-hero.jpg", 1350)
         jpeg(studio, args.assets / "home-model/poster.jpg", 520)
