@@ -233,7 +233,7 @@ nav a:focus-visible::after {
   z-index: -1;
   pointer-events: none;
   background: url("assets/brand/rainbow-babs.webp") 40% top / contain no-repeat;
-  opacity: 0.24;
+  opacity: 0.21;
 }
 
 .intro-copy,
