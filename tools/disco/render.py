@@ -390,7 +390,7 @@ def main():
     (args.assets / "images/earl").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         renderer = Renderer(args.source, Path(tmp))
-        if "aft_corners" in renderer.scene.gltf["scenes"][renderer.scene.gltf["scene"]]["extras"]:
+        if renderer.scene.gltf["asset"]["extras"].get("model_revision") == "12":
             aft = renderer.frame(0, 2400, 1800, "aft")
             jpeg(aft, args.assets / "images/earl/rev12-aft-corners.jpg", 1200)
         studio = renderer.frame(0, 1800, 1014, "studio")

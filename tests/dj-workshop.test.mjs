@@ -178,7 +178,8 @@ test('the workshop registers precisely the crown sheets retained around the Rev 
   const crowns=original.filter(p=>p.id.startsWith('B-')&&p.name.includes(' Crown '));
   assert.equal(crowns.length,16);
   const floor=JSON.parse(fs.readFileSync(new URL('structural/floor-09/design.json',site),'utf8'));
-  assert.deepEqual(omitted,floor.omitCrownIds);
+  const body=JSON.parse(fs.readFileSync(new URL('structural/skirt-13/design.json',site)));
+  assert.deepEqual(new Set(omitted),new Set([...floor.omitCrownIds,...body.removed.filter(id=>crowns.some(c=>c.id===id))]));
   const {q,window,location}=workshop();
   for(const crown of crowns){
     location.hash='#'+crown.id;
@@ -363,4 +364,24 @@ test('the register lists the booth frame as a searchable driver-side special ite
   q('#side').value='Passenger';
   q('#side').emit('change');
   assert.equal(q('#rows').children.length,0);
+});
+
+test('exhaust picks focus their own side and link to the intersected sheet outline',()=>{
+  const {q,location,window} = workshop();
+  for(const [side,id,panel] of [['Driver','EXHAUST-D','B-D-059'],['Passenger','EXHAUST-P','B-P-015']]){
+    location.hash='#'+id;window.emit('hashchange');
+    assert.equal(q('#title').textContent,side+' side exhaust pipe');
+    assert.equal(q('#current-row').children[0].children[0].children[0].textContent,id);
+    assert.equal(q('.inspection').hidden,true);
+    const center=q('#model').cameraTarget.split(' ').map(parseFloat);
+    assert.ok(side==='Driver'?center[2]>0:center[2]<0);
+    const link=q('#panel-note').children.find(child=>child.href==='#'+panel);
+    assert.ok(link);
+    location.hash=link.href;window.emit('hashchange');
+    assert.equal(q('.inspection').hidden,false);
+    assert.ok(q('#shape').children.some(el=>el.stroke==='#42f4ee'));
+    assert.ok(q('#panel-note').children.some(el=>el.href==='#'+id));
+  }
+  location.hash='#B-D-053';window.emit('hashchange');
+  assert.ok(q('#shape').children.every(el=>el.stroke!=='#42f4ee'));
 });

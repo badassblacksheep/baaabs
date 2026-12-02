@@ -21,6 +21,7 @@ function bakeVehicle(data){
     if(n.extras?.floor_pose==='folded')return; // The playa vehicle carries the deployed floor.
     for(const prim of doc.meshes[n.mesh]?.primitives||[]){
       const eye=/^Eye_([LR])_Hypnotoad_frame_00$/.exec(n.name);
+      if(n.extras?.component==='review_volume')continue;
       if(n.extras?.component==='eye_effect' && !eye)continue;
       // Frame zero can be hidden by an animation scale. Bake both caps at full size.
       const transforms=eye?chain.map(node=>node.scale?.every(v=>v===0)?{...node,scale:[1,1,1]}:node):chain;
@@ -42,7 +43,7 @@ function bakeVehicle(data){
         }
         continue;
       }
-      if(component==='poofer'||component==='ladder'||component==='rails')color=rgb(0xbab2c0);
+      if((component==='poofer'&&!n.extras?.register_component)||component==='ladder'||component==='rails')color=rgb(0xbab2c0);
       else if(component==='deck' && !n.extras?.floor_pose)color=rgb(0x9c795d);
       else if(component==='eye_effect')color=rgb(0xffab45);
       else if(component==='structure'||component==='equipment')color=rgb(0x494555);

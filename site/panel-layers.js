@@ -29,7 +29,7 @@
  }
  roadInput.addEventListener('change',changeRoad);
  const specialMaterials=new Map();
- const specialComponents=new Map(DATA.special_items.map(item=>[item.component,item]));
+ const specialComponents=new Map((DATA.special_items??[]).map(item=>[item.component,item]));
  window.workshopSpecialItem=material=>specialMaterials.get(material?.name);
  const groupOf=m=>specialMaterials.has(m.name)||m.name.startsWith('Panel_')?'panels':m.name.match(/^Workshop_([^_]+)_/)?.[1];
  const eyeMaterials=new Set(), retained=new Set(), poses=new Map();
@@ -40,7 +40,7 @@
   retained.clear();poses.clear();
   for(const m of gltf?.materials??[])if(m.extras?.floor_pose)poses.set(m.name,m.extras.floor_pose);
   for(const node of gltf?.nodes??[]){
-   const item=specialComponents.get(node.extras?.component);
+   const item=specialComponents.get(node.extras?.register_component ?? node.extras?.component);
    const eye=node.extras?.component==='eye_effect';
    if(!item && !eye && !node.extras?.road_retained)continue;
    for(const primitive of gltf.meshes[node.mesh]?.primitives??[]){
@@ -110,7 +110,7 @@
    apply();
    model.cameraTarget=corner.rear_world_x_m+'m '+corner.surface_m+'m 0m';
    model.cameraOrbit='10deg 9deg 7.8m';
-   document.querySelector('#viewer-status').textContent='Rear wing edges, crown returns and the center stair gate. Orbit to see the clips on the outer posts.';
+   document.querySelector('#viewer-status').textContent='Rear wing edges and the center stair gate. The aft crowns and their clip tabs have been removed.';
  }
  window.inspectAftCorners=inspectAftCorners;
  document.querySelector('#inspect-aft-corners')?.addEventListener('click',inspectAftCorners);
@@ -123,7 +123,7 @@
    apply();
    model.cameraTarget=target.map(n=>n+'m').join(' ');
    model.cameraOrbit='114deg 50deg 6m';
-   document.querySelector('#viewer-status').textContent='Looking down on both totes. Toggle Sheep panels to inspect the rear skin from this position.';
+   document.querySelector('#viewer-status').textContent='Translucent cyan shows the enclosure space around each existing equipment group. Supports, service access and ventilation await design review.';
  }
  window.inspectRearTotes=inspectRearTotes;
  document.querySelector('#inspect-rear-totes')?.addEventListener('click',inspectRearTotes);
@@ -140,7 +140,7 @@
  };
  document.querySelector('#show-framing').addEventListener('click',()=>{
    leaveRoad();supportDetail=false;
-   for(const g of groups)inputs[g].checked=['bus','deckframe','mounts'].includes(g);
+   for(const g of groups)inputs[g].checked=(hasWings?['bus','deckframe','mounts']:['subframe','deckframe','mounts']).includes(g);
    apply();model.cameraTarget='-0.6m 2m 0m';model.cameraOrbit='-125deg 70deg 18m';
  });
  document.querySelector('#restore-layers').addEventListener('click',()=>{leaveRoad();supportDetail=false;for(const input of Object.values(inputs))input.checked=true;apply()});

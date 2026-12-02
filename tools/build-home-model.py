@@ -89,7 +89,8 @@ def build():
         elif name.startswith('Eye_') and any(word in name for word in ('Sauron','Hypnotoad','Anime','Otaku','Rainbow','_fire_')):
             return
         component = n.get('extras',{}).get('component')
-        if 'mesh' in n and (component!='eye_effect' or textured) and abs(np.linalg.det(world[:3,:3]))>1e-9:
+        register_component = n.get('extras',{}).get('register_component', component)
+        if 'mesh' in n and component!='review_volume' and (component!='eye_effect' or textured) and abs(np.linalg.det(world[:3,:3]))>1e-9:
             group = groups['shell' if component in ('shell','head','hooves','poofer','deck','rails','eye_effect') or name.startswith('K-') else 'details']
             for p in doc['meshes'][n['mesh']]['primitives']:
                 mat = doc['materials'][p['material']]
@@ -128,10 +129,10 @@ def build():
                         verts[:,6:9] = 255  # Earl's photographs already include daylight and shadows.
                     else:
                         verts[:,9] = 1 if '_L_' in name else 2
-                elif component in special:
+                elif register_component in special:
                     # Solid register items share skin visibility, with their original material.
                     verts[:,9] = 6
-                    registered.add(component)
+                    registered.add(register_component)
                 elif n.get('extras',{}).get('panel_id') or mat['name'].startswith('Panel_'):
                     if mat.get('extras', {}).get('display_material') != 'panel-skin.json':
                         raise ValueError(f"Missing photographic skin on {name}")

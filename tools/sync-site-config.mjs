@@ -125,6 +125,8 @@ for(const page of ['index.html','pitch.html','eyes.html','the_build.html','scrip
 
 const fieldScriptHash=createHash('sha256').update(read('structural/field-10/report.mjs')).digest('hex').slice(0,10);
 replace(fieldPage,/field-10\/report\.mjs\?v=[\w.-]+/,'field-10/report.mjs?v='+fieldScriptHash);
+const inspectorHash=createHash('sha256').update(read('panel-inspector.js')).digest('hex').slice(0,10);
+replace('the_build.html',/panel-inspector\.js\?v=[\w.-]+/,'panel-inspector.js?v='+inspectorHash);
 const layerHash=createHash('sha256').update(read('panel-layers.js')).digest('hex').slice(0,10);
 replace('the_build.html',/panel-layers\.js\?v=[\w.-]+/,'panel-layers.js?v='+layerHash);
 

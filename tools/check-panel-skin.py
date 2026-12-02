@@ -58,7 +58,7 @@ nodes = model.doc['nodes']
 parents = {child: i for i,node in enumerate(nodes) for child in node.get('children', [])}
 expected_solid = set()
 for item in layout['special_items']:
-    matches = [i for i,node in enumerate(nodes) if node.get('extras',{}).get('component') == item['component']]
+    matches = [i for i,node in enumerate(nodes) if node.get('extras',{}).get('register_component', node.get('extras',{}).get('component')) == item['component']]
     assert matches, item['id']
     for index in matches:
         node = nodes[index]

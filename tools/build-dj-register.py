@@ -11,7 +11,9 @@ from pathlib import Path
 import re
 import numpy as np
 
-from aft_corners import CROWN, trim_crowns
+from skirt_fit import DESIGN as BODY, widen
+from body_workshop import review_items
+from aft_corners import CROWN
 from convex_panel_layout import redesign
 from paired_sheet_splits import split_to_target
 from dj_booth import PANEL_IDS, panel_loops
@@ -126,16 +128,19 @@ def build(refit=False):
     sources_by_id = {p['id']:p for p in original['panels']}
     split_steps = split_to_target(parts, previous, sources_by_id, omitted,
                                   floor['targetPanelCount']-len(CROWN['sheets']), seams.get('aliases',{}))
-    scraps = trim_crowns(parts, previous, sources_by_id, survey_fit.target[0])
-    trimmed = set(CROWN['sheets']) | set(CROWN['sheets'].values())
+    removed = set(BODY['removed'])
+    if removed != set(CROWN['sheets']) | set(CROWN['sheets'].values()):
+        raise ValueError('Expected the two rear crowns and their returns')
+    omitted = [*omitted, *CROWN['sheets']]
+    widened = widen({k:p for k,p in parts.items() if k not in omitted})
     layout=[];panels=[]
     for k in sorted(parts.keys() - set(omitted)):
         p=parts[k]
         prior = previous[k]
         finish(prior)
         finish(p)
-        if k in trimmed:
-            p['survey_change'] = 'Aft guard trim'
+        if k in widened:
+            p['survey_change'] = 'Widened skirt'
         else:
             dx = np.asarray(p['vertices_m'])[:,0] - np.asarray(prior['vertices_m'])[:,0]
             p['survey_change'] = 'Resized' if np.ptp(dx) > 1e-6 else ('Repositioned' if max(abs(dx)) > 1e-6 else 'Retained')
@@ -154,11 +159,11 @@ def build(refit=False):
         if retired in parts or survivor not in parts:
             raise ValueError(f'Invalid historical panel link {retired} → {survivor}')
         parts[survivor].setdefault('prior_ids',[]).append(retired)
-    special = seams['special_items']
+    special = [*seams['special_items'], *review_items(panels)]
     if len({i['id'] for i in special} | set(parts)) != len(parts) + len(special):
         raise ValueError('Duplicate ID in the panel register')
-    layout=dict(crown_returns=CROWN['sheets'], crown_offcuts_source_m=scraps, special_items=special, survey_date=survey_fit.date, face_coordinates='Historical source facets before longitudinal fit; vertices_m and holes_m on each piece are the installed geometry.', panel_count=len(layout),pieces=layout,splits=splits,paired_splits=split_steps,omitted=omitted,aliases=aliases)
-    return dict(special_items=special,revision=f'Earl · longitudinal field fit {survey_fit.date}',survey_date=survey_fit.date,panel_count=len(panels),panels=panels,omitted=omitted,aliases=aliases),layout,original
+    layout=dict(removed=BODY['removed'], crown_returns={}, crown_offcuts_source_m={}, special_items=special, survey_date=survey_fit.date, face_coordinates='Historical source facets before longitudinal fit; vertices_m and holes_m on each piece are the installed geometry.', panel_count=len(layout),pieces=layout,splits=splits,paired_splits=split_steps,omitted=omitted,aliases=aliases)
+    return dict(removed=BODY['removed'],special_items=special,revision=f'Earl · longitudinal field fit {survey_fit.date}',survey_date=survey_fit.date,panel_count=len(panels),panels=panels,omitted=omitted,aliases=aliases),layout,original
 
 
 def regenerated(refit=False):

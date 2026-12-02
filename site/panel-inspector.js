@@ -3,7 +3,7 @@
  const q=s=>document.querySelector(s),viewer=q('#model'),NS='http://www.w3.org/2000/svg';
  const state={reference:'',edgeA:0,edgeB:0,lastId:null,neighbors:new Set(),markers:[],frame:0};
  const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),length=v=>Math.hypot(...v),degrees=r=>r*180/Math.PI;
- const ref=()=>panelById.get(state.reference),enabled=()=>q('#inspect-vertices').checked;
+ const ref=()=>panelById.get(state.reference),enabled=()=>(typeof selectedItem==="undefined"||!selectedItem)&&q('#inspect-vertices').checked;
  // Nearby boundaries include imperfect seams; audited crossings remain available for repair.
  const neighborTolerance=.0254,neighborCache=new Map();
  const auditNeighbors=DATA.revision==='v24'?[...window.PANEL_ALIGNMENT_AUDIT.corrected,...window.PANEL_ALIGNMENT_AUDIT.reviewPairs]:[];
@@ -48,6 +48,10 @@
   const holes=p.flat_holes_m??p.holes_m.map(loop=>loop.map(v=>{const d=sub(v,p.origin_m);return[dot(d,p.u_axis),dot(d,p.v_axis)]}));
   const d=[pts,...holes].map(loop=>loop.map((v,i)=>(i?'L':'M')+map(v).join(',')).join(' ')+'Z').join(' ');
   svg.append(svgEl('path',{d,fill:'#35243e','fill-rule':'evenodd',stroke:color,'stroke-width':2}));
+  for(const {segments} of p.mesh_crossings||[]){
+   const d=segments.map(([a,b])=>'M'+map(a).join(',')+'L'+map(b).join(',')).join(' ');
+   svg.append(svgEl('path',{d,fill:'none',stroke:'#42f4ee','stroke-width':3}));
+  }
   const a=map(pts[index]),b=map(pts[nextVertex(p,index)]);svg.append(svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':7}));
   pts.forEach((v,i)=>{const xy=map(v),label=svgEl('text',{x:xy[0]+8,y:xy[1]-8,fill:color,'font-size':20});label.textContent=prefix+(i+1);svg.append(label)});
  }
@@ -92,6 +96,7 @@
  }
  function rotate(theta,phi){const o=viewer.getCameraOrbit?.();if(!o)return;viewer.cameraOrbit=`${degrees(o.theta)+theta}deg ${Math.max(5,Math.min(175,degrees(o.phi)+phi))}deg ${o.radius}m`}
  function refresh(){
+  if(typeof selectedItem!=="undefined"&&selectedItem){markers();paintHighlights();return}
   if(state.lastId!==selected.id){state.edgeA=0;state.lastId=selected.id;comparisonOptions()}
   if(!state.neighbors.has(state.reference)){state.reference='';state.edgeB=0}q('#compare-panel').value=state.reference;
   options(q('#edge-a'),selected,state.edgeA);options(q('#edge-b'),ref(),state.edgeB);readings();markers();paintHighlights();orientation();

@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Read active model release
         run: |
-          node -e "const a=require('./site/structural/field-10/design.json'),s=require('./site/structural/field-11-release.json'),r=require('./site/assets/vehicle-release.json'); console.log('SHELL_GLB='+s.glb); console.log('SHELL_BLEND='+s.blend); console.log('FIELD_GLB='+a.glb); console.log('FIELD_BLEND='+a.blend); console.log('SURVEY_MODEL='+r.glb); console.log('BLENDER_MODEL='+r.blend)" >> "$GITHUB_ENV"
+          node -e "const a=require('./site/structural/field-10/design.json'),s=require('./site/structural/field-11-release.json'),r=require('./site/assets/vehicle-release.json'); const c=require('./site/structural/corners-12/release.json'); console.log('CORNERS_GLB='+c.glb); console.log('CORNERS_BLEND='+c.blend); console.log('SHELL_GLB='+s.glb); console.log('SHELL_BLEND='+s.blend); console.log('FIELD_GLB='+a.glb); console.log('FIELD_BLEND='+a.blend); console.log('SURVEY_MODEL='+r.glb); console.log('BLENDER_MODEL='+r.blend)" >> "$GITHUB_ENV"
       - name: Check generated site configuration
         run: node tools/sync-site-config.mjs --check
       # Exact matches only: cached outputs must belong to these model inputs.
@@ -47,7 +47,7 @@ jobs:
           path: |
             ${{ env.ANIMATED_EYE_MODEL }}
             ${{ env.MODEL_BUILD_DIR }}
-          key: model-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/deploy-pages.yml', 'tools/build-animated-eyes.py', 'tools/dj_booth.py', 'tools/dj_panel_layout.py', 'tools/survey_fit.py', 'tools/survey_deck.py', 'tools/field10.py', 'tools/field10_assembly.py', 'tools/shell_refinement.py', 'tools/aft_corners.py', 'site/structural/corners-12/design.json', 'site/structural/field-11-release.json', 'reference/panels/field10-skin.json', 'site/assets/vehicle-release.json', 'site/structural/field-10/design.json', 'tools/floor09_assembly.py', 'tools/floor09-recipe.mjs', 'site/structural/floor-09/*', 'site/structural/road-08/road.mjs', 'site/structural/road-08/design.json', 'site/structural/modular-07/design.json', 'site/structural/modular-07/backbone.mjs', 'site/structural/iteration-06-materials.json', 'site/assets/earl-deck-model.json', 'tools/build-survey-assembly.py', 'tools/panel_skin.py', 'site/assets/panel-skin.json', 'site/assets/images/materials/*.png', 'tools/panel_patterns.py', 'tools/flat_panels.py', 'reference/panels/earl-iteration06-layout.json', 'site/survey-results/measurements.json', 'site/assets/earl-symmetric-panel-register.csv', 'tools/infernal_eyes.py', 'tools/hypnotoad_eyes.py', 'tools/build-workshop-roof.py', 'tools/glb_bounds.py', 'tools/bake-structural06.mjs', 'tools/make-eye-blender.py', 'site/assets/models/earl-roof-attachment-study.glb', 'site/assets/models/baaabs-earl-symmetric-workshop.glb', 'site/assets/structural-models-06.json', 'site/assets/structural-preview-06.js', 'site/assets/earl-panel-layout.json') }}
+          key: model-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/deploy-pages.yml', 'tools/build-animated-eyes.py', 'tools/dj_booth.py', 'tools/dj_panel_layout.py', 'tools/survey_fit.py', 'tools/survey_deck.py', 'tools/field10.py', 'tools/field10_assembly.py', 'tools/shell_refinement.py', 'tools/aft_corners.py', 'tools/body_workshop.py', 'tools/skirt_fit.py', 'site/structural/skirt-13/design.json', 'site/structural/corners-12/release.json', 'site/structural/corners-12/panel-layout.json', 'site/structural/corners-12/design.json', 'site/structural/field-11-release.json', 'reference/panels/field10-skin.json', 'site/assets/vehicle-release.json', 'site/structural/field-10/design.json', 'tools/floor09_assembly.py', 'tools/floor09-recipe.mjs', 'site/structural/floor-09/*', 'site/structural/road-08/road.mjs', 'site/structural/road-08/design.json', 'site/structural/modular-07/design.json', 'site/structural/modular-07/backbone.mjs', 'site/structural/iteration-06-materials.json', 'site/assets/earl-deck-model.json', 'tools/build-survey-assembly.py', 'tools/panel_skin.py', 'site/assets/panel-skin.json', 'site/assets/images/materials/*.png', 'tools/panel_patterns.py', 'tools/flat_panels.py', 'reference/panels/earl-iteration06-layout.json', 'site/survey-results/measurements.json', 'site/assets/earl-symmetric-panel-register.csv', 'tools/infernal_eyes.py', 'tools/hypnotoad_eyes.py', 'tools/build-workshop-roof.py', 'tools/glb_bounds.py', 'tools/bake-structural06.mjs', 'tools/make-eye-blender.py', 'site/assets/models/earl-roof-attachment-study.glb', 'site/assets/models/baaabs-earl-symmetric-workshop.glb', 'site/assets/structural-models-06.json', 'site/assets/structural-preview-06.js', 'site/assets/earl-panel-layout.json') }}
       - name: Determine whether models require rebuilding
         id: model-build
         env:
@@ -64,7 +64,7 @@ jobs:
           elif [[ "$CACHE_HIT" != "true" ]]; then
             rebuild=true
             reason="model dependency cache miss"
-          elif [[ ! -s "$ANIMATED_EYE_MODEL" || ! -s "$MODEL_BUILD_DIR/$WORKSHOP_MODEL" || ! -s "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" || ! -s "$MODEL_BUILD_DIR/$FIELD_GLB" || ! -s "$MODEL_BUILD_DIR/$FIELD_BLEND" || ! -s "$MODEL_BUILD_DIR/$SHELL_GLB" || ! -s "$MODEL_BUILD_DIR/$SHELL_BLEND" || ! -s "$MODEL_BUILD_DIR/$SURVEY_MODEL" || ! -s "$MODEL_BUILD_DIR/$BLENDER_MODEL" ]]; then
+          elif [[ ! -s "$ANIMATED_EYE_MODEL" || ! -s "$MODEL_BUILD_DIR/$WORKSHOP_MODEL" || ! -s "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" || ! -s "$MODEL_BUILD_DIR/$FIELD_GLB" || ! -s "$MODEL_BUILD_DIR/$FIELD_BLEND" || ! -s "$MODEL_BUILD_DIR/$SHELL_GLB" || ! -s "$MODEL_BUILD_DIR/$SHELL_BLEND" || ! -s "$MODEL_BUILD_DIR/$CORNERS_GLB" || ! -s "$MODEL_BUILD_DIR/$CORNERS_BLEND" || ! -s "$MODEL_BUILD_DIR/$SURVEY_MODEL" || ! -s "$MODEL_BUILD_DIR/$BLENDER_MODEL" ]]; then
             rebuild=true
             reason="one or more generated files missing or empty"
           fi
@@ -102,6 +102,7 @@ jobs:
           node tools/bake-structural06.mjs "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL"
           python3 tools/build-survey-assembly.py --field10 "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$FIELD_GLB"
           python3 tools/build-survey-assembly.py --shell11 "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$SHELL_GLB"
+          python3 tools/build-survey-assembly.py --corners12 "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$CORNERS_GLB"
           python3 tools/build-survey-assembly.py "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$SURVEY_MODEL"
       - name: Verify installed deck, access and test-drive geometry
         run: |
@@ -109,7 +110,8 @@ jobs:
           python3 tools/check-survey-deck.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           python3 tools/check-field10.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           python3 tools/check-shell-refinement.py "$MODEL_BUILD_DIR/$FIELD_GLB" "$MODEL_BUILD_DIR/$SURVEY_MODEL"
-          python3 tools/check-aft-corners.py "$MODEL_BUILD_DIR/$SHELL_GLB" "$MODEL_BUILD_DIR/$SURVEY_MODEL"
+          python3 tools/check-aft-corners.py "$MODEL_BUILD_DIR/$SHELL_GLB" "$MODEL_BUILD_DIR/$CORNERS_GLB"
+          python3 tools/check-body-shell.py "$MODEL_BUILD_DIR/$CORNERS_GLB" "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           node tools/bake-drive-model.mjs --check "$MODEL_BUILD_DIR/$SURVEY_MODEL"
       - uses: actions/setup-python@v5
         if: steps.model-build.outputs.rebuild_models == 'true'
@@ -123,6 +125,7 @@ jobs:
           python -m pip install 'bpy==5.2.2'
           python tools/make-eye-blender.py -- "$MODEL_BUILD_DIR/$FIELD_GLB" "$MODEL_BUILD_DIR/$FIELD_BLEND"
           python tools/make-eye-blender.py -- "$MODEL_BUILD_DIR/$SHELL_GLB" "$MODEL_BUILD_DIR/$SHELL_BLEND"
+          python tools/make-eye-blender.py -- "$MODEL_BUILD_DIR/$CORNERS_GLB" "$MODEL_BUILD_DIR/$CORNERS_BLEND"
           python tools/make-eye-blender.py -- "$MODEL_BUILD_DIR/$SURVEY_MODEL" "$MODEL_BUILD_DIR/$BLENDER_MODEL"
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -132,7 +135,7 @@ jobs:
         run: |
           rsync -a --exclude-from=tools/retired-pages.txt site/ pages-dist/
           python3 tools/stage-asset-aliases.py pages-dist
-          for asset in "$WORKSHOP_MODEL" "$STRUCTURAL_MODEL" "$FIELD_GLB" "$FIELD_BLEND" "$SHELL_GLB" "$SHELL_BLEND" "$SURVEY_MODEL" "$BLENDER_MODEL"; do
+          for asset in "$WORKSHOP_MODEL" "$STRUCTURAL_MODEL" "$FIELD_GLB" "$FIELD_BLEND" "$SHELL_GLB" "$SHELL_BLEND" "$CORNERS_GLB" "$CORNERS_BLEND" "$SURVEY_MODEL" "$BLENDER_MODEL"; do
             test -s "$MODEL_BUILD_DIR/$asset"
             cp "$MODEL_BUILD_DIR/$asset" pages-dist/assets/models/
           done

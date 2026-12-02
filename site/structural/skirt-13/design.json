@@ -1,0 +1,10 @@
+{
+  "removed": ["B-D-023", "B-P-031", "B-D-096", "B-P-096"],
+  "peakRadiusThresholdM": 2.60,
+  "peakExtensionIn": 3,
+  "chrome": {"baseColorFactor": [0.92, 0.94, 0.98, 1], "metallicFactor": 1, "roughnessFactor": 0.14},
+  "exhausts": [
+    {"id":"EXHAUST-D","name":"Driver side exhaust pipe","component":"driver_exhaust_shell","region":"Body","side":"Driver"},
+    {"id":"EXHAUST-P","name":"Passenger side exhaust pipe","component":"passenger_exhaust_shell","region":"Body","side":"Passenger"}
+  ]
+}

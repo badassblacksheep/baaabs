@@ -248,7 +248,8 @@ def verify(destination, doc):
     # Measure the reopened meshes in world coordinates. Count the actual objects
     # as well as their IDs so a duplicated plate cannot mask an omitted one.
     site = Path(__file__).resolve().parents[1] / 'site'
-    layout_file = site/('assets/earl-panel-layout.json' if doc['asset'].get('extras',{}).get('model_revision')=='12'
+    layout_file = site/('assets/earl-panel-layout.json' if doc['asset'].get('extras',{}).get('model_revision')=='13'
+                        else 'structural/corners-12/panel-layout.json' if doc['asset'].get('extras',{}).get('model_revision')=='12'
                         else 'structural/floor-09/panel-layout.json')
     layout = json.loads(layout_file.read_text())
     expected_ids = {p['id'] for p in layout['pieces']}

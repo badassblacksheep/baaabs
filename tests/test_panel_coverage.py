@@ -73,7 +73,7 @@ class PanelCoverageTests(unittest.TestCase):
                 self.assertAlmostEqual(area3(installed[new]['vertices_m']),sizes[new],places=6)
                 self.assertAlmostEqual(area3(installed[k]['vertices_m']),sizes[k],places=6)
             pairs.append(tuple(step['added']))
-        self.assertEqual(after['panel_count'],206)
+        self.assertEqual(after['panel_count'] + len(after['removed']),206)
 
     def test_window_and_original_facet_coverage(self):
         source = json.loads((ROOT / 'reference/panels/earl-before-dj.json').read_text())
@@ -84,10 +84,7 @@ class PanelCoverageTests(unittest.TestCase):
             for face in panel['faces']:
                 pid = face['source']
                 actual[pid].append(face.get('vertices_m', baseline[pid]['vertices_m']))
-        # The two discarded crown corners complete the original sheet outlines.
-        self.assertEqual(set(layout['crown_offcuts_source_m']), {'B-D-023','B-P-031'})
-        for pid,offcut in layout['crown_offcuts_source_m'].items():
-            actual[pid].append(offcut)
+        self.assertFalse(layout['crown_offcuts_source_m'])
         omitted = set(layout['omitted'])
         self.assertTrue(all(' Crown ' in baseline[pid]['name'] for pid in omitted))
         self.assertEqual(set(actual), set(baseline) - omitted)
@@ -198,10 +195,17 @@ class PanelCoverageTests(unittest.TestCase):
                     edge = np.argmin(gap)
                     self.assertLess(gap[edge], .001, pid)
                     point = fitted[edge,0] + fraction[edge]*(fitted[edge,1]-fitted[edge,0])
-                    t = np.clip(((point-active_edges[:,0])*active_dir).sum(axis=1)/(active_dir**2).sum(axis=1),0,1)
-                    nearest = np.linalg.norm(active_edges[:,0]+t[:,None]*active_dir-point,axis=1).min()
-                    self.assertLess(nearest,.001,pid)
-                    track.append(point)
+                    # The skirt revision changes lateral coordinates only. Match
+                    # each prior seam in elevation, then compare both actual 3D tracks.
+                    side_dir = active_dir[:,[0,2]]
+                    side_squared = np.maximum((side_dir**2).sum(axis=1),1e-18)
+                    t = np.clip(((point-active_edges[:,0])[:,[0,2]]*side_dir).sum(axis=1)/side_squared,0,1)
+                    samples = active_edges[:,0]+t[:,None]*active_dir
+                    distances = np.linalg.norm((samples-point)[:,[0,2]],axis=1)
+                    # A projection can coincide with a facing edge across the body.
+                    matches = np.flatnonzero(distances < .001)
+                    self.assertTrue(len(matches),pid)
+                    track.append(samples[matches[np.argmin(abs(samples[matches,1]-point[1]))]])
                 tracks.append(np.array(track))
             self.assertLess(np.linalg.norm(tracks[0]-tracks[1], axis=1).max(), .001, bend['old_panel'])
 

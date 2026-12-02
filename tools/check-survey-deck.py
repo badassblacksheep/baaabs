@@ -15,8 +15,8 @@ from survey_fit import ROOT, donor_datums
 model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model'](Path(sys.argv[1]))
 doc = model.doc
 bumper, _, _, rear = donor_datums(doc)
-aft = doc['asset']['extras'].get('model_revision') == '12'
-recipe = floor_recipe(aft, bumper)
+aft = 'aft_corners' in doc['scenes'][doc['scene']]['extras']
+recipe = floor_recipe(aft, bumper, clips=doc['asset']['extras'].get('model_revision')=='12')
 supports = 10 if aft else 8
 installed = []
 access = {}

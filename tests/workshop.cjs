@@ -4,6 +4,8 @@ const html=fs.readFileSync(path.join(site,'panels-bluebird-v24.html'),'utf8');
 const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 class Element {
  constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.events={};this.style={};this.dataset={};this.value='';this.hidden=false;this._text='';this.checked=false;this.parentNode=null;this.classList={toggle(){}};}
+ before(){}
+ before(){}
  addEventListener(type,fn){(this.events[type]??=[]).push(fn)}
  emit(type,props={}){for(const fn of this.events[type]||[])fn({target:this,pointerId:1,pointerType:'mouse',buttons:0,clientX:100,clientY:100,detail:1,stopPropagation(){},preventDefault(){},...props})}
  append(...items){for(const item of items){item.parentNode=this;this.children.push(item)}}
@@ -16,7 +18,7 @@ class Element {
  getBoundingClientRect(){return this===model?{width:800,height:480}:{width:220,height:36}}
 }
 const els=new Map();const el=id=>{if(!els.has(id))els.set(id,new Element());return els.get(id)};
-const doc=new Element(),win=new Element();doc.querySelector=el;doc.createElement=t=>new Element(t);doc.createElementNS=(ns,t)=>new Element(t);
+const doc=new Element(),win=new Element();doc.querySelector=el;doc.querySelectorAll=()=>[];doc.createTextNode=s=>{const n=new Element();n.textContent=s;return n};doc.querySelectorAll=()=>[];doc.createTextNode=s=>{const n=new Element();n.textContent=s;return n};doc.createElement=t=>new Element(t);doc.createElementNS=(ns,t)=>new Element(t);
 const model=el('#model');model.model={materials:[]};let hit='B-P-050';model.materialFromPoint=()=>hit?{name:'Panel_'+hit+'_skin'}:null;model.updateHotspot=()=>{};model.cameraOrbit='0deg 75deg 24m';
 model.getCameraOrbit=()=>{const [t,p,r]=model.cameraOrbit.split(' ').map(parseFloat);return {theta:t*Math.PI/180,phi:p*Math.PI/180,radius:r}};
 model.queryHotspot=name=>{const m=model.children.find(x=>x.slot===name);if(!m)return null;const [x,y,z]=m.dataset.position.split(' ').map(parseFloat);return {canvasPosition:{x:400+x*25,y:400-y*35,z:0},facingCamera:true}};
@@ -65,7 +67,7 @@ check('16 crown merges and 16 side splits preserve 206 distinct panels',()=>{con
 console.log(checks+' total workshop, geometry-data and inspector checks passed');
 
 function layerMaterial(name,color=[.1,.2,.3,1],alpha='OPAQUE'){
- return {name,alpha,pbrMetallicRoughness:{baseColorFactor:color,setBaseColorFactor(v){this.baseColorFactor=v}},emissiveFactor:[0,0,0],setEmissiveFactor(v){this.emissiveFactor=v},getAlphaMode(){return this.alpha},setAlphaMode(v){this.alpha=v}};
+ return {name,alpha,getAlphaCutoff(){return .5},setAlphaCutoff(){},pbrMetallicRoughness:{setMetallicFactor(){},setRoughnessFactor(){},baseColorFactor:color,setBaseColorFactor(v){this.baseColorFactor=v}},emissiveFactor:[0,0,0],setEmissiveFactor(v){this.emissiveFactor=v},getAlphaMode(){return this.alpha},setAlphaMode(v){this.alpha=v}};
 }
 const layers=['subframe','deckframe','panels','bus','deck','equipment'];for(const g of layers)el('#layer-'+g).checked=true;
 const skin=layerMaterial('Panel_B-P-061',[.1,.1,.1,1],'MASK'),frame=layerMaterial('Workshop_subframe_steel'),roof=layerMaterial('Workshop_deckframe_steel'),bus=layerMaterial('Workshop_bus_paint');
@@ -124,11 +126,11 @@ check('layer changes and table selection tolerate unloaded model materials',()=>
 console.log(checks+' total workshop checks passed');
 
 // The current workshop must pick the individual Earl plates it actually serves.
-const currentHtml = fs.readFileSync(path.join(site, 'panels.html'), 'utf8');
-const currentScript = currentHtml.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
-const earl = vm.createContext({ ...context, location: { hash: '#K-D-003' } });
+const currentHtml = fs.readFileSync(path.join(site, 'the_build.html'), 'utf8');
+const currentScript = currentHtml.match(/<script>\s*(const DATA=[\s\S]*?)<\/script>/)[1];
+const earl = vm.createContext({ ...context, matchMedia:()=>({matches:false}), location: { hash: '#K-D-003' } });
 vm.runInContext(currentScript, earl);
-const modelPath = currentHtml.match(/<model-viewer id="model" src="([^"]+)"/)[1];
+const modelPath = currentHtml.match(/<model-viewer[^>]* id="model" src="([^"]+)"/)[1].split('?')[0];
 const bytes = fs.readFileSync(path.join(site, modelPath));
 const catalog = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
 check('Earl workshop opens the linked plate and picks all six plates independently', () => {
@@ -143,5 +145,5 @@ check('Earl workshop opens the linked plate and picks all six plates independent
   assert.equal(record.vertices_m.length, assembly.endsWith('002') ? 5 : 4);
  }
  assert.equal(vm.runInContext("DATA.panels.filter(p=>p.region==='Hoof').length", earl), 6);
- assert.equal(vm.runInContext('panelById.size', earl), 206);
+ assert.equal(vm.runInContext('panelById.size', earl), vm.runInContext('DATA.panel_count',earl));
 });

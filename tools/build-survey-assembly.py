@@ -11,7 +11,8 @@ import numpy as np
 from dj_booth import read_accessor
 from dj_panel_layout import apply_sheet_spec, gltf_coordinates, install_piece, node_matrix, sheet_sources, transform_points
 from panel_skin import apply_panel_skin
-from aft_corners import ARCHIVE as OLD_LAYOUT
+from body_workshop import install_display
+from aft_corners import ARCHIVE as OLD_LAYOUT, DESIGN as DESIGN_FLOOR
 from field10 import CONFIG as FIELD10
 from panel_skin import CONFIG as ACTIVE_SKIN
 from shell_refinement import register_totes
@@ -151,15 +152,20 @@ if __name__ == '__main__':
     parser.add_argument('destination', type=Path, nargs='?', default=None)
     parser.add_argument('--field10', action='store_true', help='Reproduce the archived Rev 10 display')
     parser.add_argument('--shell11', action='store_true', help='Reproduce the archived Rev 11 model')
+    parser.add_argument('--corners12', action='store_true', help='Reproduce the Rev 12 aft crowns')
     args = parser.parse_args()
     aft = not (args.field10 or args.shell11)
     model = Model(args.source)
-    fit = apply_survey(model, LAYOUT if aft else OLD_LAYOUT)
+    corners = ROOT/'site/structural/corners-12'
+    active = aft and not args.corners12
+    fit = apply_survey(model, (LAYOUT if active else corners/'panel-layout.json') if aft else OLD_LAYOUT)
     recipe = json.loads((ROOT / 'site/assets/earl-deck-model.json').read_text())
     install_deck(model, recipe, donor_datums(model.doc)[0])
-    install_folding_floor(model, donor_datums(model.doc)[0], aft)
+    install_folding_floor(model, donor_datums(model.doc)[0], aft, clips=args.corners12)
     install_field_fit(model)
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
+    if args.corners12:
+        release = json.loads((corners/'release.json').read_text())
     if not args.field10:
         register_totes(model, fit.shift[-1])
         survey = json.loads((ROOT / 'site' / release['survey']).read_text())
@@ -167,8 +173,11 @@ if __name__ == '__main__':
         scene['extras']['survey_photographic_observations'] = survey['photographic_observations']
         model.doc['asset']['extras'].update(model_revision=release['revision'], asset_version=release['assetVersion'])
     if aft:
-        model.doc['asset']['extras'].update(roof_iteration=release['revision'],floor_design_revision=release['revision'],
-                                           structural_geometry=release['floor'],structural_iteration=release['revision'],
+        model.doc['asset']['extras'].update(roof_iteration=DESIGN_FLOOR['revision'],floor_design_revision=DESIGN_FLOOR['revision'],
+                                           structural_geometry=release['floor'],structural_iteration=DESIGN_FLOOR['revision'],
                                            donor_fit_revision=FIELD10['revision'])
+    if active:
+        install_display(model)
+        model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'
     apply_panel_skin(model, ROOT/'reference/panels/field10-skin.json' if args.field10 else ACTIVE_SKIN)
     model.save(args.destination or MODELS / release['glb'])

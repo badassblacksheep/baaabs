@@ -51,7 +51,7 @@ if (modelButton && modelStage) {
         viewer.addEventListener('load', () => { clearTimeout(timer); resolve(); }, {once:true});
         viewer.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Model unavailable')); }, {once:true});
       });
-      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration12.glb?v=rev12-corners-1');
+      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration13.glb?v=rev13-skirts-1');
       modelStage.append(viewer);
       await loaded;
       modelStage.classList.add('is-loaded');

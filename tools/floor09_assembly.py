@@ -8,9 +8,9 @@ from dj_booth import read_accessor
 from dj_panel_layout import gltf_coordinates, node_matrix, transform_points
 from survey_deck import member_matrix, mesh_bounds, set_matrix
 
-def floor_recipe(aft=False, bumper=None):
+def floor_recipe(aft=False, bumper=None, clips=True):
     recipe = raw_recipe(aft)
-    if aft:
+    if aft and clips:
         add_crown_clips(recipe, bumper)
     fit_portals(recipe['parts'])
     return recipe
@@ -51,8 +51,8 @@ FINISH = {
 }
 
 
-def install_folding_floor(model, bumper, aft=False):
-    recipe = floor_recipe(aft, bumper)
+def install_folding_floor(model, bumper, aft=False, clips=True):
+    recipe = floor_recipe(aft, bumper, clips)
     doc, nodes = model.doc, model.doc['nodes']
     scene = doc['scenes'][doc.get('scene', 0)]
     floors = []

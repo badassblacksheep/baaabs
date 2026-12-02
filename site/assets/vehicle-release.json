@@ -1,9 +1,10 @@
 {
-  "revision": "12",
-  "assetVersion": "rev12-corners-1",
-  "glb": "baaabs-earl-iteration12.glb",
-  "blend": "baaabs-earl-iteration12.blend",
+  "revision": "13",
+  "assetVersion": "rev13-skirts-1",
+  "glb": "baaabs-earl-iteration13.glb",
+  "blend": "baaabs-earl-iteration13.blend",
   "survey": "survey-results/measurements.json",
   "fieldFit": "structural/field-10/design.json",
-  "floor": "structural/corners-12/design.json"
+  "floor": "structural/corners-12/design.json",
+  "body": "structural/skirt-13/design.json"
 }

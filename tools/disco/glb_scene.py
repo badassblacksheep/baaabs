@@ -135,7 +135,7 @@ class Scene:
         name = node.get("name", "")
         eye = name.startswith("Eye_") and "Ovine_fire_" in name
         component = node.get("extras", {}).get("component")
-        if "mesh" in node and (component != "eye_effect" or eye):
+        if "mesh" in node and component != "review_volume" and (component != "eye_effect" or eye):
             for prim in self.gltf["meshes"][node["mesh"]]["primitives"]:
                 pos = self.accessor(prim["attributes"]["POSITION"]) @ world[:3, :3].T + world[:3, 3]
                 if name.startswith(('Bus__Front tire ', 'Bus__Rear tire ')) and name.rsplit(' ', 1)[1] in ('1', '-1'):
@@ -155,7 +155,7 @@ class Scene:
                     if mat.get("extras", {}).get("display_material") != "panel-skin.json":
                         raise ValueError("Bake the active photographic assembly before rendering")
                     index = self.texture(info, mat["alphaCutoff"])
-                elif component in ("rails", "poofer", "ladder"):
+                elif component in ("rails", "poofer", "ladder") and not node.get("extras", {}).get("register_component"):
                     base = np.array([0.52, 0.51, 0.55, 1])
                 elif component == "deck" and not node.get("extras", {}).get("floor_pose"):
                     base = np.array([0.65, 0.62, 0.60, 1])
