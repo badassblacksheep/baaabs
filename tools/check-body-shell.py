@@ -5,7 +5,7 @@ import runpy
 import sys
 
 import numpy as np
-from body_workshop import exhausts, world_meshes
+from body_workshop import crossings, exhausts, world_meshes
 from flat_panels import corners, junctions
 from skirt_fit import DESIGN, SITE
 from survey_fit import INCH
@@ -18,6 +18,13 @@ before,after = map(geometry['geometry'],(old,new))
 for name,clouds in before.items():
     if 'crown clip' in name:
         assert name not in after
+    elif name.endswith('_accumulator_envelope') or name.startswith('Poofer_aft_'):
+        # Only a horizontal translation is permitted for the two display meshes.
+        old_cloud, = clouds
+        current, = after[name]
+        translation = current.mean(0) - old_cloud.mean(0)
+        geometry['close'](current, old_cloud + translation)
+        assert abs(translation[1]) < 2e-6
     elif not name.startswith('B-') and not name.startswith('Omitted crown'):
         geometry['expect_same'](clouds,after[name])
 for pid in skin:
@@ -48,7 +55,22 @@ for k,ix in ids.items():
     for i,pt in zip(ix,parts[k]['vertices_m'],strict=True):
         assert np.linalg.norm(seen.setdefault(i,pt)-np.asarray(pt))<2e-6,k
         installed[i]=pt
-np.testing.assert_allclose(installed[:,[0,2]],xyz[:,[0,2]],atol=2e-6)
+retained = np.ones(len(xyz), dtype=bool)
+for seam in DESIGN['aftSkirtSeams']:
+    opposing = set.intersection(*(set(ids[k]) for k in seam['opposingPair']))
+    shared, = opposing
+    candidates = set.intersection(*(set(ids[k]) for k in seam['splitPair']))
+    moved, = [i for i in candidates if np.linalg.norm(installed[i]-installed[shared]) < 2e-6]
+    retained[moved] = False
+    # Both segments of each repaired seam must share two actual GLB corners.
+    for triangle in seam['splitPair']:
+        matches = []
+        v = np.unique(skin[triangle], axis=0)
+        for neighbor in seam['opposingPair']:
+            distance = np.linalg.norm(v[:,None]-skin[neighbor][None,:], axis=2)
+            matches.append(np.count_nonzero(distance.min(axis=1) < 2e-6))
+        assert sorted(matches) == [1,2], (triangle, matches)
+np.testing.assert_allclose(installed[retained][:,[0,2]],xyz[retained][:,[0,2]],atol=2e-6)
 for i,a,b,t in junctions(xyz,ids):
     np.testing.assert_allclose(installed[i],installed[a]+t*(installed[b]-installed[a]),atol=2e-6)
 items={s['id']:s for s in layout['special_items']}
@@ -61,9 +83,28 @@ for item,node,prims,triangles in exhausts(new):
         idx=prim['material']
         assert idx not in used and new.doc['materials'][idx]['pbrMetallicRoughness']==DESIGN['chrome']
         used.add(idx)
-    assert reg['contacts']
+    prefix = 'Left' if item['side'] == 'Driver' else 'Right'
+    def center(name):
+        cloud, = after[prefix+'_'+name]
+        return (cloud.min(0)+cloud.max(0))/2
+    source = center('source_cylinder_envelope')
+    accumulator = center('accumulator_envelope')
+    vertices = np.unique(triangles.reshape(-1,3), axis=0)
+    low = vertices[:,1] < vertices[:,1].mean()
+    lower, upper = (vertices[ring].mean(0) for ring in (low, ~low))
+    for point in (accumulator, lower):
+        geometry['close'](point[[0,2]],source[[0,2]])
+    assert source[1] < accumulator[1] < lower[1]
+    direction = upper-lower
+    assert abs(np.degrees(np.arctan2(direction[0],direction[1]))-15.) < .05
+    assert abs(direction[2]) < 2e-6
     # Confirm the displayed contact endpoints against the baked pipe triangles.
     register=json.JSONDecoder().raw_decode((SITE/'the_build.html').read_text().split('const DATA=',1)[1])[0]
+    sheet_triangles = triangles[:,:,[0,2,1]] * [1,-1,1]
+    actual = {p['id'] for p in register['panels'] if crossings(sheet_triangles,p)}
+    displayed = {p['id'] for p in register['panels']
+                 if any(c['item']==item['id'] for c in p.get('mesh_crossings',[]))}
+    assert actual == displayed == set(reg['contacts'])
     for pid in reg['contacts']:
         p=next(p for p in register['panels'] if p['id']==pid)
         seg=next(c['segments'] for c in p['mesh_crossings'] if c['item']==item['id'])

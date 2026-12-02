@@ -6,7 +6,9 @@ from dj_booth import read_accessor
 from dj_panel_layout import node_matrix, transform_points
 from panel_patterns import flat, inward_distances, points
 from skirt_fit import DESIGN
-from survey_fit import ROOT, SOURCE
+from shell_refinement import register_totes
+from survey_deck import set_matrix
+from survey_fit import LongitudinalFit, ROOT, SOURCE
 
 
 def world_meshes(model):
@@ -44,6 +46,43 @@ def exhausts(model):
         yield items[side], node, mesh, triangles
     if found != items.keys():
         raise ValueError('Missing exterior pipe geometry')
+
+
+def align_display(model):
+    """Register the visual envelopes and lower pipe rings to the two tote centers."""
+    groups = {}
+    for node, world in world_meshes(model):
+        name = node['name']
+        kind = next((k for k in ('source_cylinder_envelope', 'accumulator_envelope')
+                     if name.endswith('_' + k)), None)
+        if kind is None and node.get('extras', {}).get('component') == 'poofer':
+            kind = 'pipe'
+        if kind is None:
+            continue
+        vertices = np.unique(np.vstack([t.reshape(-1,3) for _,t in surfaces(model,node,world)]), axis=0)
+        if kind == 'pipe':
+            # The mesh consists of two disjoint vertex rings. Use the lower
+            # ring's centroid, since the box center moves aft with the tilt.
+            heights = vertices[:,1]
+            center = vertices[heights < (heights.min()+heights.max())/2].mean(0)
+        else:
+            center = (vertices.min(0) + vertices.max(0))/2
+        side = 'Driver' if center[2] > 0 else 'Passenger'
+        group = groups.setdefault(side, {})
+        if kind in group:
+            raise ValueError(f'Duplicate {kind} on {side}')
+        group[kind] = (center, node, world)
+    for side in ('Driver', 'Passenger'):
+        group = groups[side]
+        anchor = group['source_cylinder_envelope'][0]
+        for kind in ('accumulator_envelope', 'pipe'):
+            center, node, world = group[kind]
+            offset = anchor - center
+            offset[1] = 0
+            local = node_matrix(node)
+            parent = world @ np.linalg.inv(local)
+            local[:3,3] += np.linalg.solve(parent[:3,:3], offset)
+            set_matrix(node, local)
 
 
 def inside_interval(outline, segment):
@@ -93,6 +132,8 @@ def crossings(triangles, panel):
 
 def review_items(panels):
     model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model'](SOURCE)
+    register_totes(model, LongitudinalFit().shift[-1])
+    align_display(model)
     items = []
     for item,_,_,tris in exhausts(model):
         cloud = tris.reshape(-1,3)
@@ -112,6 +153,7 @@ def review_items(panels):
 
 
 def install_display(model):
+    align_display(model)
     doc = model.doc
     for item,node,mesh,_ in exhausts(model):
         mat = len(doc['materials'])

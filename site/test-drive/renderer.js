@@ -1,4 +1,4 @@
-import {loadPanelSkin,panelFragment} from '../assets/panel-skin.mjs?v=rev13-skirts-1';
+import {loadPanelSkin,panelFragment} from '../assets/panel-skin.mjs?v=rev13-seams-2';
 import {robotHeart} from '../assets/models/playa/robot-heart.js';
 import {lordSnort} from '../assets/models/playa/lord-snort.js';
 import {buildCity} from './city-clock.js';
@@ -8,7 +8,7 @@ import {buildMan} from '../assets/models/playa/man-2014.js';
 import {buildHeadMaze} from '../assets/models/playa/head-maze.js';
 import {eventHorizon,pivotHeight,gimbalPose,identity} from '../assets/models/playa/event-horizon.js?v=rainbow';
 async function loadVehicle(){
-  const response=await fetch('./drive-model.mesh?v=rev13-skirts-1');
+  const response=await fetch('./drive-model.mesh?v=rev13-seams-2');
   if(!response.ok)throw Error('Model download failed');
   const packed=response.body.pipeThrough(new DecompressionStream('gzip'));
   const data=new Float32Array(await new Response(packed).arrayBuffer());

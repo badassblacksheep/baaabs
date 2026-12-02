@@ -60,13 +60,23 @@ def widen(parts):
         raise ValueError('Skirt peaks conflict with a fixed edge or panel plane')
     offsets = np.zeros(len(xyz))
     offsets[free] = motion
+    fitted = xyz.copy()
+    fitted[:, 1] += offsets
+    # Adjacent sides of the aft seam were split at different heights. Weld the
+    # two triangular returns to the opposing break, giving both chains the
+    # same upper and lower edges without moving the wider skirt's knuckles.
+    for seam in DESIGN['aftSkirtSeams']:
+        opposing = set.intersection(*(set(ids[k]) for k in seam['opposingPair']))
+        destination, = opposing
+        split = set.intersection(*(set(ids[k]) for k in seam['splitPair']))
+        source = min(split, key=lambda i: np.linalg.norm(fitted[i] - fitted[destination]))
+        fitted[source] = fitted[destination]
     changed = set()
     for key, indices in ids.items():
-        if np.max(abs(offsets[indices])) < 1e-8:
+        if np.max(abs(fitted[indices] - xyz[indices])) < 1e-8:
             continue
         p = parts[key]
-        v = np.array(p['vertices_m'])
-        v[:,1] += offsets[indices]
+        v = np.array(p['vertices_m']) + (fitted[indices] - xyz[indices])
         center, n = plane(v)
         if n @ p['normal'] < 0:
             n *= -1

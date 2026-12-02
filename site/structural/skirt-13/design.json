@@ -2,6 +2,10 @@
   "removed": ["B-D-023", "B-P-031", "B-D-096", "B-P-096"],
   "peakRadiusThresholdM": 2.60,
   "peakExtensionIn": 3,
+  "aftSkirtSeams": [
+    {"splitPair":["B-D-056","B-D-069"],"opposingPair":["B-D-066","B-D-094"]},
+    {"splitPair":["B-P-064","B-P-069"],"opposingPair":["B-P-066","B-P-094"]}
+  ],
   "chrome": {"baseColorFactor": [0.92, 0.94, 0.98, 1], "metallicFactor": 1, "roughnessFactor": 0.14},
   "exhausts": [
     {"id":"EXHAUST-D","name":"Driver side exhaust pipe","component":"driver_exhaust_shell","region":"Body","side":"Driver"},

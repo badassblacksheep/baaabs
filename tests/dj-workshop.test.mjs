@@ -366,7 +366,7 @@ test('the register lists the booth frame as a searchable driver-side special ite
   assert.equal(q('#rows').children.length,0);
 });
 
-test('exhaust picks focus their own side and link to the intersected sheet outline',()=>{
+test('exhaust picks focus their own side and clear the former sheet crossings',()=>{
   const {q,location,window} = workshop();
   for(const [side,id,panel] of [['Driver','EXHAUST-D','B-D-059'],['Passenger','EXHAUST-P','B-P-015']]){
     location.hash='#'+id;window.emit('hashchange');
@@ -375,12 +375,12 @@ test('exhaust picks focus their own side and link to the intersected sheet outli
     assert.equal(q('.inspection').hidden,true);
     const center=q('#model').cameraTarget.split(' ').map(parseFloat);
     assert.ok(side==='Driver'?center[2]>0:center[2]<0);
-    const link=q('#panel-note').children.find(child=>child.href==='#'+panel);
-    assert.ok(link);
-    location.hash=link.href;window.emit('hashchange');
+    assert.ok(q('#panel-note').children.includes('Chrome exterior · no panel intersections'));
+    assert.ok(q('#panel-note').children.every(el=>!el.href));
+    location.hash='#'+panel;window.emit('hashchange');
     assert.equal(q('.inspection').hidden,false);
-    assert.ok(q('#shape').children.some(el=>el.stroke==='#42f4ee'));
-    assert.ok(q('#panel-note').children.some(el=>el.href==='#'+id));
+    assert.ok(q('#shape').children.every(el=>el.stroke!=='#42f4ee'));
+    assert.ok(q('#panel-note').children.every(el=>el.href!=='#'+id));
   }
   location.hash='#B-D-053';window.emit('hashchange');
   assert.ok(q('#shape').children.every(el=>el.stroke!=='#42f4ee'));
