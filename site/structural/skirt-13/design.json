@@ -6,6 +6,14 @@
     {"splitPair":["B-D-056","B-D-069"],"opposingPair":["B-D-066","B-D-094"]},
     {"splitPair":["B-P-064","B-P-069"],"opposingPair":["B-P-066","B-P-094"]}
   ],
+  "neckReturns": [
+    {"panels":{"D":"B-D-009","P":"B-P-017"},"headPlane":"001","keep":1},
+    {"panels":{"D":"B-D-011","P":"B-P-019"},"headPlane":"001","keep":1},
+    {"panels":{"D":"C-D-002","P":"C-P-002"},"headPlane":"008","keep":1},
+    {"panels":{"D":"C-D-003","P":"C-P-003"},"headPlane":"012","keep":-1}
+  ],
+  "cheekRelief":{"panels":["H-D-012","H-P-012"],"towardFront":0.55,"towardUpper":0.775},
+  "generatorOutlet":{"panel":"B-P-058","object":"Short_flush_exhaust_outlet_placeholder"},
   "chrome": {"baseColorFactor": [0.92, 0.94, 0.98, 1], "metallicFactor": 1, "roughnessFactor": 0.14},
   "exhausts": [
     {"id":"EXHAUST-D","name":"Driver side exhaust pipe","component":"driver_exhaust_shell","region":"Body","side":"Driver"},

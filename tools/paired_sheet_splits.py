@@ -2,16 +2,16 @@
 import copy
 import numpy as np
 
-from panel_patterns import clip, points, set_contour
+from panel_patterns import clip, points, set_contour, validate_outline
 
 # Register fit differences between corresponding vertices on Earl's two sides, in metres.
 MIRROR_FIT_M = .005
 FORE_AFT = np.array([1., 0., 0.])
 
 
-def matched_pairs(parts, omitted):
+def matched_pairs(parts, omitted, include_hooves=False):
     def side(name):
-        return [p for p in parts.values() if p['side'] == name and p['id'] not in omitted and p['region'] != 'Hoof']
+        return [p for p in parts.values() if p['side'] == name and p['id'] not in omitted and (include_hooves or p['region'] != 'Hoof')]
     pairs = []
     passengers = side('Passenger')
     for left in side('Driver'):
@@ -80,7 +80,7 @@ def cut(parts, pid, new_id, original, source_station):
     return station
 
 
-def split_to_target(parts, previous, original, omitted, target, reserved):
+def split_to_target(parts, previous, original, omitted, target, reserved, stock_fit=None):
     remaining = target-(len(parts)-len(omitted))
     if remaining<0 or remaining%2:
         raise ValueError('A mirrored split adds two panels')
@@ -90,15 +90,33 @@ def split_to_target(parts, previous, original, omitted, target, reserved):
     for _ in range(remaining//2):
         def rank(pair):
             return (-sum(parts[k]['net_area_m2'] for k in pair),pair)
-        left,right=min(pairs,key=rank)
-        group=left.split('-')[0]
-        number=1+max(int(key.split('-')[2]) for key in used if key.startswith(group+'-'))
-        children=[f'{group}-{side}-{number:03}' for side in ('D','P')]
-        areas=[parts[k]['net_area_m2'] for k in (left,right)]
-        for pid,new_id in zip((left,right),children):
-            station=median_station(previous[pid])
-            cut(previous,pid,new_id,original,station)
-            cut(parts,pid,new_id,original,station)
+        for left,right in sorted(pairs,key=rank):
+            group=left.split('-')[0]
+            number=1+max(int(key.split('-')[2]) for key in used if key.startswith(group+'-'))
+            children=[f'{group}-{side}-{number:03}' for side in ('D','P')]
+            parents=(left,right)
+            areas=[parts[k]['net_area_m2'] for k in parents]
+            next_parts={k:parts[k] for k in parents}
+            next_prior={k:previous[k] for k in parents}
+            try:
+                for pid,new_id in zip(parents,children):
+                    station=median_station(previous[pid])
+                    cut(next_prior,pid,new_id,original,station)
+                    cut(next_parts,pid,new_id,original,station)
+                    if stock_fit:
+                        for key in (pid,new_id):
+                            uv=np.asarray(next_parts[key]['flat_vertices_m'])
+                            validate_outline(uv,key)
+                            stock_fit(uv)
+            except ValueError:
+                if stock_fit is None:
+                    raise
+                continue
+            parts.update(next_parts)
+            previous.update(next_prior)
+            break
+        else:
+            raise ValueError('No mirrored blank can be bisected within the cutout and stock limits')
         used.update(children)
         pairs.append(tuple(children))
         steps.append(dict(parents=[left,right],added=children,parentAreasM2=areas))

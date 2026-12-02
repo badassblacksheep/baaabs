@@ -73,7 +73,40 @@ class PanelCoverageTests(unittest.TestCase):
                 self.assertAlmostEqual(area3(installed[new]['vertices_m']),sizes[new],places=6)
                 self.assertAlmostEqual(area3(installed[k]['vertices_m']),sizes[k],places=6)
             pairs.append(tuple(step['added']))
-        self.assertEqual(after['panel_count'] + len(after['removed']),206)
+        target=json.loads((ROOT/'site/structural/floor-09/design.json').read_text())['targetPanelCount']
+        self.assertEqual(after['panel_count'],target)
+        census=after['census']
+        pieces={pid:dict(p,side={'D':'Driver','P':'Passenger'}.get(pid.split('-')[1],'Center'),
+                         region='Hoof' if pid.startswith('K-') else pid.split('-')[0]) for pid,p in installed.items()}
+        for cut in reversed(census['cuts']):
+            for parent,child in zip(cut['parents'],cut['added']):
+                pieces.pop(child)
+                old=census['parents'][parent]
+                for pid in (parent,child):
+                    self.assertAlmostEqual(area3(installed[pid]['vertices_m']),area3(old)/2,places=6)
+                pieces[parent]=dict(pieces[parent],vertices_m=old)
+            eligible=matched_pairs(pieces,set())
+            score=lambda pair:sum(area3(pieces[k]['vertices_m'])-sum(area3(h) for h in pieces[k]['holes_m']) for k in pair)
+            self.assertEqual(tuple(cut['parents']),max(eligible,key=score))
+
+    def test_census_joins_smallest_coplanar_mirrors_and_stops_at_target(self):
+        from panel_census import balance, joined
+        from panel_patterns import piece, set_contour
+        parts={}
+        # Three adjacent pairs, with the smallest tile in the middle.
+        for side, label, y in [('D','Driver',-1.),('P','Passenger',1.)]:
+            for i,(lo,hi) in enumerate([(0.,.6),(.6,.8),(.8,1.2)]):
+                pid=f'B-{side}-{i+1:03}'
+                p=piece(dict(id=pid,side=label,region='Body',name='Skirt',holes_m=[],
+                             origin_m=[0.,y,0.],normal=[0.,1.,0.],u_axis=[1.,0.,0.],v_axis=[0.,0.,1.]))
+                set_contour(p,np.array([[lo,y,0],[hi,y,0],[hi,y,1],[lo,y,1]]))
+                parts[pid]=p
+        self.assertIsNone(joined(dict(parts['B-D-002'],region='Hoof'),parts['B-D-003'],lambda uv:None))
+        result=balance(parts,{}, {}, [],4,{},lambda uv:None)
+        self.assertEqual(result['joins'],[dict(kept=['B-D-002','B-P-002'],retired=['B-D-003','B-P-003'])])
+        self.assertEqual(len(parts),4)
+        self.assertAlmostEqual(parts['B-P-002']['net_area_m2'],.6)
+        self.assertEqual(balance(parts,{}, {}, [],4,{},lambda uv:None),dict(cuts=[],joins=[],parents={}))
 
     def test_window_and_original_facet_coverage(self):
         source = json.loads((ROOT / 'reference/panels/earl-before-dj.json').read_text())
@@ -163,7 +196,7 @@ class PanelCoverageTests(unittest.TestCase):
 
         before_splits = json.loads((ROOT / 'site/structural/modular-07/panel-layout.json').read_text())
         lineage = {}
-        for step in layout['paired_splits']:
+        for step in [*layout['paired_splits'], *layout['census']['cuts']]:
             for parent,child in zip(step['parents'], step['added'], strict=True):
                 lineage[child] = lineage.get(parent,parent)
 
@@ -177,7 +210,7 @@ class PanelCoverageTests(unittest.TestCase):
                 old = contours(archived, pid)
                 # The field fit moves corners; a subsequent saw cut inserts new ones.
                 current = contours(before_splits, pid)
-                active = [np.asarray(p['vertices_m']) for p in layout['pieces']
+                active = [np.asarray(layout['untrimmed'].get(p['id'],p['vertices_m'])) for p in layout['pieces']
                           if lineage.get(p['id'],p['id']) in old]
                 active_edges = np.vstack([np.stack([v,np.roll(v,-1,axis=0)],axis=1) for v in active])
                 active_dir = active_edges[:,1]-active_edges[:,0]

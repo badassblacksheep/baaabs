@@ -13,7 +13,12 @@ from survey_fit import INCH
 geometry = runpy.run_path(str(Path(__file__).with_name('check-aft-corners.py')))
 old, new = [geometry['Model'](Path(p)) for p in sys.argv[1:]]
 old_skin, skin = [geometry['sheets'](m) for m in (old,new)]
-assert old_skin.keys()-skin.keys() == set(DESIGN['removed']) and not skin.keys()-old_skin.keys()
+layout=json.loads((SITE/'assets/earl-panel-layout.json').read_text())
+census=layout['census']
+children={k:n for c in census['cuts'] for k,n in zip(c['parents'],c['added'])}
+trimmed=set(layout['untrimmed'])
+assert old_skin.keys()-skin.keys() == set(DESIGN['removed'])
+assert skin.keys()-old_skin.keys() == set(children.values())
 before,after = map(geometry['geometry'],(old,new))
 for name,clouds in before.items():
     if 'crown clip' in name:
@@ -25,10 +30,15 @@ for name,clouds in before.items():
         translation = current.mean(0) - old_cloud.mean(0)
         geometry['close'](current, old_cloud + translation)
         assert abs(translation[1]) < 2e-6
-    elif not name.startswith('B-') and not name.startswith('Omitted crown'):
+    elif name==DESIGN['generatorOutlet']['object']:
+        base, = clouds
+        current, = after[name]
+        inlet=base[:,2]>base[:,2].mean()
+        geometry['close'](current[inlet],base[inlet])
+    elif name.split(' | ')[0] not in trimmed and not name.startswith(('B-','Omitted crown')):
         geometry['expect_same'](clouds,after[name])
 for pid in skin:
-    if not pid.startswith('B-'):
+    if not pid.startswith('B-') and pid not in trimmed:
         np.testing.assert_array_equal(skin[pid],old_skin[pid])
 assert old.doc['animations']==new.doc['animations']
 for a,b in zip(old.doc['images'],new.doc['images'],strict=True):
@@ -44,7 +54,6 @@ for i in [0,1]:
     np.testing.assert_allclose((sign*pts[:,2]).max()-(sign*prev[:,2]).max(),DESIGN['peakExtensionIn']*INCH,atol=2e-6)
 
 old_layout=json.loads((SITE/'structural/corners-12/panel-layout.json').read_text())
-layout=json.loads((SITE/'assets/earl-panel-layout.json').read_text())
 def to_map(layout):
     return {p['id']:dict(p,region='Body') for p in layout['pieces'] if p['id'] in skin}
 old_parts,parts=map(to_map,(old_layout,layout))
@@ -52,7 +61,8 @@ xyz,ids,_=corners(old_parts)
 installed=np.zeros_like(xyz)
 seen={}
 for k,ix in ids.items():
-    for i,pt in zip(ix,parts[k]['vertices_m'],strict=True):
+    outline=layout['untrimmed'].get(k,census['parents'].get(k,parts[k]['vertices_m']))
+    for i,pt in zip(ix,outline,strict=True):
         assert np.linalg.norm(seen.setdefault(i,pt)-np.asarray(pt))<2e-6,k
         installed[i]=pt
 retained = np.ones(len(xyz), dtype=bool)
@@ -65,7 +75,7 @@ for seam in DESIGN['aftSkirtSeams']:
     # Both segments of each repaired seam must share two actual GLB corners.
     for triangle in seam['splitPair']:
         matches = []
-        v = np.unique(skin[triangle], axis=0)
+        v = np.unique(np.vstack([skin[k] for k in (triangle,children.get(triangle)) if k]),axis=0)
         for neighbor in seam['opposingPair']:
             distance = np.linalg.norm(v[:,None]-skin[neighbor][None,:], axis=2)
             matches.append(np.count_nonzero(distance.min(axis=1) < 2e-6))
@@ -120,4 +130,4 @@ for item,node,prims,triangles in exhausts(new):
                 raise AssertionError('Intersection trace leaves the pipe on '+pid)
 zones=[n for n,_ in world_meshes(new) if n.get('extras',{}).get('component')=='review_volume']
 assert len(zones)==2
-print(f'{len(skin)} panels, {len(used)} chrome picks, {len(zones)} review volumes. Head meshes, eye clips, deck, stairs, donor and original seam connections verified.')
+print(f'{len(skin)} panels, {len(used)} chrome picks, {len(zones)} review volumes. Retained head meshes, eye clips, deck, stairs, donor and original seam connections verified.')

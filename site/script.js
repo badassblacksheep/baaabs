@@ -51,7 +51,7 @@ if (modelButton && modelStage) {
         viewer.addEventListener('load', () => { clearTimeout(timer); resolve(); }, {once:true});
         viewer.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Model unavailable')); }, {once:true});
       });
-      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration13.glb?v=rev13-seams-2');
+      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration13.glb?v=rev13-panel-fit-3');
       modelStage.append(viewer);
       await loaded;
       modelStage.classList.add('is-loaded');

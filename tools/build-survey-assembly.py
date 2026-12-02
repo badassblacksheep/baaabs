@@ -12,6 +12,8 @@ from dj_booth import read_accessor
 from dj_panel_layout import apply_sheet_spec, gltf_coordinates, install_piece, node_matrix, sheet_sources, transform_points
 from panel_skin import apply_panel_skin
 from body_workshop import install_display
+from skirt_fit import DESIGN as BODY
+from shell_clearance import fit_visual_outlet
 from aft_corners import ARCHIVE as OLD_LAYOUT, DESIGN as DESIGN_FLOOR
 from field10 import CONFIG as FIELD10
 from panel_skin import CONFIG as ACTIVE_SKIN
@@ -33,13 +35,21 @@ def fit_panels(model, layout):
     kept = {p['id'] for p in layout['pieces']}
     omitted = set(layout['omitted'])
     # A daughter inherits its original mesh transform and texture coordinates.
-    roots = {}
-    for step in layout.get('paired_splits', []):
+    roots = {k:k for k in layout.get('untrimmed', {})}
+    census = layout.get('census', {})
+    for step in [*layout.get('paired_splits', []), *census.get('cuts', [])]:
         for parent,child in zip(step['parents'],step['added'],strict=True):
             roots[parent] = roots.get(parent,parent)
             roots[child] = roots[parent]
     for parent,child in layout.get('crown_returns', {}).items():
         roots[parent] = roots[child] = parent
+    for join in census.get('joins', []):
+        for retained, retired in zip(join['kept'], join['retired']):
+            roots.setdefault(retained, retained)
+            if retired in active:
+                omitted.add(retired)
+            else:
+                roots.pop(retired)
     if active.keys() != original.keys() or kept & omitted or kept | omitted != active.keys() | roots.keys():
         raise ValueError('Source assembly and registered panel IDs differ')
     for pid in omitted:
@@ -178,6 +188,7 @@ if __name__ == '__main__':
                                            donor_fit_revision=FIELD10['revision'])
     if active:
         install_display(model)
+        fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'
     apply_panel_skin(model, ROOT/'reference/panels/field10-skin.json' if args.field10 else ACTIVE_SKIN)
     model.save(args.destination or MODELS / release['glb'])
