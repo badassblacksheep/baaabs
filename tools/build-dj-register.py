@@ -219,6 +219,36 @@ def regenerated(refit=False):
             LAYOUT:(json.dumps(layout,separators=(',',':'),ensure_ascii=False)+'\n').encode()}
 
 
+def verify_projection(path, expected):
+    """Allow only sub-micron numerical roundoff in serialized register values."""
+    current = path.read_bytes() if path.is_file() else b''
+    if current == expected:
+        return
+    stored, fresh = current.decode(), expected.decode()
+    if path == WORKSHOP:
+        a, b = DATA_BLOCK.search(stored), DATA_BLOCK.search(fresh)
+        if not a or not b or stored[:a.start()]+stored[a.end():] != fresh[:b.start()]+fresh[b.end():]:
+            raise ValueError('Workshop HTML outside the register differs')
+        stored, fresh = a.group(), b.group()
+    elif path not in (REGISTER, LAYOUT):
+        raise ValueError(f'Outdated {path.name}')
+    # Keep IDs, counts, quoted text, row order and markup exact. A formatted
+    # float in the JSON register can differ in its last place across LAPACKs.
+    number = r'(?<![\w.])(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w.])'
+    a, b = re.split(number,stored), re.split(number,fresh)
+    if len(a) == len(b):
+        for i,(old,new) in enumerate(zip(a,b,strict=True)):
+            if old == new:
+                continue
+            if i%2 and any(ch in old+new for ch in '.eE') and abs(float(old)-float(new))<=2e-7:
+                continue
+            context = ''.join(b[max(0,i-12):i])[-140:]
+            raise ValueError(f'{path.name} near {context!r}: stored {old[:160]!r}, built {new[:160]!r}')
+        return
+    i = next((n for n,(old,new) in enumerate(zip(a,b)) if old!=new),min(len(a),len(b)))
+    raise ValueError(f'{path.name} register tokens differ near {"".join(b[max(0,i-12):i+4])[-180:]!r}')
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     mode=parser.add_mutually_exclusive_group()
@@ -227,7 +257,6 @@ if __name__=='__main__':
     args=parser.parse_args()
     for path,output in regenerated(args.refit).items():
         if args.check:
-            if not path.is_file() or path.read_bytes()!=output:
-                raise SystemExit(f'Run {Path(__file__).name} to update {path.name}')
+            verify_projection(path,output)
         else:
             path.write_bytes(output)
