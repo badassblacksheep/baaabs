@@ -12,6 +12,7 @@ from dj_booth import read_accessor
 from dj_panel_layout import apply_sheet_spec, gltf_coordinates, install_piece, node_matrix, sheet_sources, transform_points
 from panel_skin import apply_panel_skin
 from body_workshop import install_display
+from sub_rack import install_sub_rack
 from skirt_fit import DESIGN as BODY
 from shell_clearance import fit_visual_outlet
 from aft_corners import ARCHIVE as OLD_LAYOUT, DESIGN as DESIGN_FLOOR
@@ -188,6 +189,7 @@ if __name__ == '__main__':
                                            donor_fit_revision=FIELD10['revision'])
     if active:
         install_display(model)
+        install_sub_rack(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'
     apply_panel_skin(model, ROOT/'reference/panels/field10-skin.json' if args.field10 else ACTIVE_SKIN)

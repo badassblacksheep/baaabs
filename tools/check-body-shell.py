@@ -20,9 +20,19 @@ trimmed=set(layout['untrimmed'])
 assert old_skin.keys()-skin.keys() == set(DESIGN['removed'])
 assert skin.keys()-old_skin.keys() == set(children.values())
 before,after = map(geometry['geometry'],(old,new))
+audio = {n['name'] for n, _ in world_meshes(old) if n.get('extras', {}).get('component') in ('sound', 'sound_mount')}
 for name,clouds in before.items():
     if 'crown clip' in name:
         assert name not in after
+    elif name in audio:
+        if 'hump_support_' in name or name == 'Bass bay | black backing panel':
+            assert name not in after
+        else:
+            previous, = clouds
+            current, = after[name]
+            shift = current.mean(0) - previous.mean(0)
+            geometry['close'](shift[0], 0)
+            geometry['close'](current, previous + shift)
     elif name.endswith('_accumulator_envelope') or name.startswith('Poofer_aft_'):
         # Only a horizontal translation is permitted for the two display meshes.
         old_cloud, = clouds

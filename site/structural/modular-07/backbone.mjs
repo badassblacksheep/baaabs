@@ -152,8 +152,9 @@ export function buildBackbone(ctx) {
     const elbow=[x,driver-a.trialDropOffsetM,low],heel=[x,elbow[1],a.trialCradleHeightM],toe=[x,outside,a.trialCradleHeightM];
     // Open upper receiver, separate two-level cradle adapter. No cabinet is flown.
     drawing('audio','line',[top,[x,driver-0.16,high]],'Empty upper receiver');
-    for(const [aa,bb,label] of [[root,elbow,'Lower receiver arm'],[top,elbow,'Receiver brace'],[elbow,heel,'Outboard drop leg'],[heel,toe,'Shelf bearer'],[elbow,toe,'Cradle diagonal']]) {
-      drawing('audio','line',[aa,bb],label);
+    const cradle={root,top,elbow,heel,toe};
+    for(const [from,to,label] of a.cradleMembers) {
+      drawing('audio','line',[cradle[from],cradle[to]],label);
     }
   }
   for(const y of [driver-a.trialDropOffsetM,outside])drawing('audio','line',stageXs.map(x=>[x,y,a.trialCradleHeightM]),'Lower cradle rail');

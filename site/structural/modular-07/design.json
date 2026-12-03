@@ -29,6 +29,7 @@
   },
   "audio": {
     "partySide":"driver",
+    "cradleMembers":[["root","elbow","Lower receiver arm"],["top","elbow","Receiver brace"],["elbow","heel","Outboard drop leg"],["heel","toe","Shelf bearer"],["elbow","toe","Cradle diagonal"]],
     "stageStations":[2,4],
     "projectionLocal":[0,-1,0],
     "trialCradleOutreachM":1.25,

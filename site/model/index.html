@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#242326">
+  <title>BAAABS · Interactive model</title>
+  <meta name="description" content="Orbit Earl, zoom into the sheep and explore the driver-side JBL rack.">
+  <link rel="canonical" href="https://baaabs.org/model/">
+  <link rel="stylesheet" href="/assets/typography.css">
+  <link rel="stylesheet" href="model.css">
+  <script type="module" src="/assets/vendor/model-viewer-4.1.0.min.js"></script>
+  <script defer src="/assets/panel-view-detail.js?v=perforation-lod1"></script>
+  <script defer src="/assets/animated-eyes.js?v=5.1"></script>
+  <script type="module" src="view.mjs"></script>
+</head>
+<body>
+  <main aria-label="Interactive BAAABS model">
+    <model-viewer id="earl" data-animated-eyes camera-controls touch-action="none" loading="eager"
+      src="/assets/models/baaabs-earl-iteration13.glb?v=rev13-sub-rack-1"
+      camera-orbit="-28deg 76deg auto" min-camera-orbit="auto 0deg 0.2m" max-camera-orbit="auto 180deg auto"
+      exposure="1.25" shadow-intensity="0.45" shadow-softness="0.9" interaction-prompt="none"
+      alt="BAAABS on Earl. Drag to orbit, scroll or pinch to zoom, and shift-drag or use two fingers to pan."></model-viewer>
+    <a class="home" href="/" aria-label="BAAABS home"><img src="/assets/brand/baaabs-wordmark-glow.svg" width="88" height="22" alt="BAAABS"></a>
+    <nav aria-label="Camera views" hidden>
+      <button type="button" id="whole" aria-pressed="true">Whole sheep</button>
+      <button type="button" id="rack" aria-pressed="false">Sub rack</button>
+    </nav>
+    <p id="status" role="status">Loading Earl…</p>
+    <noscript><p>This model needs JavaScript. <a href="/the_build.html">Open the panel workshop</a></p></noscript>
+  </main>
+</body>
+</html>
