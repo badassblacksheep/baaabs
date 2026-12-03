@@ -219,7 +219,7 @@ def verify_cut_sources(scene, registrations, spec):
             rings = np.vstack([cut['outline'], *cut.get('holes', [])])
             registered_vertices.extend(rings @ matrix[:3, :2].T + matrix[:3, 3])
             assert piece.modifiers[0].node_group == stock.modifiers[0].node_group
-            assert piece.modifiers[0][modifier_input(piece.modifiers[0], 'Finish')] == obj.data.materials[0]
+            assert modifier_input(piece.modifiers[0], 'Finish').value == obj.data.materials[0]
             if piece['whole_cells'] and len(cuts) == 1 and obj.name in bpy.context.view_layer.objects:
                 probes.append((int(piece['whole_cells']), pid, piece, world))
         corners = np.array([tuple(obj.matrix_world @ v.co) for v in obj.data.vertices])
