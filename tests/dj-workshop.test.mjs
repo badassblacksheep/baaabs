@@ -161,51 +161,89 @@ test('inspector displays each flat window piece and its interior holes', () => {
   }
 });
 
-test('every corner label matches its installed edges and the polygon angle sum', () => {
+const cornerGroups=svg=>svg.children.filter(el=>el['data-corner']);
+
+test('the selected sheet drawing sits directly beneath the 3D model',()=>{
+  assert.match(html,/<svg id="edge-overlay"[^>]*><\/svg><\/div>\s*<section class="detail" aria-label="Selected panel">/);
+  assert.ok(html.indexOf('id="shape"')<html.indexOf('class="booth-controls"'));
+});
+
+test('drawn angles match the installed edges and the polygon angle sum', () => {
   const {q,window,location}=workshop();
   const distance=(a,b)=>Math.hypot(...a.map((x,j)=>x-b[j]));
   for(const p of panels){
     location.hash='#'+p.id;
     window.emit('hashchange');
     const vertices=p.vertices_m, n=vertices.length;
-    const entries=q('#corner-angles').children;
-    const readings=entries.slice(0,-1);
-    assert.equal(q('#corner-readout').hidden,false);
-    assert.equal(q('#corner-heading').textContent,p.id+' · Interior angles');
-    assert.equal(readings.length,n,p.id);
-    assert.equal(entries.at(-1).children[0].textContent,'Total');
-    assert.equal(entries.at(-1).children[1].textContent,((n-2)*180).toFixed(2)+'°',p.id);
-    let total=0;
+    const groups=cornerGroups(q('#shape'));
+    assert.equal(groups.length,n,p.id);
+    assert.equal(q('#angle-total').hidden,false);
+    assert.equal(q('#angle-total').textContent,'Interior angles · '+((n-2)*180).toFixed(2)+'° total',p.id);
     vertices.forEach((corner,i)=>{
       const prev=vertices[(i+n-1)%n], next=vertices[(i+1)%n];
       const a=distance(prev,corner), b=distance(corner,next), c=distance(prev,next);
       const expected=Math.acos((a*a+b*b-c*c)/(2*a*b))*180/Math.PI;
-      const [key,value]=readings[i].children;
-      assert.equal(key.textContent,'A'+(i+1));
+      const group=groups[i], [id,value]=group.children.slice(-2);
+      assert.equal(id.textContent,'A'+(i+1));
       assert.match(value.textContent,/^\d+\.\d{2}°$/);
-      assert.ok(Math.abs(parseFloat(value.textContent)-expected)<.0051,p.id+' '+key.textContent);
-      total+=parseFloat(value.textContent);
+      assert.ok(Math.abs(parseFloat(value.textContent)-expected)<.0051,p.id+' '+id.textContent);
+      assert.match(group.children[0].d,/ A/);
     });
-    assert.ok(Math.abs(total-(n-2)*180)<=n*.0051,p.id);
+  }
+});
+
+test('angle labels fit the drawing without colliding on phones and desktops',()=>{
+  const {q,window,location}=workshop(), svg=q('#shape');
+  for(const [width,height] of [[284,255],[600,330],[1180,410]]){
+    svg.getBoundingClientRect=()=>({width,height});
+    for(const p of panels){
+      location.hash='#'+p.id; window.emit('hashchange');
+      const outline=svg.children[0].d.split('Z')[0].trim().split(/ *[ML]/).filter(Boolean).map(x=>x.split(',').map(Number));
+      const boxes=[];
+      for(const group of cornerGroups(svg)){
+        const i=Number(group['data-corner'])-1, [id,value]=group.children.slice(-2);
+        const x=Number(value.x),y=Number(value.y),size=Number(value['font-size']);
+        const w=value.textContent.length*size*.31+1,h=size/2+2;
+        const context=p.id+' A'+(i+1)+' at '+width;
+        const ix=Number(id.x),iy=Number(id.y);
+        for(const [left,top,right,bottom] of [[x-w,y-h,x+w,y+h],[ix-8,iy-6,ix+8,iy+6]]){
+          assert.ok(left>=0&&top>=0&&right<=width&&bottom<=height,context);
+          assert.ok(boxes.every(([l,t,r,b])=>right<=l||left>=r||bottom<=t||top>=b),context);
+          boxes.push([left,top,right,bottom]);
+        }
+        if(group['data-placement']==='inside'){
+          for(const u of [x-w,x+w])for(const v of [y-h,y+h]){
+            const signs=outline.map(([ax,ay],k)=>{
+              const [bx,by]=outline[(k+1)%outline.length];
+              return Math.sign((bx-ax)*(v-ay)-(by-ay)*(u-ax));
+            });
+            assert.ok(signs.every(s=>s===signs[0]),context);
+          }
+        }else{
+          const leader=group.children[1];
+          assert.deepEqual([Number(leader.x1),Number(leader.y1)],outline[i],context);
+          assert.ok(Number.isFinite(Number(leader.x2))&&Number.isFinite(Number(leader.y2)),context);
+        }
+      }
+    }
   }
 });
 
 test('corner readings stay with the selected sheet and clear for special items', () => {
   const {q,window,location}=workshop();
-  location.hash='#B-D-074';
-  window.emit('hashchange');
-  const selected=q('#corner-angles').children.map(entry=>entry.children[1].textContent);
-  const neighbor=q('#compare-panel').children[1].value;
-  q('#compare-panel').value=neighbor;
+  location.hash='#B-D-074';window.emit('hashchange');
+  const readings=()=>cornerGroups(q('#shape')).map(group=>group.children.at(-1).textContent);
+  const selected=readings();
+  q('#compare-panel').value=q('#compare-panel').children[1].value;
   q('#compare-panel').emit('change');
-  assert.deepEqual(q('#corner-angles').children.map(entry=>entry.children[1].textContent),selected);
-  location.hash='#DJ-FRAME';
-  window.emit('hashchange');
-  assert.equal(q('#corner-readout').hidden,true);
-  assert.equal(q('#corner-angles').children.length,0);
-  location.hash='#B-D-074';
-  window.emit('hashchange');
-  assert.equal(q('#corner-readout').hidden,false);
+  assert.deepEqual(readings(),selected);
+  assert.equal(cornerGroups(q('#comparison-shape')).length,0);
+  location.hash='#DJ-FRAME';window.emit('hashchange');
+  assert.equal(q('#angle-total').hidden,true);
+  assert.deepEqual(readings(),[]);
+  location.hash='#B-D-074';window.emit('hashchange');
+  assert.equal(q('#angle-total').hidden,false);
+  assert.deepEqual(readings(),selected);
 });
 
 test('a retired seam ID links to its surviving sheet', () => {

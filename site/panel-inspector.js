@@ -4,7 +4,7 @@
  const state={reference:'',edgeA:0,edgeB:0,lastId:null,neighbors:new Set(),markers:[],frame:0};
  const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),length=v=>Math.hypot(...v),degrees=r=>r*180/Math.PI;
  const ref=()=>panelById.get(state.reference),enabled=()=>(typeof selectedItem==="undefined"||!selectedItem)&&q('#inspect-vertices').checked;
- const cornerReadout=q('#corner-readout');
+ const angleTotal=q('#angle-total');
  // Nearby boundaries include imperfect seams; audited crossings remain available for repair.
  const neighborTolerance=.0254,neighborCache=new Map();
  const auditNeighbors=DATA.revision==='v24'?[...window.PANEL_ALIGNMENT_AUDIT.corrected,...window.PANEL_ALIGNMENT_AUDIT.reviewPairs]:[];
@@ -46,21 +46,104 @@
   const cross=previous[0]*next[1]-previous[1]*next[0];
   return degrees(Math.atan2(Math.abs(cross),dot(previous,next)));
  }
- function renderCornerReadout(p){
-  if(!cornerReadout)return;
-  cornerReadout.hidden=!p;
-  const list=q('#corner-angles');
-  list.replaceChildren();
-  if(!p)return;
-  q('#corner-heading').textContent=p.id+' · Interior angles';
-  const angles=p.flat_vertices_m.map((_,i)=>interiorAngle(p.flat_vertices_m,i));
-  function appendReading(label,value){
-   const entry=document.createElement('div');
-   entry.append(text('dt',label),text('dd',value===null?'—':num(value)+'°'));
-   list.append(entry);
+ const unit=v=>v.map(x=>x/length(v));
+ const offset=(point,direction,distance)=>point.map((x,i)=>x+direction[i]*distance);
+ const cross2=(a,b)=>a[0]*b[1]-a[1]*b[0];
+ function boxAt([x,y],halfWidth,halfHeight){
+  return {left:x-halfWidth,right:x+halfWidth,top:y-halfHeight,bottom:y+halfHeight};
+ }
+ const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+ function drawCornerAngles(svg,p,points,holes,width,height,color){
+  const winding=Math.sign(points.reduce((area,v,i)=>area+cross2(v,points[(i+1)%points.length]),0));
+  const edges=points.map((v,i)=>{
+   const [dx,dy]=unit(sub(points[(i+1)%points.length],v));
+   return {v,inward:[-dy*winding,dx*winding]};
+  });
+  const occupied=holes.map(loop=>({
+   left:Math.min(...loop.map(v=>v[0])),right:Math.max(...loop.map(v=>v[0])),
+   top:Math.min(...loop.map(v=>v[1])),bottom:Math.max(...loop.map(v=>v[1]))
+  }));
+  const corners=points.map((v,i)=>{
+   const prev=sub(points[(i+points.length-1)%points.length],v),next=sub(points[(i+1)%points.length],v);
+   const a=unit(prev),b=unit(next),bisector=unit(a.map((x,j)=>x+b[j]));
+   const shortest=Math.min(length(prev),length(next));
+   const radius=Math.min(17,.24*shortest);
+   const start=offset(v,a,radius),end=offset(v,b,radius);
+   const arc=svgEl('path',{d:`M${start} A${radius},${radius} 0 0 ${cross2(a,b)>0?1:0} ${end}`,
+    fill:'none',stroke:color,'stroke-width':1.5});
+   const angle=interiorAngle(p.flat_vertices_m,i),value=num(angle)+'°';
+   const fontSize=width<420?14:16;
+   return {i,v,bisector,shortest,radius,arc,angle,value,fontSize,halfWidth:value.length*fontSize*.31+1};
+  });
+  // The signed distance to each edge includes the full horizontal text box.
+  function fits(center,w,h,inside){
+   const rect=boxAt(center,w,h);
+   if(rect.left<2||rect.right>width-2||rect.top<2||rect.bottom>height-2||occupied.some(b=>overlaps(rect,b)))return false;
+   const clearances=edges.map(({v,inward})=>{
+    const padding=Math.abs(inward[0])*w+Math.abs(inward[1])*h;
+    return dot(sub(center,v),inward)+(inside?-padding:padding);
+   });
+   return inside?clearances.every(d=>d>=2):clearances.some(d=>d<=-1);
   }
-  angles.forEach((value,i)=>appendReading('A'+(i+1),value));
-  appendReading('Total',angles.includes(null)?null:angles.reduce((sum,value)=>sum+value,0));
+  function reserve(center,w,h){
+   occupied.push(boxAt(center,w+2,h+2));
+   return center;
+  }
+  function outside(c,w,h){
+   const outward=Math.atan2(-c.bisector[1],-c.bisector[0]);
+   for(const gap of [5,12,22,36,55,82]){
+    for(const turn of [0,1,-1,2,-2,3,-3,4]){
+     const theta=outward+turn*Math.PI/4,dir=[Math.cos(theta),Math.sin(theta)];
+     const extent=Math.min(w/Math.abs(dir[0]),h/Math.abs(dir[1]));
+     const candidate=offset(c.v,dir,gap+extent);
+     const center=[Math.max(w+2,Math.min(width-w-2,candidate[0])),Math.max(h+2,Math.min(height-h-2,candidate[1]))];
+     if(fits(center,w,h,false))return reserve(center,w,h);
+    }
+   }
+   // A dense cluster can occupy all eight directions. Use the nearest free margin.
+   let best=null,distance=Infinity;
+   for(let y=h+2;y<=height-h-2;y+=6)for(let x=w+2;x<=width-w-2;x+=6){
+    const d=length(sub([x,y],c.v));
+    if(d<distance&&fits([x,y],w,h,false)){best=[x,y];distance=d}
+   }
+   return best?reserve(best,w,h):null;
+  }
+  for(const c of corners){
+   const h=c.fontSize/2+2, tangent=[-c.bisector[1],c.bisector[0]];
+   const limit=Math.min(105,.8*c.shortest);
+   inner: for(let d=c.radius+8;d<=limit;d+=3){
+    const middle=offset(c.v,c.bisector,d);
+    for(const shift of [0,5,-5,10,-10,16,-16]){
+     const center=offset(middle,tangent,shift);
+     if(fits(center,c.halfWidth,h,true)){c.center=reserve(center,c.halfWidth,h);break inner}
+    }
+   }
+  }
+  for(const c of corners.filter(c=>!c.center)){
+   c.outside=true;
+   c.center=outside(c,c.halfWidth,17)??c.v;
+  }
+
+  for(const c of corners){
+   const [x,y]=c.center,group=svgEl('g',{'data-corner':c.i+1,'data-placement':c.outside?'outside':'inside'});
+   group.append(c.arc);
+   if(c.outside){
+    const dir=unit(sub(c.v,c.center));
+    const extent=Math.min(c.halfWidth/Math.abs(dir[0]),17/Math.abs(dir[1]));
+    const end=offset(c.center,dir,extent);
+    group.append(svgEl('line',{x1:c.v[0],y1:c.v[1],x2:end[0],y2:end[1],stroke:color,'stroke-width':1.25}));
+   }
+   const idCenter=c.outside?[x,y-10]:outside(c,9,7);
+   if(idCenter){
+    const id=svgEl('text',{x:idCenter[0],y:idCenter[1],'dominant-baseline':'central','text-anchor':'middle',fill:color,'font-size':12});
+    id.textContent='A'+(c.i+1);group.append(id);
+   }
+   const value=svgEl('text',{x,y:c.outside?y+7:y,'dominant-baseline':'central','text-anchor':'middle',fill:'#f5f1e8','font-size':c.fontSize});
+   value.textContent=c.value;group.append(value);svg.append(group);
+  }
+  angleTotal.hidden=false;
+  angleTotal.textContent='Interior angles · '+num(corners.reduce((sum,c)=>sum+c.angle,0))+'° total';
+  svg.setAttribute('aria-label',p.id+' interior angles. '+corners.map(c=>'A'+(c.i+1)+' '+c.value).join(', '));
  }
  function normal(p){const n=[...p.normal];if((p.side==='Passenger'&&n[1]<0)||(p.side==='Driver'&&n[1]>0))for(let i=0;i<3;i++)n[i]*=-1;return n}
  function modelPoint(p){return `${p[0]}m ${p[2]}m ${-p[1]}m`}
@@ -68,8 +151,13 @@
  function renderFlat(svg,p,index,prefix,color){
   svg.replaceChildren();if(!p)return;
   const pts=p.flat_vertices_m,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),lo=[Math.min(...xs),Math.min(...ys)],hi=[Math.max(...xs),Math.max(...ys)];
-  const scale=Math.min(500/Math.max(hi[0]-lo[0],.001),240/Math.max(hi[1]-lo[1],.001));
-  const map=v=>[300+(v[0]-(lo[0]+hi[0])/2)*scale,165-(v[1]-(lo[1]+hi[1])/2)*scale];
+  const annotate=prefix==='A'&&angleTotal&&DATA.revision!=='v24';
+  const viewport=annotate?svg.getBoundingClientRect?.():null;
+  const width=viewport?.width||600,height=viewport?.height||330;
+  if(annotate)svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+  const marginX=annotate?Math.min(75,width*.16):100;
+  const scale=Math.min((width-marginX)/Math.max(hi[0]-lo[0],.001),(height-90)/Math.max(hi[1]-lo[1],.001));
+  const map=v=>[width/2+(v[0]-(lo[0]+hi[0])/2)*scale,height/2-(v[1]-(lo[1]+hi[1])/2)*scale];
   const holes=p.flat_holes_m??p.holes_m.map(loop=>loop.map(v=>{const d=sub(v,p.origin_m);return[dot(d,p.u_axis),dot(d,p.v_axis)]}));
   const d=[pts,...holes].map(loop=>loop.map((v,i)=>(i?'L':'M')+map(v).join(',')).join(' ')+'Z').join(' ');
   svg.append(svgEl('path',{d,fill:'#35243e','fill-rule':'evenodd',stroke:color,'stroke-width':2}));
@@ -77,7 +165,8 @@
    const d=segments.map(([a,b])=>'M'+map(a).join(',')+'L'+map(b).join(',')).join(' ');
    svg.append(svgEl('path',{d,fill:'none',stroke:'#42f4ee','stroke-width':3}));
   }
-  const a=map(pts[index]),b=map(pts[nextVertex(p,index)]);svg.append(svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':7}));
+  const a=map(pts[index]),b=map(pts[nextVertex(p,index)]);svg.append(svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':annotate?4:7}));
+  if(annotate){drawCornerAngles(svg,p,pts.map(map),holes.map(loop=>loop.map(map)),width,height,color);return}
   pts.forEach((v,i)=>{const xy=map(v),label=svgEl('text',{x:xy[0]+8,y:xy[1]-8,fill:color,'font-size':20});label.textContent=prefix+(i+1);svg.append(label)});
  }
  function readings(){
@@ -121,7 +210,6 @@
  }
  function rotate(theta,phi){const o=viewer.getCameraOrbit?.();if(!o)return;viewer.cameraOrbit=`${degrees(o.theta)+theta}deg ${Math.max(5,Math.min(175,degrees(o.phi)+phi))}deg ${o.radius}m`}
  function refresh(){
-  renderCornerReadout(typeof selectedItem!=="undefined"&&selectedItem?null:selected);
   if(typeof selectedItem!=="undefined"&&selectedItem){markers();paintHighlights();return}
   if(state.lastId!==selected.id){state.edgeA=0;state.lastId=selected.id;comparisonOptions()}
   if(!state.neighbors.has(state.reference)){state.reference='';state.edgeB=0}q('#compare-panel').value=state.reference;
@@ -144,5 +232,11 @@
   q('#handling-example').addEventListener('click',()=>{const pair=audit.handlingExample;select(panelById.get(pair.a));state.reference=pair.b;state.edgeA=pair.edgeA;state.edgeB=pair.edgeB;q('#inspect-vertices').checked=true;refresh();fit(180,90)});
  }
  viewer.addEventListener('camera-change',()=>{orientation();scheduleOverlay()});viewer.addEventListener('load',()=>{refresh();requestAnimationFrame(scheduleOverlay)});window.addEventListener('resize',scheduleOverlay);
+ if(angleTotal&&typeof ResizeObserver!=='undefined'){
+  const shape=q('#shape');
+  new ResizeObserver(()=>{
+   if(!selectedItem)renderFlat(shape,selected,state.edgeA,'A','#ffbc64');
+  }).observe(shape);
+ }
  refresh();
 })();

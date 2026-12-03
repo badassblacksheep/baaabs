@@ -82,13 +82,14 @@
 @media (max-width: 850px) {
   .model-stage model-viewer { display: block; height: clamp(240px, 48svh, 440px); aspect-ratio: auto; }
 }
-.corner-readout { display:flex; align-items:baseline; flex-wrap:wrap; gap:.5rem 1.25rem; margin:.65rem 0; }
-.corner-readout[hidden] { display:none; }
-.corner-readout strong { font-size:.95rem; }
-.corner-readout dl { display:flex; flex-wrap:wrap; gap:.35rem 1rem; font-variant-numeric:tabular-nums; }
-.corner-readout dl div { display:flex; align-items:baseline; gap:.35rem; }
-.corner-readout dt { color:#ffbc64; font-size:.875rem; }
-.corner-readout dd { margin:0; }
+.selection-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.35rem 1rem; margin-bottom:.75rem; }
+.selection-heading h2, .selection-heading p { margin:0; }
+#angle-total { color:#ffbc64; font-size:.925rem; font-variant-numeric:tabular-nums; }
+#shape { display:block; margin:0; height:clamp(255px, 40vw, 410px); }
+.selection-specs { margin-top:.75rem; }
+.selection-specs summary { cursor:pointer; color:#dbb7ff; padding:.35rem 0; }
+.selection-specs .tablewrap { margin:.65rem 0 1rem; }
+@media (max-width:600px) { .detail { padding:12px; } }
 </style>
 <link rel="stylesheet" href="assets/flock-nav.css">
 <link rel="stylesheet" href="assets/animated-eyes.css?v=5"><script defer src="assets/panel-view-detail.js?v=perforation-lod1"></script><script defer src="assets/animated-eyes.js?v=5.1"></script>
@@ -96,8 +97,13 @@
 <nav aria-label="Main navigation"><a href="/patch/">The Patch</a><a href="pitch.html">The Pitch</a><a href="the_build.html" aria-current="page">The Build</a><a href="itch.html">The Itch</a><a href="https://www.instagram.com/b_a_a_a_b_s/" target="_blank" rel="noopener">The Gram</a><a href="/journal/">The Journal</a><a href="/costs/total/breakdown/">The Cost</a></nav></header>
 <header><h1>The Build · Panel Workshop</h1><p>Earl · <span data-panel-count>206</span> flat, convex exterior panels · driver-side DJ booth</p><p><a href="/survey-results/">Earl field measurements</a> · <a href="structural/iteration-13.html">Rev 13 body shell</a> · Select a panel to compare its flat blank with the pre-survey design. Exterior width, roof profile and mounting clearances still need field verification.</p></header>
 <main><section class="sticky"><div class="model-stage" id="dj-booth"><model-viewer data-folding-floor data-animated-eyes id="model" src="assets/models/baaabs-earl-iteration13.glb?v=rev13-panel-fit-3" camera-controls min-camera-orbit="auto auto 0.2m" camera-orbit="0deg 75deg 24m" camera-target="0m 3.5m 0m" exposure="1.25" shadow-intensity="0.65" shadow-softness="0.9" interaction-prompt="none" alt="Earl with the driver-side DJ opening above the speakers"><button class="pin" slot="hotspot-selected" data-position="0m 0m 0m" data-normal="0m 1m 0m" id="pin">Panel</button></model-viewer><svg id="edge-overlay" aria-hidden="true"></svg></div>
-<section class="corner-readout" id="corner-readout" aria-labelledby="corner-heading" hidden>
-<strong id="corner-heading">Interior angles</strong><dl id="corner-angles"></dl>
+<section class="detail" aria-label="Selected panel">
+<div class="selection-heading"><h2 id="title">Selected panel</h2><p id="angle-total" hidden></p></div>
+<svg id="shape" viewBox="0 0 600 330" role="img" aria-label="Selected panel flat outline and interior angles"></svg>
+<details class="selection-specs"><summary>Panel details</summary>
+<div class="tablewrap"><table aria-label="Current panel"><thead><tr><th>ID</th><th>Panel</th><th>Blank inches</th><th>Area ft²</th></tr></thead><tbody id="current-row"></tbody></table></div>
+<dl id="details"></dl></details>
+<p id="panel-note" class="note"></p>
 </section>
 <fieldset class="booth-controls"><legend>DJ booth</legend>
 <div class="controls"><button id="booth-exterior" type="button">View from the crowd</button><button id="booth-interior" type="button">Look out from the booth</button></div>
@@ -118,7 +124,7 @@
 
 
 <label><input id="layer-panels" type="checkbox" checked> Sheep panels</label><label><input id="preview-bare-steel" type="checkbox" data-metallic="0.34" data-roughness="0.57"> Preview bare steel</label><label><input id="layer-bus" type="checkbox" checked> Bus</label><label><input id="layer-deckframe" type="checkbox" checked> Floor frame, wing supports &amp; end portals</label><label><input id="layer-mounts" type="checkbox" checked> Shores &amp; chassis fittings</label><label><input id="layer-deck" type="checkbox" checked> Plywood floor</label><label><input id="layer-equipment" type="checkbox" checked> Equipment &amp; railings</label></div>
-<div class="controls"><button id="inspect-aft-corners" type="button">Inspect rear wing corners</button><button id="inspect-rear-totes" type="button">Inspect enclosure space</button><button id="inspect-wing-supports" type="button">Inspect extended wing supports</button><button id="show-framing" type="button">Inspect roof attachments</button><button id="restore-layers" type="button">Show all layers</button></div><p class="note">The amber sliding arms run inside the teal receivers. Removable saddles under the wing edges bear on the extended arms. The support detail hides the plywood so you can see the seats shared by adjacent leaves.</p></fieldset><p class="note" id="rear-frame-status" role="status">Event configuration · wings level, arms extended, perimeter guard installed.</p><p class="note" id="viewer-status">Hover for a panel name and pink highlight. Click a panel or table row to change Current panel; focus flashes orange.</p><div class="detail"><h2 id="title"></h2><dl id="details"></dl><svg id="shape" viewBox="0 0 600 330" aria-label="Selected panel flat outline"></svg><p id="panel-note" class="note"></p>
+<div class="controls"><button id="inspect-aft-corners" type="button">Inspect rear wing corners</button><button id="inspect-rear-totes" type="button">Inspect enclosure space</button><button id="inspect-wing-supports" type="button">Inspect extended wing supports</button><button id="show-framing" type="button">Inspect roof attachments</button><button id="restore-layers" type="button">Show all layers</button></div><p class="note">The amber sliding arms run inside the teal receivers. Removable saddles under the wing edges bear on the extended arms. The support detail hides the plywood so you can see the seats shared by adjacent leaves.</p></fieldset><p class="note" id="rear-frame-status" role="status">Event configuration · wings level, arms extended, perimeter guard installed.</p><p class="note" id="viewer-status">Hover for a panel name and pink highlight. Click a panel or table row to change Current panel; focus flashes orange.</p>
 <section class="inspection" aria-labelledby="inspection-heading"><h2 id="inspection-heading">Vertices &amp; edge alignment</h2>
 <label><input type="checkbox" id="inspect-vertices" checked> Show vertices and edges on the model</label>
 <p class="note"><span class="a-key">A = current panel</span> · <span class="b-key">B = comparison panel</span>. Click a numbered vertex to choose its outgoing edge.</p>
@@ -130,8 +136,8 @@
 <p id="camera-orientation" class="orientation"></p><button id="entrance-example">Inspect entrance seam: 052 / 033</button>
 
 <details><summary>Vertex coordinates and comparison outline</summary><p class="note">World coordinates are in inches, with +X aft, +Y toward the passenger side and +Z up. Each outline shows one flat panel in its cutting orientation on 5 × 10 ft stock.</p><div class="tablewrap"><table><thead><tr><th>Vertex</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody id="vertex-coordinates"></tbody></table></div><svg id="comparison-shape" viewBox="0 0 600 330" aria-label="Comparison panel flat outline"></svg></details>
-</section></div></section>
-<section><section class="current-panel" aria-labelledby="current-heading"><h2 id="current-heading">Current selection</h2><div class="tablewrap"><table aria-label="Current panel"><thead><tr><th>ID</th><th>Panel</th><th>Blank inches</th><th>Area ft²</th></tr></thead><tbody id="current-row"></tbody></table></div></section><div class="controls"><input id="search" aria-label="Find panel" placeholder="Find a panel by ID or name"><select id="region" aria-label="Filter region"><option value="">All regions</option></select><select id="side" aria-label="Filter side"><option value="">Both sides + center</option><option>Driver</option><option>Passenger</option><option>Center</option></select></div><p class="count" id="count"></p><div class="tablewrap"><table><thead><tr><th>ID</th><th>Panel</th><th>Blank inches</th><th>Area ft²</th></tr></thead><tbody id="rows"></tbody></table></div><p class="note">D = driver / party side, P = passenger side, C = center. B = body, C = collar, E = ear, F = face, H = head shell, K = hoof.</p><p class="note">Dimensions are measured from the concept model. Blank dimensions describe a flat bounding rectangle, not a cut pattern. The Earl register includes the dimensions and world coordinates of each outline. No cutting allowances or mounting holes have been added.</p></section></main>
+</section></section>
+<section><div class="controls"><input id="search" aria-label="Find panel" placeholder="Find a panel by ID or name"><select id="region" aria-label="Filter region"><option value="">All regions</option></select><select id="side" aria-label="Filter side"><option value="">Both sides + center</option><option>Driver</option><option>Passenger</option><option>Center</option></select></div><p class="count" id="count"></p><div class="tablewrap"><table><thead><tr><th>ID</th><th>Panel</th><th>Blank inches</th><th>Area ft²</th></tr></thead><tbody id="rows"></tbody></table></div><p class="note">D = driver / party side, P = passenger side, C = center. B = body, C = collar, E = ear, F = face, H = head shell, K = hoof.</p><p class="note">Dimensions are measured from the concept model. Blank dimensions describe a flat bounding rectangle, not a cut pattern. The Earl register includes the dimensions and world coordinates of each outline. No cutting allowances or mounting holes have been added.</p></section></main>
 <footer style="padding:24px 28px;border-top:1px solid #39303f;text-align:center"><a href="panels.html">Exterior panel materials selection &amp; weight study →</a></footer>
 <div id="panel-tooltip" class="panel-tooltip" role="tooltip" hidden></div>
 <script type="module" src="assets/vendor/model-viewer-4.1.0.min.js"></script>
@@ -268,6 +274,7 @@ function focus(){if(selectedItem){locateSpecial(selectedItem);return}window.reve
 function toggleSheetTools(visible){
  $('.inspection').hidden=!visible;
  $('#shape').style.display=visible?'':'none';
+ $('#angle-total').hidden=!visible;
  $('#pin').hidden=!visible;
 }
 function select(p,highlight=true){selectedItem=null;toggleSheetTools(true);window.revealWorkshopPanels?.();stopPicking();$('#viewer-status').textContent=helpText;selected=p;renderCurrent();if(highlight)flashPanel(p);$('#title').textContent=`${p.id} · ${p.name}`;const fields=[['Region / side',`${p.region} / ${p.side}`],['Exterior outline',`Convex ${['triangle','quadrilateral','pentagon','hexagon'][p.vertices_m.length-3]}`],['Flat blank',`${fmt(inch(p.length_m))} × ${fmt(inch(p.width_m))} in`],['Survey fit · '+DATA.survey_date,p.survey_change==='Widened skirt' ? 'Rev 13 · widened skirt' : p.survey_change==='Resized' ? 'Resized from '+p.previous_blank_in.map(n=>fmt(n)).join(' × ')+' in' : p.survey_change==='Repositioned' ? 'Moved with the donor geometry; same blank' : 'Original blank and position'],['Net area',`${fmt(p.net_area_m2/.09290304)} ft²`],['Material',p.material],['Weight estimate basis',`20 ga · ${p.thickness_in} in · ${Math.round(p.open_area_fraction*100)}% open`],['Default model finish',document.querySelector('[data-panel-material]').dataset.finish],['Interior holes',String(p.holes_m.length)],['Bare steel',fmt(p.bare_steel_lb)+' lb'],['With light edging',fmt(p.handling_half_lb)+' lb at 0.5 lb/ft + 2 lb fittings'],['Tip span',fmt(inch(p.tip_span_m))+' in']];$('#details').replaceChildren();for(const [k,v] of fields){const d=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;d.append(dt,dd);$('#details').append(d)}$('#panel-note').textContent=(p.notes||'')+' Vertex numbers follow the Earl register. Model dimensions remain provisional.';
@@ -357,4 +364,4 @@ for(const p of DATA.panels.filter(p=>p.dj_booth)){
  $('#booth-links').append(link);
 }
 $('#search').addEventListener('input',list);$('#region').addEventListener('change',list);$('#side').addEventListener('change',list);$('#focus').addEventListener('click',focus);$('#overall').addEventListener('click',()=>{stopPicking();clearFlash();model.cameraTarget='0m 3.5m 0m';model.cameraOrbit=matchMedia('(min-width: 1100px)').matches?'0deg 75deg 19m':'0deg 75deg 24m'});model.addEventListener('load',()=>{stopPicking();clearFlash();select(selected,false);if(!openLinkedView()&&matchMedia('(min-width: 1100px)').matches)model.cameraOrbit='0deg 75deg 19m'});model.addEventListener('error',()=>{$('#viewer-status').textContent='3D preview could not load. The panel table and downloads are still available.'});select(selected,false);$('#viewer-status').textContent=helpText;
-</script><script src="panel-layers.js?v=747eb91d07"></script><script src="panel-inspector.js?v=9ba3f97924"></script></html>
+</script><script src="panel-layers.js?v=747eb91d07"></script><script src="panel-inspector.js?v=f61c52b8f2"></script></html>
