@@ -1,0 +1,21 @@
+{
+  "source": "https://www.cummins.com/sites/default/files/2024-10/a043d717-I8-hdkcx-installation-manual.pdf#page=23",
+  "referenceNode": "Onan_QD10000_reference_envelope",
+  "endSpacingBeyondHousingM": 0.34,
+  "sideSpacingBeyondHousingM": 0.077,
+  "bearerSeatPlateM": 0.012,
+  "traySupportInsetM": 0.075,
+  "sectionsMM": {
+    "crosshead": [100, 75, 5],
+    "hanger": [50, 50, 3],
+    "brace": [35, 35, 3],
+    "tray": [50, 50, 3]
+  },
+  "assumedDensityKgM3": 7850,
+  "hardwareAllowanceKg": 35,
+  "movableHardwareAllowanceKg": 10,
+  "gravityMS2": 9.80665,
+  "cgSensitivityM": 0.10,
+  "hoistLoadMultiplier": 1.25,
+  "manufacturerRestraintG": {"vertical": 3, "horizontal": 1}
+}

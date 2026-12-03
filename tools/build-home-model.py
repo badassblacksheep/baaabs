@@ -64,6 +64,7 @@ def build():
     bus_image = next(i for i, image in enumerate(doc['images']) if image.get('name') == 'Earl-atlas')
     assert doc['images'][bus_image]['mimeType'] == 'image/jpeg'
     (DEST / 'earl-photo.jpg').write_bytes(view(doc['images'][bus_image]['bufferView']))
+    shop_image = next(i for i, image in enumerate(doc['images']) if image.get('name') == 'earl-shop.jpg')
     atlas = []
     for i in range(0,384,STEP):
         img = next(im for im in doc['images'] if im.get('name') == f'Ovine_fire_{i:03d}')
@@ -119,13 +120,14 @@ def build():
                 verts[:,:6] = (tri.reshape(-1,3)*1000).round().astype('<i2').view('u1').reshape(-1,6)
                 verts[:,6:9] = rgb.repeat(3,axis=0)
                 texture = mat.get('pbrMetallicRoughness', {}).get('baseColorTexture', {})
-                bus_photo = 'index' in texture and doc['textures'][texture['index']]['source'] == bus_image
+                source = doc['textures'][texture['index']]['source'] if 'index' in texture else None
+                bus_photo = source in (bus_image, shop_image)
                 if textured or bus_photo:
                     uv_key = 'TEXCOORD_' + str(texture.get('texCoord', 0))
                     uv = read(p['attributes'][uv_key])[indices].reshape(-1, 2)
                     verts[:,10:14] = (65535 * uv.clip(0,1)).round().astype('<u2').view('u1').reshape(-1,4)
                     if bus_photo:
-                        verts[:,9] = 4
+                        verts[:,9] = 9 if source == shop_image else 4
                         verts[:,6:9] = 255  # Earl's photographs already include daylight and shadows.
                     else:
                         verts[:,9] = 1 if '_L_' in name else 2

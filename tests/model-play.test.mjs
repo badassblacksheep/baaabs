@@ -23,13 +23,18 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
     setAlphaMode(mode) { this.mode = mode; },
     pbrMetallicRoughness: {baseColorFactor: color, setBaseColorFactor(value) { this.baseColorFactor = value; }}};
   const viewer = Object.assign(control(), {getAttribute: () => 'home orbit', model: {materials: [panel]},
-    originalGltfJson: {scenes: [{extras: {sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
-  const elements = {'#earl': viewer, nav: control(), '#status': control(), '#rack': control(), '#whole': control()};
+    originalGltfJson: {scenes: [{extras: {survey_stations_world_x_m: [-6,-4,2,4.7], generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
+  const elements = {'#earl': viewer, nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control()};
   runInNewContext(read('model/view.mjs'), {document: {querySelector: key => elements[key]}, location: {hash: '#rack'}, window: {}});
   viewer.load();
   assert.equal(viewer.cameraTarget, '-1m 2m 1.5m');
   assert.equal(panel.mode, 'BLEND');
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3], 0);
+  elements['#generator'].click();
+  assert.equal(viewer.cameraTarget,'1m 1.5m -1.7m');
+  elements['#donor'].click();
+  assert.equal(panel.mode,'BLEND');
+  assert.equal(elements['#donor']['aria-pressed'],'true');
   elements['#whole'].click();
   assert.equal(viewer.cameraOrbit, 'home orbit');
   assert.equal(panel.mode, 'MASK');

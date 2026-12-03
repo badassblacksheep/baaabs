@@ -1,4 +1,5 @@
-import {loadPanelSkin, panelFragment} from '../panel-skin.mjs?v=rev13-square-crown-1';
+import {loadDonorPhoto} from '../donor-photo.mjs?v=rev13-earl-shop-1';
+import {loadPanelSkin, panelFragment} from '../panel-skin.mjs?v=rev13-earl-shop-1';
 
 const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');
@@ -57,7 +58,7 @@ ${panelFragment}
 varying vec3 paint;
 varying vec2 eyeUV;
 varying float eyeSide;
-uniform sampler2D atlas, flameMap, busPhoto;
+uniform sampler2D atlas, flameMap, busPhoto, shopPhoto;
 uniform bool showSkin;
 uniform mediump float age;
 uniform float seed;
@@ -65,6 +66,7 @@ uniform float tile;
 uniform bool textured;
 void main(){
   vec3 rgb = paint;
+  if(eyeSide > 8.5){gl_FragColor = vec4(texture2D(shopPhoto,eyeUV).rgb,1.);return;}
   if(eyeSide > 7.5 && showSkin)discard;
   if(!showSkin && ((eyeSide > .5 && eyeSide < 2.5) || (eyeSide > 4.5 && eyeSide < 7.5)))discard;
   if(eyeSide > 5.5){gl_FragColor=vec4(paint,1.);return;}
@@ -197,27 +199,6 @@ async function loadMesh(name,version){
   }
   schedule();
 }
-function loadBusPhoto(version){
-  const photo = gl.createTexture();
-  gl.activeTexture(gl.TEXTURE2);
-  gl.bindTexture(gl.TEXTURE_2D,photo);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([100,101,98]));
-  gl.uniform1i(uniforms.busPhoto,2);
-  gl.activeTexture(gl.TEXTURE0);
-  const image = new Image();
-  image.onload = () => {
-    if(version!==generation)return;
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D,photo);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
-    gl.activeTexture(gl.TEXTURE0);
-    schedule();
-  };
-  image.src = new URL('earl-photo.jpg?v=survey-fit-1',base);
-}
 function loadAtlas(version){
   const image=new Image();
   image.onload=()=>{
@@ -254,7 +235,10 @@ async function start(){
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0]));
     gl.uniform1i(uniforms.flameMap,1);gl.activeTexture(gl.TEXTURE0);
-    loadBusPhoto(version);
+    const current = () => version === generation;
+    for (const [sampler, unit, name] of [['busPhoto',2,'earl-photo.jpg'], ['shopPhoto',4,'earl-shop.jpg']]) {
+      loadDonorPhoto(gl,program,sampler,unit,new URL(name + base.search,base),current).then(schedule).catch(console.warn);
+    }
     await Promise.all([loadPanelSkin(gl,program,3,()=>version===generation),loadMesh('shell.mesh',version)]);
     if(version!==generation)return;
     skinReady=true;schedule();

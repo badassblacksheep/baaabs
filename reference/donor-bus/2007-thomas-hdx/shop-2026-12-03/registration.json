@@ -1,0 +1,40 @@
+{
+  "atlas": "home-model/earl-shop.jpg",
+  "atlasSize": [2496, 688],
+  "side": {
+    "source": "IMG_8037.jpeg",
+    "referenceSize": [2048, 1152],
+    "cropXYWH": [160, 322, 1840, 460],
+    "atlasOrigin": [0, 0],
+    "stationColumns": ["world x (m)", "photo x", "skirt bottom", "arch apex height", "window sill", "window head", "roof skyline"],
+    "stations": [
+      [-6.091, 186, 727, 609, 504, 390, 366],
+      [-5.315, 315, 739, 609, 505, 390, 345],
+      [-4.053, 462, 743, 608, 505, 389, 340],
+      [-1.990, 773, 750, 615, 508, 390, 339],
+      [-1.345, 894, 754, 618, 509, 390, 339],
+      [-0.613, 1012, 758, 620, 510, 390, 339],
+      [1.890, 1451, 766, 626, 513, 391, 339],
+      [4.665, 1967, 754, 629, 517, 390, 351]
+    ],
+    "archEnds": [[-4.646,356], [-3.460,572], [1.297,1334], [2.483,1574]],
+    "wheelLipsPx": [[465, 722, 106, 108], [1453, 745, 115, 112]],
+    "unobscuredEavePx": [245, 358],
+    "modelHeightsM": [0.385, 1.113, 1.91, 2.64, 3.134]
+  },
+  "front": {
+    "source": "IMG_8039.jpeg",
+    "referenceSize": [1152, 2048],
+    "cropXYWH": [270, 694, 640, 672],
+    "atlasOrigin": [1840, 0],
+    "frontCenterX": 591,
+    "faceRows": [[0.39,1345,290], [0.54,1294,295], [1.35,1114,292], [2.64,818,274]],
+    "crown": [[0,706], [0.25,710], [0.49,721], [0.67,732], [0.83,746], [0.92,757], [0.968,772], [0.988,790], [1,818]],
+    "bumperRows": [[0.33,1356,302], [0.54,1300,298]]
+  },
+  "brow": {
+    "note": "Photographic fit forward of the first measured roof seam. Distances are visual estimates in metres.",
+    "paintSampleSrgb8": [199, 157, 97], "paintSampleAtlasXYWH": [1070, 26, 90, 9],
+    "runM": 0.89, "gutterDropM": 0.055, "crownDropM": 0.14, "crownSetbackM": 0.20
+  }
+}

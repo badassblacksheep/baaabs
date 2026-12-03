@@ -1,38 +1,52 @@
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
 const status = document.querySelector('#status');
-const whole = document.querySelector('#whole');
-const rack = document.querySelector('#rack');
-const wholeOrbit = viewer.getAttribute('camera-orbit');
-let sheets = [];
-let rackTarget;
+const views = {
+  whole: {button: document.querySelector('#whole'), orbit: viewer.getAttribute('camera-orbit')},
+  earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
+  rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
+  generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
+};
+let materials = [];
 
-function selectView(closeup) {
-  for (const {material, color, mode} of sheets) {
-    material.setAlphaMode(closeup ? 'BLEND' : mode);
-    material.pbrMetallicRoughness.setBaseColorFactor(closeup ? [...color.slice(0, 3), 0] : color);
+function selectView(id) {
+  const view = views[id];
+  for (const entry of materials) {
+    const hide = id === 'earl' ? !entry.donor : id !== 'whole' && entry.sheet;
+    if (hide === entry.hidden) continue;
+    const {material, color, mode} = entry;
+    material.setAlphaMode(hide ? 'BLEND' : mode);
+    material.pbrMetallicRoughness.setBaseColorFactor(hide ? [...color.slice(0, 3), 0] : color);
+    entry.hidden = hide;
   }
-  if (!closeup) window.updatePanelVisibility?.(viewer, true);
-  viewer.cameraTarget = closeup ? rackTarget.map(m => m+'m').join(' ') : 'auto auto auto';
-  viewer.cameraOrbit = closeup ? '-12deg 83deg 8m' : wholeOrbit;
+  if (id === 'whole') window.updatePanelVisibility?.(viewer, true);
+  viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
+  viewer.cameraOrbit = view.orbit;
   viewer.fieldOfView = 'auto';
-  whole.setAttribute('aria-pressed', String(!closeup));
-  rack.setAttribute('aria-pressed', String(closeup));
+  for (const [key, {button}] of Object.entries(views)) button.setAttribute('aria-pressed', String(key === id));
 }
 
 function ready() {
   const gltf = viewer.originalGltfJson;
-  rackTarget = gltf.scenes[gltf.scene ?? 0].extras?.sub_rack?.target_m;
-  rack.hidden = !rackTarget;
-  sheets = viewer.model.materials.filter(m => m.isLoaded && m.name.startsWith('Panel_')).map(material => ({
-    material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode()
+  const data = gltf.scenes[gltf.scene ?? 0].extras;
+  views.rack.target = data?.sub_rack?.target_m;
+  views.generator.target = data?.generator_hoist?.target_m;
+  if (data?.survey_stations_world_x_m) {
+    const [front,,,rear] = data.survey_stations_world_x_m;
+    views.earl.target = [(front+rear)/2,1.55,0];
+  }
+  materials = viewer.model.materials.filter(m => m.isLoaded).map(material => ({
+    material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
+    donor: material.name.startsWith('Workshop_bus_'), sheet: material.name.startsWith('Panel_'), hidden: false
   }));
+  for (const [key, view] of Object.entries(views)) view.button.hidden = key !== 'whole' && !view.target;
   status.hidden = true;
   controls.hidden = false;
-  if (location.hash === '#rack' && rackTarget) selectView(true);
+  const requested = location.hash.slice(1);
+  selectView(Object.hasOwn(views, requested) && !views[requested].button.hidden ? requested : 'whole');
 }
-whole.addEventListener('click', () => selectView(false));
-rack.addEventListener('click', () => selectView(true));
+
+for (const [key, {button}] of Object.entries(views)) button.addEventListener('click', () => selectView(key));
 viewer.addEventListener('load', ready);
 viewer.addEventListener('error', () => {
   controls.hidden = true;
