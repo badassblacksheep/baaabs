@@ -81,6 +81,18 @@ class PerforatedStockTests(unittest.TestCase):
             self.assertTrue(np.all(normal[np.all(coords[:,:,2]==0,axis=1),2]>0))
             self.assertTrue(np.all(normal[np.all(coords[:,:,2]<0,axis=1),2]<0))
 
+    def test_oversize_blank_order_is_stable_at_a_half_turn(self):
+        panel = next(p for p in json.loads((ROOT/'site/assets/earl-panel-layout.json').read_text())['pieces']
+                     if p['id'] == 'B-D-031')
+        xyz = np.array(panel['vertices_m'])
+        original = stock.place_panel_cuts(xyz)
+        rng = np.random.default_rng(42)
+        for _ in range(12):
+            cuts = stock.place_panel_cuts(xyz+rng.uniform(-8e-15, 8e-15, xyz.shape))
+            for a, b in zip(original, cuts, strict=True):
+                np.testing.assert_allclose([a.origin,a.u_axis,a.v_axis],
+                                           [b.origin,b.u_axis,b.v_axis], rtol=0, atol=2e-7)
+
     def test_register_blanks_fit_and_preserve_each_installed_contour_and_opening(self):
         panels = json.loads((ROOT/'site/assets/earl-panel-layout.json').read_text())['pieces']
         count = aperture_count = 0

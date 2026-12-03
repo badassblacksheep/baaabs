@@ -128,7 +128,7 @@ def _chart(vertices):
     edges = np.roll(pts, -1, axis=0)-pts
     normal = np.cross(shifted, np.roll(shifted, -1, axis=0)).sum(axis=0)
     normal /= np.linalg.norm(normal)
-    axis = edges[np.argmax(np.linalg.norm(edges, axis=1))]
+    axis = edges[np.argmax(np.round(np.linalg.norm(edges, axis=1), 10))]
     axis = axis-normal*(axis@normal)
     axis /= np.linalg.norm(axis)
     return pts[0], np.array([axis, np.cross(normal, axis)]), normal
@@ -145,7 +145,11 @@ def _orientations(poly, s):
         mask = lengths >= dimension
         delta = np.arccos(dimension/lengths[mask])
         angles.extend([phi[mask]+offset+delta, phi[mask]+offset-delta])
-    angles = np.unique(np.mod(np.concatenate(angles), np.pi))
+    # Zero and pi describe the same undirected edge. BLAS roundoff near
+    # this seam otherwise reverses the blank order on different machines.
+    angles = np.round(np.mod(np.concatenate(angles), np.pi), 12)
+    angles[np.isclose(angles, np.pi, atol=1e-11, rtol=0)] = 0
+    angles = np.unique(angles)
     angles = np.r_[angles, (angles+np.r_[angles[1:], angles[:1]+np.pi])/2]
     u = np.column_stack((np.cos(angles), np.sin(angles)))
     v = np.column_stack((-u[:, 1], u[:, 0]))
@@ -189,7 +193,7 @@ def place_panel_cuts(vertices_m, holes_m=(), spec=None):
     fit = np.flatnonzero((lengths <= s.length+EPS) & (widths <= 2*s.width+EPS))
     if not len(fit):
         raise ValueError('Contour exceeds two stock blanks')
-    best = fit[np.argmin(widths[fit])]
+    best = min(fit, key=lambda k: (round(widths[k], 10), k))
     transverse = v[best]
     lo, hi = np.min(poly@transverse), np.max(poly@transverse)
     target = abs(_area(poly))/2
