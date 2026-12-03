@@ -130,12 +130,15 @@ def install_earl_photos(model):
         fitted = points.copy()
         fitted[:,1] -= falloff*(upper*shape['gutterDropM'] + rise*(shape['crownDropM']-shape['gutterDropM']))
         if name == roof:
-            fitted[:,0] += falloff*(side_nose-roof_nose+shape['crownSetbackM']*rise**2)
+            fitted[:,0] += falloff*shape['crownSetbackM']*rise**2
         elif name == front:
             # Weld the cap to the roof's first transverse ring. Leave the lower mask in place.
             top_h = np.interp(z, edge[:,2], edge[:,1])
             weight = np.clip((h-sill)/(top_h-sill), 0, 1)**2
-            fitted[:,0] += weight*(side_nose+shape['crownSetbackM']*rise**2-x)
+            fitted[:,0] += weight*(roof_nose+shape['crownSetbackM']*rise**2-x)
+        else:
+            # Bring the cab glazing to the measured roof datum at the gutter.
+            fitted[:,0] += falloff*upper*(roof_nose-side_nose)
         return fitted
 
     for name, node in nodes.items():

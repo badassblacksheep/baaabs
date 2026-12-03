@@ -8,6 +8,7 @@ import numpy as np
 from body_workshop import crossings, exhausts, world_meshes
 from flat_panels import corners, junctions
 from skirt_fit import DESIGN, SITE
+from earl_photos import CONFIG as PHOTOS
 from survey_fit import INCH
 
 geometry = runpy.run_path(str(Path(__file__).with_name('check-aft-corners.py')))
@@ -21,9 +22,25 @@ assert old_skin.keys()-skin.keys() == set(DESIGN['removed'])
 assert skin.keys()-old_skin.keys() == set(children.values())
 before,after = map(geometry['geometry'],(old,new))
 audio = {n['name'] for n, _ in world_meshes(old) if n.get('extras', {}).get('component') in ('sound', 'sound_mount')}
+old_generator_frame = {n['name'] for n, _ in world_meshes(old) if n.get('extras', {}).get('component') == 'gen_mount'}
+brow_parts = {'Bus__Rolled roof', 'Bus__Front fascia',
+              *(f'Bus__{side} glazing band {band}' for side in ('Driver','Curb') for band in ('01','02'))}
 for name,clouds in before.items():
     if 'crown clip' in name:
         assert name not in after
+    elif name in old_generator_frame:
+        assert name not in after  # The active frame and its supports have a separate fit check.
+    elif name in brow_parts:
+        source, = clouds
+        result, = after[name]
+        if name == 'Bus__Rolled roof':
+            # The eave has its own photo material and reuses the same geometry.
+            result, eave = np.split(result,2)
+            geometry['close'](result,eave)
+        geometry['close'](source[:,2],result[:,2])
+        protected = (source[:,1] < PHOTOS['side']['modelHeightsM'][2]) | (
+            source[:,0] > before['Bus__Driver glazing band 01'][0][:,0].min() + PHOTOS['brow']['runM'])
+        geometry['close'](source[protected],result[protected])
     elif name in audio:
         if 'hump_support_' in name or name == 'Bass bay | black backing panel':
             assert name not in after
@@ -51,7 +68,10 @@ for pid in skin:
     if not pid.startswith('B-') and pid not in trimmed:
         np.testing.assert_array_equal(skin[pid],old_skin[pid])
 assert old.doc['animations']==new.doc['animations']
-for a,b in zip(old.doc['images'],new.doc['images'],strict=True):
+extra_photo = Path(PHOTOS['atlas']).name
+assert sum(image.get('name') == extra_photo for image in new.doc['images']) == 1
+retained_images = [image for image in new.doc['images'] if image.get('name') != extra_photo]
+for a,b in zip(old.doc['images'],retained_images,strict=True):
     def blob(m, image):
         v = m.doc['bufferViews'][image['bufferView']]
         off = v.get('byteOffset',0)

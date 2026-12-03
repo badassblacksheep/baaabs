@@ -46,6 +46,7 @@ roof, fascia = [points(current,nodes[key]) for key in ('Bus__Rolled roof','Bus__
 original = points(old,previous['Bus__Rolled roof'])
 rim = np.unique(roof[np.isclose(original[:,0],original[:,0].min(),atol=1e-5)],axis=0)
 assert len(rim) == 17
+np.testing.assert_allclose(roof[:,0].min(), original[:,0].min(), atol=2e-6)
 assert max(np.linalg.norm(fascia-p,axis=1).min() for p in rim) < 2e-5
 crest = rim[rim[:,1].argmax()]
 np.testing.assert_allclose(original[np.isclose(original[:,0],original[:,0].min(),atol=1e-5),1].max()-crest[1],
