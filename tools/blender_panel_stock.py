@@ -63,11 +63,12 @@ def node(tree, kind, x, y=0):
     return result
 
 
-def repeat_group(cell):
+def repeat_group():
     """Keep full cells instanced. Unique cut surfaces and perimeter walls are already meshed."""
     tree = bpy.data.node_groups.new("McNICHOLS · populate punched cells", "GeometryNodeTree")
     socket(tree, 'Geometry', 'INPUT', 'Geometry')
     socket(tree, 'Finish', 'INPUT', 'Material')
+    socket(tree, 'Punch cell', 'INPUT', 'Object')
     socket(tree, 'Geometry', 'OUTPUT', 'Geometry')
     source = node(tree, 'NodeGroupInput', 0)
     output = node(tree, 'NodeGroupOutput', 1050)
@@ -75,7 +76,7 @@ def repeat_group(cell):
     flag.data_type = 'BOOLEAN'
     flag.inputs['Name'].default_value = CELL_FLAG
     cell_info = node(tree, 'GeometryNodeObjectInfo', 0, -390)
-    cell_info.inputs['Object'].default_value = cell
+    tree.links.new(source.outputs['Punch cell'], cell_info.inputs['Object'])
     paint = node(tree, 'GeometryNodeSetMaterial', 240, -360)
     instance = node(tree, 'GeometryNodeInstanceOnPoints', 510, -180)
     # The carrier also contains the cut edges. Unconnected vertices are the full-cell locations.
@@ -109,7 +110,7 @@ def assembly_group(count):
     output = node(tree, 'NodeGroupOutput', 1280)
     for i in range(count):
         info = node(tree, 'GeometryNodeObjectInfo', 220, -200 * i)
-        info.transform_space = 'RELATIVE'
+        info.transform_space = 'ORIGINAL'
         tree.links.new(source.outputs[f'Stock cut {i + 1}'], info.inputs['Object'])
         tree.links.new(info.outputs['Geometry'], join.inputs['Geometry'])
         realize = node(tree, 'GeometryNodeRealizeInstances', 425, -240 * i - 100)
@@ -134,16 +135,24 @@ def modifier_input(modifier, key):
     return getattr(modifier.properties.inputs, identifier)
 
 
-def cut_object(sources, name, outline, holes, material, repeats, spec):
+def cut_object(sources, name, outline, holes, material, repeats, spec, cell_geometry, stock_to_panel):
     centers, (border, faces) = instanced_cut(outline, holes, spec)
     vertices = np.vstack([np.asarray(border).reshape(-1, 3),
                           np.column_stack([centers, np.zeros(len(centers))])])
+    # Work in mesh-local coordinates so an installed panel remains editable and can
+    # move independently of its excluded source collection after reopening the file.
+    local = np.asarray(stock_to_panel)
+    vertices = vertices @ local[:3, :3].T + local[:3, 3]
     obj = mesh_object(sources, name, vertices, faces)
+    obj['stock_to_panel'] = local.ravel().tolist()
+    cell_vertices, cell_faces = cell_geometry
+    cell = mesh_object(sources, name + ' · punch', cell_vertices @ local[:3, :3].T, cell_faces)
     obj.data.materials.append(material)
     attribute = obj.data.attributes.new(CELL_FLAG, 'BOOLEAN', 'POINT')
     attribute.data.foreach_set('value', np.arange(len(vertices)) >= len(border))
     modifier = obj.modifiers.new("Repeat complete punches", 'NODES')
     modifier.node_group = repeats
+    modifier_input(modifier, 'Punch cell').value = cell
     modifier_input(modifier, 'Finish').value = material
     obj['whole_cells'] = len(centers)
     return obj
@@ -154,12 +163,15 @@ def install(scene, registrations, spec):
     scene.collection.children.link(sources)
     for layer in scene.view_layers:
         layer.layer_collection.children[sources.name].exclude = True
-    cell = mesh_object(sources, "McNICHOLS · unit punch", *cell_mesh(spec))
-    repeats = repeat_group(cell)
+    # Snapshot the imported event poses before installing any procedural modifiers.
+    bpy.context.view_layer.update()
+    cell_geometry = cell_mesh(spec)
+    repeats = repeat_group()
     groups = {n: assembly_group(n) for n in {len(cuts) for cuts in registrations.values()}}
     installed = {obj['panel_id']: obj for obj in scene.objects if obj.type == 'MESH' and obj.get('panel_id')}
     if not registrations or not registrations.keys() <= installed.keys():
         raise ValueError("Missing installed outline or stock cut registrations")
+    transforms = {pid: o.matrix_world.inverted().copy() for pid, o in installed.items()}
     for pid, cuts in registrations.items():
         obj = installed[pid]
         modifier = obj.modifiers.new(PANEL_MODIFIER, 'NODES')
@@ -167,11 +179,7 @@ def install(scene, registrations, spec):
         material = obj.data.materials[0]
         for i, cut in enumerate(cuts, 1):
             piece = cut_object(sources, f"{pid} · cut {i}", cut['outline'], cut.get('holes', []),
-                               material, repeats, spec)
-            # Cancel the imported transform once. Later panel/ancestor movement carries the cut.
-            piece.parent = obj
-            piece.matrix_parent_inverse = obj.matrix_world.inverted()
-            piece.matrix_basis = installed_matrix(cut)
+                               material, repeats, spec, cell_geometry, transforms[pid] @ installed_matrix(cut))
             modifier_input(modifier, f'Stock cut {i}').value = piece
     stock_material = bpy.data.materials.new(spec['name'] + " · mill finish")
     stock_material.diffuse_color = (1, 1, 1, 1)
@@ -181,7 +189,7 @@ def install(scene, registrations, spec):
     bsdf.inputs['Metallic'].default_value = spec['bareSteel']['metallic']
     bsdf.inputs['Roughness'].default_value = spec['bareSteel']['roughness']
     stock = cut_object(sources, 'McNICHOLS · 48 × 120 in stock', stock_outline(spec), (),
-                       stock_material, repeats, spec)
+                       stock_material, repeats, spec, cell_geometry, Matrix.Identity(4))
     stock.asset_mark()
     stock.asset_data.description = "Full-size stock with punched holes, solid sides and sheared ends."
     scene['Perforated stock'] = (
@@ -211,17 +219,17 @@ def verify_cut_sources(scene, registrations, spec):
         registered_vertices = []
         for i, cut in enumerate(cuts, 1):
             piece = modifier_input(mod, f'Stock cut {i}').value
-            assert piece.parent == obj and piece.name in sources.objects
-            # Excluded objects need not themselves be evaluated in either view layer.
-            world = obj.matrix_world @ piece.matrix_parent_inverse @ piece.matrix_basis
-            matrix = np.array(world)
-            assert np.allclose(matrix, np.array(installed_matrix(cut)), atol=3e-6)
+            assert piece.name in sources.objects
+            local = np.array(piece['stock_to_panel']).reshape(4, 4)
+            matrix = np.array(obj.matrix_world) @ local
+            expected = np.array(installed_matrix(cut))
+            assert np.allclose(matrix, expected, atol=3e-6), (pid, matrix-expected)
             rings = np.vstack([cut['outline'], *cut.get('holes', [])])
             registered_vertices.extend(rings @ matrix[:3, :2].T + matrix[:3, 3])
             assert piece.modifiers[0].node_group == stock.modifiers[0].node_group
             assert modifier_input(piece.modifiers[0], 'Finish').value == obj.data.materials[0]
             if piece['whole_cells'] and len(cuts) == 1 and obj.name in bpy.context.view_layer.objects:
-                probes.append((int(piece['whole_cells']), pid, piece, world))
+                probes.append((int(piece['whole_cells']), pid, piece, installed_matrix(cut)))
         corners = np.array([tuple(obj.matrix_world @ v.co) for v in obj.data.vertices])
         distances = np.linalg.norm(corners[:, None] - np.array(registered_vertices)[None, :], axis=2)
         assert np.max(np.min(distances, axis=1)) < 4e-6, (pid, 'registered cut perimeter')
@@ -238,14 +246,15 @@ def verify_cut_sources(scene, registrations, spec):
     bpy.context.view_layer.update()
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     center = piece.data.vertices[-1].co
-    cell = sources.objects['McNICHOLS · unit punch'].data
-    face = next(f for f in cell.polygons if all(abs(cell.vertices[i].co.z) < 1e-8 for i in f.vertices))
-    web = center + face.center
+    cell = modifier_input(piece.modifiers[0], 'Punch cell').value.data
+    cell_xyz, cell_faces = cell_mesh(spec)
+    front_face = next(i for i,t in enumerate(cell_faces) if np.all(cell_xyz[t,2] == 0))
+    web = center + cell.polygons[front_face].center
     inv = evaluated.matrix_world.inverted()
     normal = world.to_3x3().col[2]
 
     def probe(local_point, side):
-        start = world @ local_point + normal * (.01 * side)
+        start = evaluated.matrix_world @ local_point + normal * (.01 * side)
         hit, point, *_ = evaluated.ray_cast(inv @ start, (inv.to_3x3() @ (-side * normal)).normalized())
         return hit, evaluated.matrix_world @ point
 
