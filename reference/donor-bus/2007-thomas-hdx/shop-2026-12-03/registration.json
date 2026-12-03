@@ -20,6 +20,10 @@
     "archEnds": [[-4.646,356], [-3.460,572], [1.297,1334], [2.483,1574]],
     "wheelLipsPx": [[465, 722, 106, 108], [1453, 745, 115, 112]],
     "unobscuredEavePx": [245, 358],
+    "clearanceMarker": {
+      "outlinePx": [[187,358],[193,353],[200,352],[208,352],[213,355],[211,359],[208,363],[187,362]],
+      "centerAftM": 0.19, "centerHeightM": 2.90, "widthM": 0.148, "projectionM": 0.001
+    },
     "modelHeightsM": [0.385, 1.113, 1.91, 2.64, 3.134]
   },
   "front": {
@@ -33,8 +37,10 @@
     "bumperRows": [[0.33,1356,302], [0.54,1300,298]]
   },
   "brow": {
-    "note": "Photographic fit forward of the first measured roof seam. Distances are visual estimates in metres.",
+    "note": "Photographic cab fit in metres. The lower windshield gasket and front bumper remain the datums. Relative to the broadside photo, a short nose round levels above the driver's bay, then rises into the full crown. Front glass sweep and bow are visual estimates.",
     "paintSampleSrgb8": [199, 157, 97], "paintSampleAtlasXYWH": [1070, 26, 90, 9],
-    "runM": 0.89, "gutterDropM": 0.055, "crownDropM": 0.14, "crownSetbackM": 0.20
+    "runM": 1.05, "noseRunM": 0.18, "shoulderEndM": 0.32, "noseDropFraction": 0.53,
+    "gutterDropM": 0.080, "crownDropM": 0.140, "gutterSetbackM": 0.105, "crownSetbackM": 0.032,
+    "windshieldSillM": 1.35, "upperGlassSweepM": 0.050, "glassCenterBowM": 0.026, "glassCornerBowM": 0.009
   }
 }

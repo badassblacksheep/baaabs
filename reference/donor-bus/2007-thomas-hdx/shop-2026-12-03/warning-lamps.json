@@ -1,0 +1,18 @@
+{
+  "photo": "IMG_8039.jpeg",
+  "landmarks": [
+    {"position": "curb outer", "centerPx": [361, 786], "silhouettePx": [359, 780, 26, 29, 5], "cleanColumnPx": 445},
+    {"position": "curb inner", "centerPx": [416, 785], "silhouettePx": [412, 779, 26, 29, 5], "cleanColumnPx": 449},
+    {"position": "driver inner", "centerPx": [770, 788], "silhouettePx": [769, 781, 28, 29, -5], "cleanColumnPx": 733},
+    {"position": "driver outer", "centerPx": [822, 789], "silhouettePx": [824, 784, 27, 29, -5], "cleanColumnPx": 735}
+  ],
+  "silhouetteColumns": ["center x", "center y", "horizontal radius", "vertical radius", "bottom x offset"],
+  "bezelDiameterPx": 47,
+  "visorProjectionM": 0.102,
+  "visorMetalM": 0.002,
+  "visorArcDegrees": 198,
+  "lensDiameterFraction": 0.87,
+  "lensRiseM": 0.006,
+  "bezelDepthM": 0.010,
+  "note": "Centers and apparent bezel diameter traced on the 1152 × 2048 front reference. The auction oblique view (01-front-entry-side.jpg) shows the projecting upper hoods. Projection, arc, wall, bezel and lens profile are visual estimates, pending measurement."
+}

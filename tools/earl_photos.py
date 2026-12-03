@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 
 from dj_booth import read_accessor
+from earl_front_profile import FrontProfile
+from panel_patterns import clip
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / 'reference/donor-bus/2007-thomas-hdx/shop-2026-12-03/registration.json').read_text())
@@ -57,13 +59,13 @@ def front_uv(points, width, arch_height, bumper=False):
     return atlas_uv(photo, np.column_stack((x, y)))
 
 
-def set_shape(model, node, prim, original, fitted):
+def set_shape(model, node, prim, original, fitted, triangles=None):
     changed = np.any(abs(original-fitted) > 1e-8, axis=1)
     if not np.any(changed):
         return
     attrs = prim['attributes']
     attrs['POSITION'] = model.accessor((fitted-node['translation']).tolist(), 3)
-    tri = read_accessor(model, prim['indices']).reshape(-1, 3)
+    tri = read_accessor(model, prim['indices']).reshape(-1, 3) if triangles is None else triangles
     a, b, c = fitted[tri].transpose(1, 0, 2)
     faces = np.cross(b-a, c-a)
     normals = read_accessor(model, attrs['NORMAL']).astype(float)
@@ -80,6 +82,47 @@ def set_shape(model, node, prim, original, fitted):
     attrs['NORMAL'] = model.accessor(normals.tolist(), 3)
 
 
+def install_clearance_marker(model, roof, profile, material):
+    """Project only the unobscured amber lens from the shop photo onto the formed eave."""
+    photo = CONFIG['side']
+    marker = photo['clearanceMarker']
+    pixels = np.array(marker['outlinePx'])
+    origin_px = pixels.mean(axis=0)
+    origin = np.array([profile.roof_nose + marker['centerAftM'], marker['centerHeightM']])
+    scale = marker['widthM'] / np.ptp(pixels[:,0]) * np.array([1.,-1.])
+    outline = origin + (pixels - origin_px)*scale
+    low, high = outline.min(axis=0), outline.max(axis=0)
+    signed = np.sum(outline[:,0]*np.roll(outline[:,1],-1) - outline[:,1]*np.roll(outline[:,0],-1))
+    vertices, faces = [], []
+    for part in model.doc['meshes'][roof['mesh']]['primitives']:
+        pos = read_accessor(model, part['attributes']['POSITION']) + roof['translation']
+        tris = pos[read_accessor(model, part['indices']).reshape(-1,3)]
+        candidates = ((tris[:,:,2].min(axis=1) > 0)
+                      & (tris[:,:,:2].max(axis=1) >= low).all(axis=1)
+                      & (tris[:,:,:2].min(axis=1) <= high).all(axis=1))
+        for tri in tris[candidates]:
+            polygon = tri
+            for a,b in zip(outline,np.roll(outline,-1,axis=0)):
+                dx,dy = b-a
+                polygon = clip(polygon, [*a,0], [-dy,dx,0], np.sign(signed))
+                if len(polygon) < 3:
+                    break
+            if len(polygon) >= 3:
+                base = len(vertices)
+                faces.extend(k for i in range(1,len(polygon)-1) for k in (base,base+i,base+i+1))
+                vertices.extend(polygon)
+    if not faces:
+        raise ValueError('The clearance marker is outside the driver eave')
+    points = np.array(vertices)
+    uv = atlas_uv(photo, origin_px + (points[:,:2]-origin)/scale)
+    points[:,2] += marker['projectionM']
+    name = 'Bus__Driver clearance marker'
+    node = model.mesh(name, points.tolist(), faces, material, uv.tolist())
+    model.doc['nodes'][node].update(translation=[0,0,0], extras={'road_retained':True})
+    donor = next(n for n in model.doc['nodes'] if n['name'] == 'DONOR_BUS')
+    donor['children'].append(node)
+
+
 def install_earl_photos(model):
     doc = model.doc
     nodes = {n['name']:n for n in doc['nodes'] if n.get('name','').startswith('Bus__')}
@@ -92,12 +135,9 @@ def install_earl_photos(model):
     front, roof = 'Bus__Front fascia', 'Bus__Rolled roof'
     bumper = 'Bus__Front bumper'
     top = xyz(roof)
-    side_nose = xyz('Bus__Driver glazing band 01')[:,0].min()
-    roof_nose = top[:,0].min()
-    edge = top[np.isclose(top[:,0], roof_nose, atol=1e-5)]
-    edge = edge[np.argsort(edge[:,2])]
-    gutter, crown = edge[:,1].min(), edge[:,1].max()
-    width = edge[:,2].max()
+    side = np.vstack([xyz('Bus__Driver glazing band 01'), xyz('Bus__Driver lower skin 01')])
+    profile = FrontProfile(top, xyz(front), side, CONFIG['side']['modelHeightsM'][2], CONFIG['brow'])
+    edge, width = profile.rim, profile.width
     base_mat = primitives(front)[0]['material']
     photo_mat = copy.deepcopy(doc['materials'][base_mat])
     photo_mat['name'] = 'Workshop_bus_Shop_photographs'
@@ -120,30 +160,9 @@ def install_earl_photos(model):
     primitives(roof)[0]['material'] = len(doc['materials'])
     doc['materials'].append(paint)
 
-    def brow(points, name):
-        x, h, z = points.T
-        rise = np.clip((h-gutter)/(crown-gutter), 0, 1)
-        along = x - (roof_nose if name == roof else side_nose)
-        falloff = np.clip(1-along/shape['runM'], 0, 1)**2 if name != front else 1.
-        sill = CONFIG['side']['modelHeightsM'][2]
-        upper = np.clip((h-sill)/(gutter-sill), 0, 1)
-        fitted = points.copy()
-        fitted[:,1] -= falloff*(upper*shape['gutterDropM'] + rise*(shape['crownDropM']-shape['gutterDropM']))
-        if name == roof:
-            fitted[:,0] += falloff*shape['crownSetbackM']*rise**2
-        elif name == front:
-            # Weld the cap to the roof's first transverse ring. Leave the lower mask in place.
-            top_h = np.interp(z, edge[:,2], edge[:,1])
-            weight = np.clip((h-sill)/(top_h-sill), 0, 1)**2
-            fitted[:,0] += weight*(roof_nose+shape['crownSetbackM']*rise**2-x)
-        else:
-            # Bring the cab glazing to the measured roof datum at the gutter.
-            fitted[:,0] += falloff*upper*(roof_nose-side_nose)
-        return fitted
-
     for name, node in nodes.items():
         driver = name.startswith(('Bus__Driver glazing band ', 'Bus__Driver lower skin '))
-        curb = name == 'Bus__Curb glazing band 01' or name == 'Bus__Curb glazing band 02'
+        curb = name.startswith(('Bus__Curb glazing band ', 'Bus__Curb lower skin ')) and name.endswith((' 01', ' 02'))
         if not (driver or curb or name in (front, bumper, roof)):
             continue
         parts = primitives(name)
@@ -151,7 +170,8 @@ def install_earl_photos(model):
             attrs = prim['attributes']
             points = read_accessor(model, attrs['POSITION']).astype(float) + node['translation']
             if name != bumper:
-                set_shape(model, node, prim, points, brow(points, name))
+                part = 'roof' if name == roof else 'face' if name == front else 'side'
+                set_shape(model, node, prim, points, profile.apply(points, part))
             if name == roof:
                 # Only the visible driver's eave uses the broadside photograph.
                 tri = read_accessor(model, prim['indices']).reshape(-1,3)
@@ -168,6 +188,8 @@ def install_earl_photos(model):
                 uv = side_uv(points, eave=name == roof)
             prim['material'] = material
             prim['attributes']['TEXCOORD_0'] = model.accessor(uv.tolist(), 2)
+
+    install_clearance_marker(model, nodes[roof], profile, material)
 
 
 def pack_photos(originals):

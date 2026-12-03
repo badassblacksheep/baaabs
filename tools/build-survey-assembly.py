@@ -14,6 +14,8 @@ from panel_skin import apply_panel_skin
 from body_workshop import install_display
 from sub_rack import install_sub_rack
 from earl_photos import install_earl_photos
+from earl_rear_joint import install_rear_joint
+from earl_warning_lamps import install_warning_lamps
 from generator_hoist import install_generator_hoist
 from skirt_fit import DESIGN as BODY
 from shell_clearance import fit_visual_outlet
@@ -194,6 +196,8 @@ if __name__ == '__main__':
         install_display(model)
         install_sub_rack(model)
         install_earl_photos(model)
+        install_rear_joint(model)
+        install_warning_lamps(model)
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'

@@ -30,12 +30,17 @@ assert meta.get('donor_fit_revision',meta['structural_iteration'])==CONFIG['revi
 assert scene['extras']['field_survey_date']==SURVEY['last_survey_date']
 assert not any('Reference •' in name and 'chassis rail' in name for name in live)
 roof = live['Bus__Rolled roof'][1]
-close(np.ptp(roof[:,0]),reading('EXT-005'))
+# The tape followed the roof centerline, including the shaped cab cap.
+crown = np.unique(roof[np.isclose(roof[:,2], 0, atol=.001)], axis=0)
+roof_tape = np.linalg.norm(np.diff(crown, axis=0), axis=1).sum()
+assert round(roof_tape) == reading('EXT-005'), f"Roof tape {roof_tape:.3f} inches"
+# Survey seam stations retain their original longitudinal coordinate system.
+station_origin = scene['extras']['roof_front_world_x_m'] / INCH
 stations = [reading('ROOF-%03d'%i) for i in range(2,8)]
 for k in ('ROOF-009','ROOF-010'): stations.append(stations[-1]+reading(k))
 for i,x in enumerate(stations,1):
     node,pts = live[f'Bus__Roof seam R{i}']
-    close((pts[:,0].min()+pts[:,0].max())/2-roof[:,0].min(),x)
+    close((pts[:,0].min()+pts[:,0].max())/2-station_origin,x)
     assert np.ptp(pts[:,2])>85 and np.ptp(pts[:,1])>14 and node['extras']['road_retained']
 assert len(stations)==sum(n.get('extras',{}).get('field_role')=='roof_seam' for n,_ in live.values())
 close(np.diff(donor_datums(doc)/INCH)[:2],[reading('EXT-004'),reading('EXT-002')])
@@ -76,4 +81,4 @@ for end,keys in [('front',('CH-001','CH-002','CH-003')),('rear',('CH-009','CH-01
         close(seat[:,1].max(),sill[:,1].min())
         close(sill[:,1].max(),shoe[:,1].min())
         close(shoe[:,1].max(),post[:,1].min())
-print('Verified eight roof stations, six wheel envelopes and bead profiles, axle spacing and both channel-to-post interfaces.')
+print(f'Verified {roof_tape:.2f} in along the roof centerline, eight roof stations, six wheel envelopes and bead profiles, axle spacing and both channel-to-post interfaces.')

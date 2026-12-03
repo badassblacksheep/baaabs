@@ -35,7 +35,8 @@
       "id": "EXT-005",
       "name": "Roof centerline length",
       "value": 427,
-      "notes": "Center top back to center top front; distinct datum from bumpers."
+      "approximate": true,
+      "notes": "Owner measured 35 ft 7 in by hand along the roof centerline, back to front. Bumper endpoints are recorded separately in EXT-001."
     },
     {
       "id": "INT-001",

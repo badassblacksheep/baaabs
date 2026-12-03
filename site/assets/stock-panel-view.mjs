@@ -1,6 +1,6 @@
 // model-viewer 4.1 owns Three's scene and renderer. Keep this adapter on its pinned
 // copy of Three, including the glTF loader that supports EXT_mesh_gpu_instancing.
-import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev13-mcnichols-1';
+import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev13-earl-caps-1';
 
 function slot(object, name) {
   for (let prototype = object; prototype; prototype = Object.getPrototypeOf(prototype)) {

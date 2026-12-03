@@ -31,8 +31,9 @@ function bakeVehicle(data){
       for(let i=0;i<pos.length;i+=3)points.push(transforms.reduce(transform,Array.from(pos.subarray(i,i+3))));
       const component=n.extras?.component, panel=mat.name.startsWith('Panel_');
       let color=rgb(0x777277);
-      if(mat.name==='Workshop_bus_Shop_photographs'){
-        const uv=accessor(prim.attributes.TEXCOORD_0);
+      const photo=mat.pbrMetallicRoughness?.baseColorTexture;
+      if(photo && doc.images[doc.textures[photo.index].source].name==='earl-shop.jpg'){
+        const uv=accessor(prim.attributes['TEXCOORD_'+(photo.texCoord??0)]);
         for(const i of idx)model.vertices.push(...points[i],4,uv[i*2],uv[i*2+1]);
         continue;
       }

@@ -24,12 +24,28 @@ before,after = map(geometry['geometry'],(old,new))
 audio = {n['name'] for n, _ in world_meshes(old) if n.get('extras', {}).get('component') in ('sound', 'sound_mount')}
 old_generator_frame = {n['name'] for n, _ in world_meshes(old) if n.get('extras', {}).get('component') == 'gen_mount'}
 brow_parts = {'Bus__Rolled roof', 'Bus__Front fascia',
-              *(f'Bus__{side} glazing band {band}' for side in ('Driver','Curb') for band in ('01','02'))}
+              *(f'Bus__{side} {surface} {band}' for side in ('Driver','Curb')
+                for surface in ('glazing band','lower skin') for band in ('01','02'))}
+rear_sides = {f'Bus__{side} {band} 13' for side in ('Driver','Curb')
+              for band in ('glazing band','lower skin')}
+rear_limit = before['Bus__Roof seam R8'][0][:,0].max()
 for name,clouds in before.items():
     if 'crown clip' in name:
         assert name not in after
     elif name in old_generator_frame:
         assert name not in after  # The active frame and its supports have a separate fit check.
+    elif name in rear_sides:
+        source, = clouds
+        result, = after[name]
+        ahead = source[:,0] <= rear_limit
+        geometry['close'](source[ahead],result[ahead])
+        # Only the skirt's bottom row rises to meet the back panel at the bumper.
+        fixed_height = source[:,1] > source[:,1].min()+2e-6 if 'lower skin' in name else slice(None)
+        geometry['close'](source[fixed_height,1],result[fixed_height,1])
+    elif name == 'Bus__Rear fascia':
+        source, = clouds
+        result, = after[name]
+        geometry['close'](source[:,1:],result[:,1:])
     elif name in brow_parts:
         source, = clouds
         result, = after[name]
@@ -37,9 +53,30 @@ for name,clouds in before.items():
             # The eave has its own photo material and reuses the same geometry.
             result, eave = np.split(result,2)
             geometry['close'](result,eave)
-        geometry['close'](source[:,2],result[:,2])
-        protected = (source[:,1] < PHOTOS['side']['modelHeightsM'][2]) | (
-            source[:,0] > before['Bus__Driver glazing band 01'][0][:,0].min() + PHOTOS['brow']['runM'])
+        gasket = PHOTOS['brow']['windshieldSillM']
+        if name == 'Bus__Front fascia':
+            # The corners follow the cab width. The front mask retains the position
+            # and height of its painted lower section down to its bumper.
+            lower = source[:,1]<=gasket+2e-6
+            geometry['close'](source[lower,:2],result[lower,:2])
+            center = np.abs(source[:,2])<2e-6
+            geometry['close'](source[center,2],result[center,2])
+            continue
+        if name != 'Bus__Rolled roof':
+            geometry['close'](source[:,2],result[:,2])
+            below_sill = source[:,1] <= PHOTOS['side']['modelHeightsM'][2]+2e-6
+            geometry['close'](source[below_sill,1],result[below_sill,1])
+        cab_front = before['Bus__Driver glazing band 01'][0][:,0].min()
+        protected = source[:,0] > cab_front+PHOTOS['brow']['runM']
+        if name == 'Bus__Rolled roof':
+            # The complete region between the two cap corrections stays identical.
+            protected = source[:,0] > source[:,0].min()+PHOTOS['brow']['runM']
+            aft = source[:,0] > rear_limit
+            rear_rings = np.unique(source[aft,0].round(5))
+            moving_width = np.isin(source[:,0].round(5),rear_rings[-3:-1])
+            geometry['close'](source[~moving_width,2],result[~moving_width,2])
+            geometry['close'](source[aft,1],result[aft,1])
+            protected &= ~aft
         geometry['close'](source[protected],result[protected])
     elif name in audio:
         if 'hump_support_' in name or name == 'Bass bay | black backing panel':
