@@ -136,15 +136,15 @@ def build():
                     verts[:,9] = 6
                     registered.add(register_component)
                 elif n.get('extras',{}).get('panel_id') or mat['name'].startswith('Panel_'):
-                    if mat.get('extras', {}).get('display_material') != 'panel-skin.json':
-                        raise ValueError(f"Missing photographic skin on {name}")
-                    # Surface 5 stores unsigned 8.8 fixed-point tile repeats, without wrapping each corner.
+                    if mat.get('extras', {}).get('display_material') != 'panel-skin.json' or texture:
+                        raise ValueError(f"Missing cut-stock proxy on {name}")
+                    # Surface 5 carries stock coordinates in unsigned 8.8 inches, including the long-edge margins.
                     uv = read(p['attributes']['TEXCOORD_0'])[indices].reshape(-1,2)
-                    fixed = (uv * 256).round()
+                    fixed = (uv * (256 / .0254)).round()
                     if fixed.min() < 0 or fixed.max() > 65535:
                         raise ValueError(f'Panel UVs exceed packed range on {name}')
                     verts[:,10:14] = fixed.astype('<u2').view('u1').reshape(-1,4)
-                    # The shared WebGL shader applies the paint factor once, after sampling the steel.
+                    # The shared shader applies the matte paint and cuts the staggered openings.
                     verts[:,6:9] = (255 * light.clip(0,1)).round().astype('u1').repeat(3)[:,None]
                     verts[:,9] = 5
                 elif n.get('extras',{}).get('floor_pose') == 'folded':

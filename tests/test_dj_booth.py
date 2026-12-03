@@ -1,5 +1,6 @@
 """Projection, panel accounting and closed-window visibility regressions."""
 import json
+import copy
 import gzip
 import struct
 import pathlib
@@ -15,6 +16,7 @@ sys.path.insert(0, str(ROOT/'tools'))
 from dj_booth import APERTURE, CENTER_X, PANEL_IDS, apply_dj_booth, cross2, difference, edges as polygon_edges, outer_border, panel_loops, read_accessor, signed_area
 from dj_panel_layout import gltf_coordinates, sheet_sources, transform_points
 from glb_bounds import transform
+from panel_skin import apply_panel_skin
 
 Model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model']
 
@@ -31,7 +33,9 @@ class BoothTests(unittest.TestCase):
         runpy.run_path(str(ROOT/'tools/build-survey-assembly.py'))['apply_survey'](cls.model)
         cls.doc = cls.model.doc
 
-    def test_all_live_sheet_records_describe_the_same_provisional_stock(self):
+    def test_all_live_sheet_records_describe_the_selected_stock(self):
+        skin = json.loads((ROOT/'site/assets/panel-skin.json').read_text())
+        stock = skin['stock']
         for node in self.doc['nodes']:
             if not node.get('extras', {}).get('panel_id'):
                 continue
@@ -45,12 +49,13 @@ class BoothTests(unittest.TestCase):
                     self.assertTrue(np.isfinite(uv).all(),node['name'])
             for record in [node, mesh, *materials]:
                 e = record['extras']
-                self.assertEqual(e['material'], 'Provisional McNICHOLS perforated mild steel')
+                self.assertIn(stock['itemNumber'], e['material'])
+                self.assertEqual(e['finish'], skin['finish'])
                 self.assertEqual(e['gauge'], 20)
-                self.assertAlmostEqual(e['thickness_inches'], .0359)
-                self.assertAlmostEqual(e['sheet_thickness_m'], .00091186)
-                self.assertAlmostEqual(e['perforation_open_area_nominal'], .40)
-                self.assertIn('illustrative', e['visual_approximation'])
+                self.assertEqual(e['thickness_inches'], stock['thicknessInches'])
+                self.assertAlmostEqual(e['sheet_thickness_m'], stock['thicknessInches']*.0254)
+                self.assertEqual(e['perforation_open_area_nominal'], stock['openAreaFraction'])
+                self.assertEqual(e['stock_weight_lb_ft2'], stock['weightLbPerSqFt'])
 
     def test_projected_dj_aperture_is_open_and_bounded_by_all_six_edges(self):
         # Check the actual installed skin. Every millimetre of each of the six
@@ -209,12 +214,14 @@ class BoothTests(unittest.TestCase):
         # with the detailed model, including multiplicity, at its mm resolution.
         def triangle_key(pts):
             return tuple(sorted(tuple(v) for v in pts))
+        assembled = copy.deepcopy(self.model)
+        apply_panel_skin(assembled)
         expected = Counter()
-        for source in sheet_sources(self.model).values():
+        for source in sheet_sources(assembled).values():
             prim = source['prim']
-            pos = transform_points(read_accessor(self.model,prim['attributes']['POSITION']),source['world'])
+            pos = transform_points(read_accessor(assembled,prim['attributes']['POSITION']),source['world'])
             pts = np.rint(pos*1000).astype(int)
-            for tri in read_accessor(self.model,prim['indices']).reshape(-1,3):
+            for tri in read_accessor(assembled,prim['indices']).reshape(-1,3):
                 a,b,c = pos[tri]
                 if np.linalg.norm(np.cross(b-a,c-a))>1e-8:
                     expected[triangle_key(pts[tri])] += 1

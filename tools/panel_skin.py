@@ -1,4 +1,4 @@
-"""Photographic material for registered detachable sheets; all distances in metres after calibration."""
+"""Register the current physical stock cuts and reproduce archived photographic skins."""
 import hashlib
 import json
 import math
@@ -10,7 +10,8 @@ import zlib
 import numpy as np
 
 from dj_booth import read_accessor
-from dj_panel_layout import sheet_sources, transform_points
+from dj_panel_layout import gltf_coordinates, sheet_sources, transform_points, triangulate_surface
+from perforated_stock import place_panel_cuts
 
 ASSETS = Path(__file__).resolve().parents[1] / 'site/assets'
 CONFIG = ASSETS / 'panel-skin.json'
@@ -115,8 +116,64 @@ def sheet_uv(points, triangles, period):
     return uv - np.floor(uv.min(axis=0))
 
 
+def register_stock(model, spec):
+    layout = json.loads((ASSETS / 'earl-panel-layout.json').read_text())
+    pieces = {p['id']: p for p in layout['pieces']}
+    doc = model.doc
+    extras = doc['asset'].setdefault('extras', {})
+    extras.update(panelStock=spec, panelVisibility={**spec['viewHeightMeters'], 'stockCut': True})
+    for pid, src in sheet_sources(model).items():
+        piece = pieces[pid]
+        cuts = place_panel_cuts(piece['vertices_m'], piece['holes_m'], spec)
+        prim = src['prim']
+        frames = []
+        for cut in cuts:
+            origin, u, v, normal = gltf_coordinates([cut.origin, cut.u_axis, cut.v_axis, cut.normal])
+            frames.append(dict(origin=origin.tolist(), uAxis=u.tolist(), vAxis=v.tolist(),
+                               normal=normal.tolist(), outline=cut.outline.tolist(),
+                               holes=[hole.tolist() for hole in cut.holes]))
+        prim.setdefault('extras', {})['stockCuts'] = frames
+        attrs = prim['attributes']
+        if len(cuts) == 1:
+            # Keep the editable outline and indices. Project in final vehicle space:
+            # the legacy head's parent has a scale of 1.15.
+            points = transform_points(read_accessor(model, attrs['POSITION']), src['world'])
+            uv = (points-origin) @ np.array([u,v]).T
+        else:
+            # Each side of the sheet joint has independent stock coordinates.
+            points, uvs, normals, indices = [], [], [], []
+            local_normal = read_accessor(model, attrs['NORMAL'])[0]
+            for cut in cuts:
+                def planar(loop):
+                    return np.column_stack((loop, np.zeros(len(loop))))
+                coords, faces = triangulate_surface(planar(cut.outline), [planar(h) for h in cut.holes])
+                world = gltf_coordinates(cut.to_world(coords))
+                local = transform_points(world, np.linalg.inv(src['world']))
+                tri = local[faces[0]]
+                if np.cross(tri[1]-tri[0], tri[2]-tri[0]) @ local_normal < 0:
+                    faces = faces[:, ::-1]
+                indices.extend((faces+len(points)).ravel())
+                points.extend(local)
+                uvs.extend(coords[:, :2])
+                normals.extend([local_normal.tolist()]*len(coords))
+            attrs.clear()
+            attrs.update(POSITION=model.accessor(points,3), NORMAL=model.accessor(normals,3))
+            prim['indices'] = model.accessor(indices,1,True)
+            uv = np.asarray(uvs)
+        attrs['TEXCOORD_0'] = model.accessor(uv.tolist(), 2)
+        mat = doc['materials'][src['material']]
+        for key in ('normalTexture', 'alphaCutoff'):
+            mat.pop(key, None)
+        mat.update(alphaMode='OPAQUE', doubleSided=True)
+        mat['pbrMetallicRoughness'] = dict(baseColorFactor=spec['baseColorFactor'],
+                                           metallicFactor=spec['metallic'], roughnessFactor=spec['roughness'])
+        mat.setdefault('extras', {}).update(display_material='panel-skin.json', stock_cut_count=len(cuts))
+
+
 def apply_panel_skin(model, config=CONFIG):
     spec = json.loads(config.read_text())
+    if "stock" in spec:
+        return register_stock(model, spec)
     period = tile_period(spec)
     doc = model.doc
     doc['asset'].setdefault('extras', {})['panelVisibility'] = {
@@ -152,5 +209,8 @@ def apply_panel_skin(model, config=CONFIG):
 
 
 if __name__ == '__main__':
-    spec = json.loads(CONFIG.read_text())
+    import argparse
+    parser = argparse.ArgumentParser(description='Rebuild an archived photographic tile')
+    parser.add_argument('archived_config', type=Path)
+    spec = json.loads(parser.parse_args().archived_config.read_text())
     (ASSETS / spec['texture']).write_bytes(make_tile(spec))

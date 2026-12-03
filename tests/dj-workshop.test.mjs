@@ -74,18 +74,28 @@ test('DJ booth controls follow the register and bring the camera back into view'
   assert.ok(scrolled && focused);
 });
 
-test('every detachable piece occupies one flat sheet inside 5 × 10 ft stock', () => {
+test('the register reports 48 × 120 in stock cuts and catalog skin weights', () => {
+  const {stock,finish} = JSON.parse(fs.readFileSync(new URL('assets/panel-skin.json',site),'utf8'));
+  assert.deepEqual([stock.widthInches,stock.lengthInches,stock.weightLbPerSqFt],[48,120,.78]);
+  assert.ok(panels.some(p=>p.stock_piece_count>1));
   assert.equal(panels.length,panel_count);
   assert.equal(new Set(panels.map(p=>p.id)).size,panel_count);
   for(const p of panels){
     const v=p.vertices_m;
     assert.equal(new Set(v.map(point=>point.join(','))).size,v.length,p.id);
     assert.equal(v.length,p.flat_vertices_m.length,p.id);
-    assert.ok(p.length_m<=119*.0254+1e-7 && p.width_m<=59*.0254+1e-7,p.id);
-    assert.ok(p.stock_margin_in>=.5-1e-6,p.id);
+    assert.equal(p.stock_piece_count,p.stock_blanks.length);
+    assert.ok(p.stock_piece_count>=1 && p.stock_margin_in>=0,p.id);
+    for(const blank of p.stock_blanks){
+      assert.ok(blank.length_in>0 && blank.length_in<=stock.lengthInches+1e-5,p.id);
+      assert.ok(blank.width_in>0 && blank.width_in<=stock.widthInches+1e-5,p.id);
+    }
+    assert.ok(Math.abs(p.bare_steel_lb-p.net_area_m2/.09290304*stock.weightLbPerSqFt)<1e-7,p.id);
+    assert.ok(p.material.includes(stock.itemNumber),p.id);
+    assert.equal(p.finish,finish);
     assert.match(p.material,/McNICHOLS.*steel/);
     assert.equal(p.thickness_in,.0359);
-    assert.equal(p.open_area_fraction,.4);
+    assert.equal(p.open_area_fraction,stock.openAreaFraction);
     assert.ok(p.edge_lengths_m.every(s=>s>1e-7),p.id);
     const area=loop=>Math.abs(loop.reduce((sum,a,i)=>{
       const b=loop[(i+1)%loop.length];
@@ -96,6 +106,17 @@ test('every detachable piece occupies one flat sheet inside 5 × 10 ft stock', (
   }
   // Bound the handling assumptions used by the preceding workshop release.
   assert.ok(panels.every(p=>p.handling_half_lb <= 41.01 && p.handling_one_lb <= 53.23));
+});
+
+test('workshop downloads use the stock master, complete assembly and selected panel ID', () => {
+  const {q,cx}=workshop();
+  assert.match(html,/href="assets\/models\/perforated-stock\.glb" download/);
+  assert.match(html,/href="assets\/models\/perforated-assembly\.glb" download/);
+  vm.runInContext("select(lookupPanel('H-C-002'),false)",cx);
+  assert.equal(q('#download-panel').href,'assets/models/perforated-panels/H-C-002.glb');
+  assert.equal(q('#download-panel').hidden,false);
+  vm.runInContext("locateSpecial(DATA.special_items[0])",cx);
+  assert.equal(q('#download-panel').hidden,true);
 });
 
 test('the installed vertices and openings reconstruct from each registered flat cut pattern', () => {
@@ -380,7 +401,7 @@ test('bare steel preview restores the paint and layer toggles preserve the perfo
   const {q, cx} = workshop();
   const spec = JSON.parse(fs.readFileSync(new URL('assets/panel-skin.json', site)));
   const panel = {
-    name:'Panel_B-D-049', mode:'MASK', cutoff:spec.alphaCutoff, emissiveFactor:[0,0,0],
+    name:'Panel_B-D-049', mode:'OPAQUE', emissiveFactor:[0,0,0],
     getAlphaMode(){return this.mode;}, getAlphaCutoff(){return this.cutoff;},
     setAlphaMode(mode){this.mode=mode; this.cutoff=mode==='MASK' ? .5 : undefined;},
     setAlphaCutoff(value){this.cutoff=value;}, setEmissiveFactor(){},
@@ -414,17 +435,17 @@ test('bare steel preview restores the paint and layer toggles preserve the perfo
   assert.deepEqual(frame.pbrMetallicRoughness.baseColorFactor,[.018,.020,.024,1]);
   preview.checked=false; preview.emit('change');
   assert.deepEqual(finish(),[spec.baseColorFactor,spec.metallic,spec.roughness]);
-  assert.equal(panel.cutoff,spec.alphaCutoff);
+  assert.equal(panel.mode,'OPAQUE');
   const toggle=q('#layer-panels');
   toggle.checked=false; toggle.emit('change');
   assert.equal(panel.mode,'BLEND');
   assert.equal(frame.pbrMetallicRoughness.baseColorFactor[3],0);
   assert.equal(donor.pbrMetallicRoughness.baseColorFactor[3],.4);
   toggle.checked=true; toggle.emit('change');
-  assert.equal(panel.mode,'MASK');
+  assert.equal(panel.mode,'OPAQUE');
   assert.equal(frame.mode,'OPAQUE');
   assert.deepEqual(frame.pbrMetallicRoughness.baseColorFactor,[.018,.020,.024,1]);
-  assert.equal(panel.cutoff,spec.alphaCutoff);
+  assert.deepEqual(finish(),[spec.baseColorFactor,spec.metallic,spec.roughness]);
 });
 
 test('the wing material poses follow panel visibility and the isolated support preset', () => {
@@ -473,9 +494,9 @@ test('rear tote inspection aims at the baked fit and uncovers both assemblies', 
   assert.equal(viewer.cameraTarget,'5.5m 1.3m 0m');
 });
 
-test('camera framing resolves real cutouts up close and closes them at whole-sheep scale', () => {
+test('archived photographic panels close their mask at whole-sheep scale', () => {
   const {q,cx}=workshop();
-  const spec=JSON.parse(fs.readFileSync(new URL('assets/panel-skin.json',site)));
+  const spec=JSON.parse(fs.readFileSync(new URL('../reference/panels/field11-skin.json',site)));
   const viewer=q('#model'), sheet={name:'Panel_B-D-033',mode:'MASK',cutoff:spec.alphaCutoff,
     getAlphaMode(){return this.mode;},getAlphaCutoff(){return this.cutoff;},setAlphaCutoff(v){this.cutoff=v;}};
   const range=spec.viewHeightMeters;

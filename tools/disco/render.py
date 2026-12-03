@@ -124,7 +124,7 @@ class Renderer:
             ctypes.c_void_p,
             ctypes.c_int,
             ctypes.c_float,
-        ] + [ctypes.c_void_p] * 6
+        ] + [ctypes.c_void_p] * 7
         self.raster.restype = None
 
     def frame(self, k, width, height, look):
@@ -174,7 +174,7 @@ class Renderer:
         rgb[:, :3] *= light[:, None]
         if look in ("pitch", "detail", "aft"):
             # The two sides of a folded sheet receive different amounts of sky and ground light.
-            sheets = np.isin(scene.tex, list(scene.sheet_tiles))
+            sheets = scene.sheet_mask
             normal = scene.normals[sheets].copy()
             normal[normal @ camera < 0] *= -1
             direct = np.maximum(0, normal @ sun)
@@ -200,7 +200,7 @@ class Renderer:
             uv = scene.uv
             tex = scene.tex
         # Emissive Ovine eye textures and Earl's bus photos carry their own light.
-        textured = (scene.tex >= 0) & ~np.isin(scene.tex, list(scene.sheet_tiles))
+        textured = (scene.tex >= 0) & ~scene.sheet_mask
         rgb[: len(textured), :3][textured] = scene.rgb[textured, :3]
         surface.flush()
         bgra = np.frombuffer(surface.get_data(), np.uint8)
@@ -223,6 +223,7 @@ class Renderer:
             depth.ctypes.data,
             len(triangles), 1 - t*t*(3 - 2*t),
             *(array.ctypes.data for array in arrays),
+            scene.stock_punch.ctypes.data if scene.stock_punch is not None else None,
         )
         surface.mark_dirty()
         if disco:
@@ -250,7 +251,7 @@ class Renderer:
         untextured = np.full(count,-1,np.int32)
         self.raster(w,h,mask.ctypes.data,depth.ctypes.data,count,0.,positions.ctypes.data,
                     white.ctypes.data,self.scene.uv.ctypes.data,untextured.ctypes.data,
-                    self.scene.pixels.ctypes.data,self.scene.tiles.ctypes.data)
+                    self.scene.pixels.ctypes.data,self.scene.tiles.ctypes.data,None)
         soft = subprocess.check_output(['ffmpeg','-loglevel','error','-f','rawvideo','-pix_fmt','gray',
             '-s', f'{w}x{h}', '-i','pipe:0','-vf','gblur=sigma=5','-frames:v','1','-f','rawvideo',
             '-pix_fmt','gray','pipe:1'],input=mask[:,:,0].tobytes())

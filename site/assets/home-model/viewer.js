@@ -1,5 +1,5 @@
-import {loadDonorPhoto} from '../donor-photo.mjs?v=rev13-earl-shop-1';
-import {loadPanelSkin, panelFragment} from '../panel-skin.mjs?v=rev13-earl-shop-1';
+import {loadDonorPhoto} from '../donor-photo.mjs?v=rev13-mcnichols-1';
+import {loadPanelSkin, panelFragment, panelShader} from '../panel-skin.mjs?v=rev13-mcnichols-1';
 
 const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');
@@ -16,6 +16,9 @@ let batches = [];
 let showSkin = true, skinReady = false;
 let flameMap, flameQuad, fireReady=false, showTime=0;
 const pointers = new Map();
+
+const projection = {vertical: .151, horizontal: .102};
+let panelViewRange;
 
 const vertex = `
 attribute vec3 pos, color;
@@ -46,11 +49,11 @@ void main(){
   float vertical = cos(orbit.y)*p.y - sin(orbit.y)*depth;
   float forward = sin(orbit.y)*p.y + cos(orbit.y)*depth;
   float aspect = viewport.x / viewport.y;
-  float scale = min(.151, aspect*.102)*zoom;
+  float scale = min(${projection.vertical}, aspect*${projection.horizontal})*zoom;
   float w = 1.-forward/60.;
   panelViewHeight = 2. * w / scale;
   gl_Position = vec4(horizontal*scale/aspect, vertical*scale, -forward/24., w);
-  paint = color; eyeUV = eye == 5. ? uv * (65535./256.) : uv; eyeSide = eye;
+  paint = color; eyeUV = eye == 5. ? uv * (65535. / 256. * .0254) : uv; eyeSide = eye;
 }`;
 const fragment = `
 precision highp float;
@@ -109,7 +112,7 @@ void main(){
 
 function initProgram(){
   const p = gl.createProgram();
-  for(const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  for(const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,panelShader(gl,fragment)]]){
     const shader = gl.createShader(type);
     gl.shaderSource(shader,source); gl.compileShader(shader);
     if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
@@ -239,9 +242,9 @@ async function start(){
     for (const [sampler, unit, name] of [['busPhoto',2,'earl-photo.jpg'], ['shopPhoto',4,'earl-shop.jpg']]) {
       loadDonorPhoto(gl,program,sampler,unit,new URL(name + base.search,base),current).then(schedule).catch(console.warn);
     }
-    await Promise.all([loadPanelSkin(gl,program,3,()=>version===generation),loadMesh('shell.mesh',version)]);
+    const [range] = await Promise.all([loadPanelSkin(gl,program,current),loadMesh('shell.mesh',version)]);
     if(version!==generation)return;
-    skinReady=true;schedule();
+    panelViewRange=range;skinReady=true;schedule();
     buttons();rotateButton.hidden=false;eyeButton.disabled=false;
     loadAtlas(version);loadFire(version);
     loadMesh('details.mesh',version).then(()=>{if(version===generation)skinButton.hidden=false;}).catch(console.warn);
@@ -256,7 +259,12 @@ rotateButton.onclick=()=>{rotate=!rotate;buttons();schedule();};
 eyeButton.onclick=()=>{animateEyes=!animateEyes;buttons();schedule();};
 motion.addEventListener('change',()=>{rotate=animateEyes=!motion.matches;buttons();schedule();});
 function setTilt(v){tilt=Math.max(-1.38,Math.min(1.38,v));}
-function setZoom(v){zoom=Math.max(.55,Math.min(3.5,v));}
+function setZoom(v){
+  if (!panelViewRange || !canvas.clientHeight) return;
+  const scale=Math.min(projection.vertical, canvas.clientWidth/canvas.clientHeight*projection.horizontal);
+  const closeZoom=2/(scale*panelViewRange.fullPerforations);
+  zoom=Math.max(.55,Math.min(closeZoom,v));
+}
 function spread(){const [a,b]=pointers.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));}
 canvas.addEventListener('pointerdown',e=>{
   if(e.button!==0 || pointers.size>=2)return;

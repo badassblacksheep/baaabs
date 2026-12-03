@@ -47,7 +47,7 @@ jobs:
           path: |
             ${{ env.ANIMATED_EYE_MODEL }}
             ${{ env.MODEL_BUILD_DIR }}
-          key: model-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/deploy-pages.yml', 'tools/build-animated-eyes.py', 'tools/dj_booth.py', 'tools/dj_panel_layout.py', 'tools/survey_fit.py', 'tools/survey_deck.py', 'tools/field10.py', 'tools/field10_assembly.py', 'tools/shell_refinement.py', 'tools/aft_corners.py', 'tools/body_workshop.py', 'tools/sub_rack.py', 'tools/earl_photos.py', 'tools/generator_hoist.py', 'site/structural/generator-hoist/design.json', 'reference/donor-bus/2007-thomas-hdx/shop-2026-12-03/registration.json', 'site/assets/home-model/earl-shop.jpg', 'tools/skirt_fit.py', 'tools/shell_clearance.py', 'tools/paired_sheet_splits.py', 'tools/panel_census.py', 'site/structural/skirt-13/design.json', 'site/structural/corners-12/release.json', 'site/structural/corners-12/panel-layout.json', 'site/structural/corners-12/design.json', 'site/structural/field-11-release.json', 'reference/panels/field10-skin.json', 'site/assets/vehicle-release.json', 'site/structural/field-10/design.json', 'tools/floor09_assembly.py', 'tools/floor09-recipe.mjs', 'site/structural/floor-09/*', 'site/structural/road-08/road.mjs', 'site/structural/road-08/design.json', 'site/structural/modular-07/design.json', 'site/structural/modular-07/backbone.mjs', 'site/structural/iteration-06-materials.json', 'site/assets/earl-deck-model.json', 'tools/build-survey-assembly.py', 'tools/panel_skin.py', 'site/assets/panel-skin.json', 'site/assets/images/materials/*.png', 'tools/panel_patterns.py', 'tools/flat_panels.py', 'reference/panels/earl-iteration06-layout.json', 'site/survey-results/measurements.json', 'site/assets/earl-symmetric-panel-register.csv', 'tools/infernal_eyes.py', 'tools/hypnotoad_eyes.py', 'tools/build-workshop-roof.py', 'tools/glb_bounds.py', 'tools/bake-structural06.mjs', 'tools/make-eye-blender.py', 'site/assets/models/earl-roof-attachment-study.glb', 'site/assets/models/baaabs-earl-symmetric-workshop.glb', 'site/assets/structural-models-06.json', 'site/assets/structural-preview-06.js', 'site/assets/earl-panel-layout.json') }}
+          key: model-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/deploy-pages.yml', 'tools/build-animated-eyes.py', 'tools/dj_booth.py', 'tools/dj_panel_layout.py', 'tools/survey_fit.py', 'tools/survey_deck.py', 'tools/field10.py', 'tools/field10_assembly.py', 'tools/shell_refinement.py', 'tools/aft_corners.py', 'tools/body_workshop.py', 'tools/sub_rack.py', 'tools/earl_photos.py', 'tools/generator_hoist.py', 'site/structural/generator-hoist/design.json', 'reference/donor-bus/2007-thomas-hdx/shop-2026-12-03/registration.json', 'site/assets/home-model/earl-shop.jpg', 'tools/skirt_fit.py', 'tools/shell_clearance.py', 'tools/paired_sheet_splits.py', 'tools/panel_census.py', 'site/structural/skirt-13/design.json', 'site/structural/corners-12/release.json', 'site/structural/corners-12/panel-layout.json', 'site/structural/corners-12/design.json', 'site/structural/field-11-release.json', 'reference/panels/field10-skin.json', 'reference/panels/field11-skin.json', 'tools/perforated_stock.py', 'tools/blender_panel_stock.py', 'tools/build-perforated-models.py', 'site/assets/vehicle-release.json', 'site/structural/field-10/design.json', 'tools/floor09_assembly.py', 'tools/floor09-recipe.mjs', 'site/structural/floor-09/*', 'site/structural/road-08/road.mjs', 'site/structural/road-08/design.json', 'site/structural/modular-07/design.json', 'site/structural/modular-07/backbone.mjs', 'site/structural/iteration-06-materials.json', 'site/assets/earl-deck-model.json', 'tools/build-survey-assembly.py', 'tools/panel_skin.py', 'site/assets/panel-skin.json', 'site/assets/images/materials/*.png', 'tools/panel_patterns.py', 'tools/flat_panels.py', 'reference/panels/earl-iteration06-layout.json', 'site/survey-results/measurements.json', 'site/assets/earl-symmetric-panel-register.csv', 'tools/infernal_eyes.py', 'tools/hypnotoad_eyes.py', 'tools/build-workshop-roof.py', 'tools/glb_bounds.py', 'tools/bake-structural06.mjs', 'tools/make-eye-blender.py', 'site/assets/models/earl-roof-attachment-study.glb', 'site/assets/models/baaabs-earl-symmetric-workshop.glb', 'site/assets/structural-models-06.json', 'site/assets/structural-preview-06.js', 'site/assets/earl-panel-layout.json') }}
       - name: Determine whether models require rebuilding
         id: model-build
         env:
@@ -64,7 +64,7 @@ jobs:
           elif [[ "$CACHE_HIT" != "true" ]]; then
             rebuild=true
             reason="model dependency cache miss"
-          elif [[ ! -s "$ANIMATED_EYE_MODEL" || ! -s "$MODEL_BUILD_DIR/$WORKSHOP_MODEL" || ! -s "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" || ! -s "$MODEL_BUILD_DIR/$FIELD_GLB" || ! -s "$MODEL_BUILD_DIR/$FIELD_BLEND" || ! -s "$MODEL_BUILD_DIR/$SHELL_GLB" || ! -s "$MODEL_BUILD_DIR/$SHELL_BLEND" || ! -s "$MODEL_BUILD_DIR/$CORNERS_GLB" || ! -s "$MODEL_BUILD_DIR/$CORNERS_BLEND" || ! -s "$MODEL_BUILD_DIR/$SURVEY_MODEL" || ! -s "$MODEL_BUILD_DIR/$BLENDER_MODEL" ]]; then
+          elif [[ ! -s "$MODEL_BUILD_DIR/perforated-stock.glb" || ! -s "$MODEL_BUILD_DIR/perforated-assembly.glb" || ! -s "$MODEL_BUILD_DIR/perforated-panels/H-C-002.glb" || ! -s "$ANIMATED_EYE_MODEL" || ! -s "$MODEL_BUILD_DIR/$WORKSHOP_MODEL" || ! -s "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" || ! -s "$MODEL_BUILD_DIR/$FIELD_GLB" || ! -s "$MODEL_BUILD_DIR/$FIELD_BLEND" || ! -s "$MODEL_BUILD_DIR/$SHELL_GLB" || ! -s "$MODEL_BUILD_DIR/$SHELL_BLEND" || ! -s "$MODEL_BUILD_DIR/$CORNERS_GLB" || ! -s "$MODEL_BUILD_DIR/$CORNERS_BLEND" || ! -s "$MODEL_BUILD_DIR/$SURVEY_MODEL" || ! -s "$MODEL_BUILD_DIR/$BLENDER_MODEL" ]]; then
             rebuild=true
             reason="one or more generated files missing or empty"
           fi
@@ -104,8 +104,11 @@ jobs:
           python3 tools/build-survey-assembly.py --shell11 "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$SHELL_GLB"
           python3 tools/build-survey-assembly.py --corners12 "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$CORNERS_GLB"
           python3 tools/build-survey-assembly.py "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$SURVEY_MODEL"
+          python3 tools/build-perforated-models.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" "$MODEL_BUILD_DIR"
       - name: Verify installed deck, access and test-drive geometry
         run: |
+          python3 -m unittest discover -s tests -p 'test_*stock*.py'
+          python3 tools/check-perforated-models.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" "$MODEL_BUILD_DIR"
           python3 tools/check-panel-skin.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           python3 tools/check-survey-deck.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           python3 tools/check-field10.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
@@ -117,6 +120,8 @@ jobs:
           python3 tools/check-generator-hoist.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" --check
           python3 tools/check-panel-clearance.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           node tools/bake-drive-model.mjs --check "$MODEL_BUILD_DIR/$SURVEY_MODEL"
+      - name: Inspect perforated panels in the WebGL viewer
+        run: node tools/check-stock-view.mjs "$MODEL_BUILD_DIR"
       - uses: actions/setup-python@v5
         if: steps.model-build.outputs.rebuild_models == 'true'
         with:
@@ -143,6 +148,8 @@ jobs:
             test -s "$MODEL_BUILD_DIR/$asset"
             cp "$MODEL_BUILD_DIR/$asset" pages-dist/assets/models/
           done
+          cp "$MODEL_BUILD_DIR"/perforated-{stock,assembly}.glb pages-dist/assets/models/
+          cp -R "$MODEL_BUILD_DIR/perforated-panels" pages-dist/assets/models/
           # Preserve existing bookmarked download URLs.
           cp "$MODEL_BUILD_DIR/$SURVEY_MODEL" pages-dist/assets/models/earl-survey-fit.glb
           cp "$MODEL_BUILD_DIR/$BLENDER_MODEL" pages-dist/assets/models/BAAABS-Animated-Eyes.blend

@@ -1,5 +1,5 @@
-import {loadDonorPhoto} from '../assets/donor-photo.mjs?v=rev13-earl-shop-1';
-import {loadPanelSkin,panelFragment} from '../assets/panel-skin.mjs?v=rev13-earl-shop-1';
+import {loadDonorPhoto} from '../assets/donor-photo.mjs?v=rev13-mcnichols-1';
+import {loadPanelSkin,panelFragment,panelShader} from '../assets/panel-skin.mjs?v=rev13-mcnichols-1';
 import {robotHeart} from '../assets/models/playa/robot-heart.js';
 import {lordSnort} from '../assets/models/playa/lord-snort.js';
 import {buildCity} from './city-clock.js';
@@ -9,7 +9,7 @@ import {buildMan} from '../assets/models/playa/man-2014.js';
 import {buildHeadMaze} from '../assets/models/playa/head-maze.js';
 import {eventHorizon,pivotHeight,gimbalPose,identity} from '../assets/models/playa/event-horizon.js?v=rainbow';
 async function loadVehicle(){
-  const response=await fetch('./drive-model.mesh?v=rev13-earl-shop-1');
+  const response=await fetch('./drive-model.mesh?v=rev13-mcnichols-1');
   if(!response.ok)throw Error('Model download failed');
   const packed=response.body.pipeThrough(new DecompressionStream('gzip'));
   const data=new Float32Array(await new Response(packed).arrayBuffer());
@@ -109,13 +109,13 @@ export async function createRenderer(canvas){
     }
     gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;
   }
-  const ground=program(skyVert,skyFrag),solid=program(vertex,frag);
+  const ground=program(skyVert,skyFrag),solid=program(vertex,panelShader(gl,frag));
   function buffer(g){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,g.vertices instanceof Float32Array?g.vertices:new Float32Array(g.vertices),gl.STATIC_DRAW);return {b,count:g.vertices.length/6};}
   const sky=new Geometry();sky.tri([-1,-1,0],[3,-1,0],[-1,3,0],[0,0,0]);
   const skyBuf=buffer(sky),world=buffer(scenery()),{model,outlets}=await loadVehicle(),bus=buffer(model);
   const shopURL = new URL('../assets/home-model/earl-shop.jpg', import.meta.url);
   shopURL.search = new URL(import.meta.url).search;
-  await Promise.all([loadPanelSkin(gl,solid,0), loadDonorPhoto(gl,solid,'shopPhoto',1,shopURL)]);
+  await Promise.all([loadPanelSkin(gl,solid), loadDonorPhoto(gl,solid,'shopPhoto',1,shopURL)]);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const robotBus=buffer(robotHeart());
   const snort=lordSnort(), shaft=buffer(snort.base), boar=buffer(snort.boar);

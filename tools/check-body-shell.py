@@ -71,7 +71,10 @@ assert old.doc['animations']==new.doc['animations']
 extra_photo = Path(PHOTOS['atlas']).name
 assert sum(image.get('name') == extra_photo for image in new.doc['images']) == 1
 retained_images = [image for image in new.doc['images'] if image.get('name') != extra_photo]
-for a,b in zip(old.doc['images'],retained_images,strict=True):
+archived_skin = json.loads((SITE.parent/'reference/panels/field11-skin.json').read_text())['name']
+retained_originals = [image for image in old.doc['images'] if image.get('name') != archived_skin]
+assert len(retained_originals) == len(old.doc['images'])-1
+for a,b in zip(retained_originals,retained_images,strict=True):
     def blob(m, image):
         v = m.doc['bufferViews'][image['bufferView']]
         off = v.get('byteOffset',0)

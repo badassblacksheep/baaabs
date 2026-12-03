@@ -2,9 +2,11 @@
 // agree and the same framing works on a phone, a Retina screen and a desktop.
 (() => {
   const states = new WeakMap();
+  const attached = new WeakSet();
   function update(viewer, force = false) {
     const state = states.get(viewer);
     if (!state) return;
+    if (state.settings.stockCut) return state.stock?.update();
     const { fullPerforations, opaquePanels, alphaCutoff } = state.settings;
     const height = 2 * viewer.getCameraOrbit().radius * Math.tan(viewer.getFieldOfView() * Math.PI / 360);
     const t = Math.max(0, Math.min(1, (height - fullPerforations) / (opaquePanels - fullPerforations)));
@@ -18,9 +20,23 @@
   }
   window.updatePanelVisibility = update;
   function attach(viewer) {
-    function loaded() {
+    if (attached.has(viewer)) return;
+    attached.add(viewer);
+    async function loaded() {
+      states.get(viewer)?.stock?.dispose();
+      states.delete(viewer);
       const settings = viewer.originalGltfJson?.asset?.extras?.panelVisibility;
       if (!settings || !viewer.model) return;
+      if (settings.stockCut) {
+        const state = {settings};
+        states.set(viewer, state);
+        const extras = viewer.originalGltfJson.asset.extras;
+        try {
+          const {attachStockView} = await import('./stock-panel-view.mjs?v=rev13-mcnichols-1');
+          if (states.get(viewer) === state) state.stock = attachStockView(viewer, extras.panelStock, extras.asset_version);
+        } catch (error) { console.warn('Could not attach the panel stock viewer', error); }
+        return;
+      }
       states.set(viewer, { settings, sheets: viewer.model.materials.filter(m => m.name.startsWith('Panel_')) });
       update(viewer);
     }

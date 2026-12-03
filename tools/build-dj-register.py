@@ -7,6 +7,8 @@ import io
 import itertools
 import json
 import math
+from fractions import Fraction
+from html import escape
 from pathlib import Path
 import re
 import numpy as np
@@ -21,6 +23,7 @@ from paired_sheet_splits import split_to_target
 from dj_booth import PANEL_IDS, panel_loops
 from flat_panels import use_stored_fit
 from survey_fit import LongitudinalFit, fit_sheets
+from perforated_stock import place_panel_cuts
 from panel_patterns import adjacent, area, flat, piece, points, validate_outline, value
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,9 +38,14 @@ MATERIALS = SITE / 'panels.html'
 INCH = .0254
 SQFT = .09290304
 LB_PER_KG = 2.20462262185
-STEEL = .0359 * INCH * 7850 * .60 * LB_PER_KG
+SKIN = json.loads((SITE / 'assets/panel-skin.json').read_text())
+STOCK = SKIN['stock']
+MATERIAL = f"{SKIN['name']} (item {STOCK['itemNumber']})"
+STEEL = STOCK['weightLbPerSqFt'] / SQFT
 ALUMINUM = .063 * INCH * 2700 * .60 * LB_PER_KG
-STOCK = np.array([119., 59.]) * INCH
+# Preserve the registered survey frame and its historical seam choices. Physical
+# cuts and their stock dimensions come from place_panel_cuts independently.
+SURVEY_ENVELOPE = np.array([119., 59.]) * INCH
 DATA_BLOCK = re.compile(r'(?<=const DATA=).*?(?=;\n)')
 
 
@@ -50,7 +58,7 @@ def pattern_orientation(uv):
     """
     angles=[0.]
     deltas=[b-a for a,b in itertools.combinations(uv,2) if np.linalg.norm(b-a)>1e-9]
-    ratio=STOCK[0]/STOCK[1]
+    ratio=SURVEY_ENVELOPE[0]/SURVEY_ENVELOPE[1]
     for dx,dy in deltas:
         theta=math.atan2(dy,dx)
         angles.extend([theta,theta+math.pi/2])
@@ -64,8 +72,8 @@ def pattern_orientation(uv):
         rot=np.array([[cs,-sn],[sn,cs]])
         ru=uv@rot
         dims=np.ptp(ru,axis=0)
-        if np.all(dims<=STOCK+1e-7):
-            rank=(round(max(dims/STOCK),8),round(float(np.prod(dims)),7),round(theta,7))
+        if np.all(dims<=SURVEY_ENVELOPE+1e-7):
+            rank=(round(max(dims/SURVEY_ENVELOPE),8),round(float(np.prod(dims)),7),round(theta,7))
             if best is None or rank<best[0]:
                 best=(rank,rot,ru.min(axis=0),dims)
     if best is None:
@@ -90,7 +98,8 @@ def finish(panel):
     assert all(np.linalg.norm(a-b)>1e-7 for a,b in itertools.combinations(xyz,2)), panel['id']
     actual_area=area(uv)-sum(area(np.asarray(h)) for h in holes)
     assert abs(actual_area-panel['net_area_m2'])<1e-6,panel['id']
-    panel.update(material='Provisional McNICHOLS perforated mild steel',thickness_in=.0359,open_area_fraction=.40)
+    panel.update(material=MATERIAL, finish=SKIN['finish'], thickness_in=STOCK['thicknessInches'],
+                 open_area_fraction=STOCK['openAreaFraction'])
     distances=[np.linalg.norm(a-b) for a,b in adjacent(xyz)]
     perimeter=sum(distances)+sum(np.linalg.norm(a-b) for h in panel['holes_m'] for a,b in adjacent(np.array(h)))
     panel.update(origin_m=points([np.array(panel['origin_m'])+shift@axes])[0],
@@ -99,13 +108,27 @@ def finish(panel):
                  length_m=value(dims[0]),width_m=value(dims[1]),
                  edge_lengths_m=[value(x) for x in distances],cut_perimeter_m=value(perimeter),
                  bare_steel_lb=value(panel['net_area_m2']*STEEL),
-                 tip_span_m=value(max(np.linalg.norm(a-b) for a,b in itertools.combinations(xyz,2))),
-                 stock_margin_in=value(min((120-dims[0]/INCH)/2,(60-dims[1]/INCH)/2)))
+                 tip_span_m=value(max(np.linalg.norm(a-b) for a,b in itertools.combinations(xyz,2))))
     perimeter_ft=perimeter/.3048
     panel['handling_half_lb']=value(panel['bare_steel_lb']+.5*perimeter_ft+2)
     panel['handling_one_lb']=value(panel['bare_steel_lb']+perimeter_ft+2)
     if panel.get('dj_booth') or len(panel['source_faces'])>1 or 'vertices_m' in panel['source_faces'][0]:
         panel['vertex_average_m']=points([xyz.mean(axis=0)])[0]
+
+
+
+def describe_stock_cuts(panel):
+    stock_size = np.array([STOCK['lengthInches'], STOCK['widthInches']])
+    blanks = []
+    for placement in place_panel_cuts(panel['vertices_m'], panel['holes_m'], SKIN):
+        outline = np.asarray(placement.outline) / INCH
+        lo, hi = outline.min(axis=0), outline.max(axis=0)
+        if np.any(lo < -1e-5) or np.any(hi > stock_size + 1e-5):
+            raise ValueError(f"{panel['id']} cut falls outside the stock sheet")
+        blanks.append(dict(length_in=value(hi[0]-lo[0]), width_in=value(hi[1]-lo[1]),
+                           margin_in=value(max(0., min(*lo, *(stock_size-hi))))))
+    panel.update(stock_piece_count=len(blanks), stock_blanks=blanks,
+                 stock_margin_in=min(blank['margin_in'] for blank in blanks))
 
 
 def build(refit=False):
@@ -145,6 +168,7 @@ def build(refit=False):
         prior = previous[k]
         finish(prior)
         finish(p)
+        describe_stock_cuts(p)
         if p.get('outline_shape') == 'rectangle':
             p['survey_change'] = 'Squared to the narrower end'
         elif k in untrimmed:
@@ -179,7 +203,7 @@ def build(refit=False):
     if len({i['id'] for i in special} | set(parts)) != len(parts) + len(special):
         raise ValueError('Duplicate ID in the panel register')
     layout=dict(removed=BODY['removed'], crown_returns={}, crown_offcuts_source_m={}, special_items=special, survey_date=survey_fit.date, face_coordinates='Historical source facets before longitudinal fit; vertices_m and holes_m on each piece are the installed geometry.', panel_count=len(layout),pieces=layout,splits=splits,paired_splits=split_steps,census=census,untrimmed=untrimmed,omitted=omitted,aliases=aliases)
-    return dict(removed=BODY['removed'],special_items=special,revision=f'Earl · longitudinal field fit {survey_fit.date}',survey_date=survey_fit.date,panel_count=len(panels),panels=panels,omitted=omitted,aliases=aliases),layout,original
+    return dict(stock=STOCK,removed=BODY['removed'],special_items=special,revision=f'Earl · longitudinal field fit {survey_fit.date}',survey_date=survey_fit.date,panel_count=len(panels),panels=panels,omitted=omitted,aliases=aliases),layout,original
 
 
 def regenerated(refit=False):
@@ -190,15 +214,16 @@ def regenerated(refit=False):
     csv_text=io.StringIO(newline='')
     writer=csv.writer(csv_text,lineterminator='\n')
     columns=['Panel ID','Name','Length (in)','Width (in)','Area (sq ft)','Vertices (world meters)',
-                     'Material (provisional)','Thickness (in)','Open area fraction','Bare steel (lb)','With 0.5 lb/ft edging + 2 lb fittings (lb)','With 1 lb/ft edging + 2 lb fittings (lb)','Tip span (in)','Stock margin per side (in)','Flat outline (meters)',
-                     'Flat holes (meters)','Modeled plane error (mm)','Source faces','Exterior sides','Survey date','Survey fit','Prior length (in)','Prior width (in)','Status','Item type']
+                     'Material','Thickness (in)','Open area fraction','Bare steel (lb)','With 0.5 lb/ft edging + 2 lb fittings (lb)','With 1 lb/ft edging + 2 lb fittings (lb)','Tip span (in)','Minimum cut-to-stock edge margin (in)','Flat outline (meters)',
+                     'Flat holes (meters)','Modeled plane error (mm)','Source faces','Exterior sides','Survey date','Survey fit','Prior length (in)','Prior width (in)','Status','Item type','Stock cut count','Cut blanks length by width (in)']
     writer.writerow(columns)
     for p,item in zip(panels,layout['pieces']):
         writer.writerow([p['id'],p['name'],f"{p['length_m']/INCH:.3f}",f"{p['width_m']/INCH:.3f}",
                          f"{p['net_area_m2']/SQFT:.3f}",json.dumps(p['vertices_m']),p['material'],p['thickness_in'],p['open_area_fraction'],f"{p['bare_steel_lb']:.2f}",
                          f"{p['handling_half_lb']:.2f}",f"{p['handling_one_lb']:.2f}",f"{p['tip_span_m']/INCH:.2f}",f"{p['stock_margin_in']:.3f}",json.dumps(p['flat_vertices_m']),
                          json.dumps(p['flat_holes_m']),f"{p['planarity_error_mm']:.6f}",
-                         ', '.join(f['source'] for f in item['faces']),len(p['vertices_m']),data['survey_date'],p['survey_change'],*p['previous_blank_in'],p['status'],'Sheet panel'])
+                         ', '.join(f['source'] for f in item['faces']),len(p['vertices_m']),data['survey_date'],p['survey_change'],*p['previous_blank_in'],p['status'],'Sheet panel',p['stock_piece_count'],
+                         ' | '.join(f"{b['length_in']:.3f} x {b['width_in']:.3f}" for b in p['stock_blanks'])])
     for item in data['special_items']:
         entry = {'Panel ID':item['id'], 'Name':item['name'], 'Item type':'Special item'}
         writer.writerow([entry.get(column, '') for column in columns])
@@ -216,17 +241,25 @@ def regenerated(refit=False):
             'span':f"{max(p['tip_span_m'] for p in panels)/INCH:.1f} in"}
     values.update(stockLong=f"{max(p['length_m'] for p in panels)/INCH:.2f} in",
                   stockShort=f"{max(p['width_m'] for p in panels)/INCH:.2f} in",
-                  clearance=f"{min(p['stock_margin_in'] for p in panels):.2f} in",
+                  singleStock=str(sum(p['stock_piece_count']==1 for p in panels)),
+                  multiStock=str(sum(p['stock_piece_count']>1 for p in panels)),
+                  weightRate=f"{STOCK['weightLbPerSqFt']} lb/ft²",
+                  product=(f"McNICHOLS item {STOCK['itemNumber']} is 20 ga carbon steel, "
+                           f"{STOCK['widthInches']:g} × {STOCK['lengthInches']:g} in and {STOCK['thicknessInches']:g} in thick. "
+                           f"It has {Fraction(str(SKIN['holeDiameterInches']))} in round holes on "
+                           f"{Fraction(str(SKIN['nearestCenterInches']))} in staggered centers at 60°, "
+                           f"with {STOCK['openAreaFraction']:.0%} nominal open area."),
                   frameLight=f"{max(p['handling_half_lb'] for p in panels):.1f} lb",
                   frameHeavy=f"{max(p['handling_one_lb'] for p in panels):.1f} lb")
     shapes=('triangles','quadrilaterals','pentagons','hexagons')
     values['shapes']=', '.join(f'{count} {name}' for sides,name in enumerate(shapes,3)
                                if (count:=sum(len(p['vertices_m'])==sides for p in panels)))
-    materials=MATERIALS.read_text()
+    materials=re.sub(r'<a data-stock-source href="[^"]+">', '<a data-stock-source href="'+escape(SKIN['sourceURL'])+'">',
+                     MATERIALS.read_text(), count=1)
     for key,val in values.items():
         materials,n=re.subn(rf'(<span data-skin="{key}">).*?(</span>)',lambda m:m[1]+val+m[2],materials)
         assert n==1,key
-    print(f'{len(panels)} separate flat sheets, {total:.6f} m², {values["heaviest"]} peak steel skin, {values["span"]} maximum tip span')
+    print(f'{len(panels)} panel IDs, {sum(p["stock_piece_count"] for p in panels)} stock cuts, {total:.6f} m², {values["heaviest"]} peak steel skin, {values["span"]} maximum tip span')
     payload=json.dumps(data,separators=(',',':'),ensure_ascii=False)
     workshop=html[:block.start()]+payload+html[block.end():]
     workshop=re.sub(r'(<span data-panel-count>).*?(</span>)',lambda m:m[1]+str(len(panels))+m[2],workshop)

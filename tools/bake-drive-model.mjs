@@ -37,9 +37,10 @@ function bakeVehicle(data){
         continue;
       }
       if(panel){
-        if(mat.extras?.display_material!=='panel-skin.json')throw Error('Missing photographic skin on '+mat.name);
+        if(mat.extras?.display_material!=='panel-skin.json' || mat.pbrMetallicRoughness?.baseColorTexture)
+          throw Error('Missing cut-stock proxy on '+mat.name);
         const uv=accessor(prim.attributes.TEXCOORD_0);
-        // Reserve red > 1 for the sheet shader; green and blue carry unwrapped repeats.
+        // Green and blue carry metres along and across the physical stock.
         for(let j=0;j<idx.length;j+=3){
           const [a,b,c]=[points[idx[j]],points[idx[j+1]],points[idx[j+2]]];
           const n=unit(cross(sub(b,a),sub(c,a)));

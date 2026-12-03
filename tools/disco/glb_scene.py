@@ -3,9 +3,23 @@
 import json
 import struct
 import subprocess
+import sys
 import zlib
 from pathlib import Path
 import numpy as np
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from perforated_stock import stock_dimensions
+
+
+PUNCHED_STOCK = -2  # CPU shader material tag; -1 is plain paint and nonnegative IDs are image textures.
+
+
+def stock_punch(spec):
+    sheet = stock_dimensions(spec)
+    return np.array([sheet.pitch, sheet.row_step, sheet.radius, sheet.first_row, sheet.rows - 1],
+                    dtype=np.float32)
 
 
 def transform(node):
@@ -32,7 +46,9 @@ class Scene:
         self.binary = memoryview(data)[28 + n :]
         self.tri, self.rgb, self.uv, self.tex = [], [], [], []
         self.eye_tiles = {}
-        self.sheet_tiles = {}
+        self.sheet_tiles = {}  # Reproduce archived photographic assemblies.
+        spec = self.gltf["asset"].get("extras", {}).get("panelStock")
+        self.stock_punch = stock_punch(spec) if spec else None
         self.eye_frames = {
             img["name"]: img
             for img in self.gltf["images"]
@@ -46,6 +62,7 @@ class Scene:
         self.tri, self.rgb, self.uv, self.tex = [
             np.concatenate(values) for values in (self.tri, self.rgb, self.uv, self.tex)
         ]
+        self.sheet_mask = (self.tex == PUNCHED_STOCK) | np.isin(self.tex, list(self.sheet_tiles))
         normals = np.cross(self.tri[:, 1] - self.tri[:, 0], self.tri[:, 2] - self.tri[:, 0])
         self.normals = normals / np.maximum(np.linalg.norm(normals, axis=1)[:, None], 1e-10)
         offsets, pixels = [], bytearray()
@@ -153,8 +170,13 @@ class Scene:
                 info = pbr.get("baseColorTexture")
                 if mat["name"].startswith("Panel_"):
                     if mat.get("extras", {}).get("display_material") != "panel-skin.json":
-                        raise ValueError("Bake the active photographic assembly before rendering")
-                    index = self.texture(info, mat["alphaCutoff"])
+                        raise ValueError("Bake the registered panel assembly before rendering")
+                    if info is None:
+                        if self.stock_punch is None:
+                            raise ValueError("The cut panels have no stock dimensions")
+                        index = PUNCHED_STOCK
+                    else:
+                        index = self.texture(info, mat["alphaCutoff"])
                 elif component in ("rails", "poofer", "ladder") and not node.get("extras", {}).get("register_component"):
                     base = np.array([0.52, 0.51, 0.55, 1])
                 elif component == "deck" and not node.get("extras", {}).get("floor_pose"):
@@ -165,7 +187,7 @@ class Scene:
                         self.eye_tiles[node["extras"]["phase_frames"]] = index
                 uv = (
                     self.accessor(prim["attributes"]["TEXCOORD_0"])[ind]
-                    if index >= 0
+                    if index >= 0 or index == PUNCHED_STOCK
                     else np.zeros((len(ind), 3, 2))
                 )
                 self.tri.append(pos[ind])

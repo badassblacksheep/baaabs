@@ -1,0 +1,163 @@
+// Exercise the deployed viewer and its real WebGL program with the runner's Chrome.
+// Usage: node tools/check-stock-view.mjs .generated-models
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createReadStream} from 'node:fs';
+import {mkdtemp, rm, stat} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {setTimeout as sleep} from 'node:timers/promises';
+
+const site = fileURLToPath(new URL('../site/', import.meta.url));
+const models = path.resolve(process.argv[2] || '.generated-models');
+const served = new Set();
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const name = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+    const candidates = [];
+    if (name.startsWith('/assets/models/')) candidates.push(path.join(models, name.slice('/assets/models/'.length)));
+    candidates.push(path.join(site, name));
+    for (const file of candidates) {
+      if (!(await stat(file).catch(() => null))?.isFile()) continue;
+      const mime = {'.mjs':'text/javascript', '.js':'text/javascript', '.html':'text/html', '.css':'text/css',
+        '.json':'application/json', '.glb':'model/gltf-binary'}[path.extname(file)] || 'application/octet-stream';
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Content-Length', (await stat(file)).size);
+      const stream = createReadStream(file);
+      res.on('close', () => stream.destroy());
+      stream.pipe(res);
+      served.add(name);
+      return;
+    }
+    res.writeHead(404).end();
+  } catch {
+    res.writeHead(500).end();
+  }
+});
+await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+const profile = await mkdtemp(path.join(tmpdir(), 'baaabs-stock-view-'));
+const chrome = spawn(process.env.CHROME_BIN || 'google-chrome', ['--headless', '--no-sandbox', '--disable-dev-shm-usage',
+  '--no-first-run', '--no-default-browser-check', '--use-gl=angle', '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader', '--window-size=800,600', '--remote-debugging-pipe', '--user-data-dir='+profile],
+  {stdio:['ignore','ignore','pipe','pipe','pipe']});
+const stopped = new Promise(resolve => chrome.once('exit', resolve).once('error', resolve));
+let sequence = 0, remainder = '', closed = false, stderr = '';
+const pending = new Map(), shaderErrors = [];
+chrome.stderr.on('data', chunk => {stderr = (stderr + chunk).slice(-1600);});
+chrome.stdio[4].setEncoding('utf8');
+chrome.stdio[4].on('data', chunk => {
+  remainder += chunk;
+  let end;
+  while ((end = remainder.indexOf('\0')) >= 0) {
+    const packet = JSON.parse(remainder.slice(0, end));
+    remainder = remainder.slice(end + 1);
+    if (pending.has(packet.id)) {
+      const {resolve, reject} = pending.get(packet.id);
+      pending.delete(packet.id);
+      if (packet.error) reject(Error(packet.error.message)); else resolve(packet.result);
+    } else if (packet.method === 'Runtime.consoleAPICalled') {
+      const message = packet.params.args.map(a => a.value || a.description || '').join(' ');
+      if (/THREE.WebGLProgram: Shader Error|Could not (load the physical cut|attach the panel stock viewer)/.test(message)) {
+        shaderErrors.push(message);
+      }
+    }
+  }
+});
+stopped.then(() => {
+  closed = true;
+  for (const {reject} of pending.values()) reject(Error('Chrome exited. ' + stderr));
+  pending.clear();
+});
+chrome.stdio[3].on('error', () => {});
+function call(method, params = {}, sessionId) {
+  if (closed) return Promise.reject(Error('Chrome exited. ' + stderr));
+  const id = ++sequence;
+  return new Promise((resolve, reject) => {
+    pending.set(id, {resolve, reject});
+    chrome.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + '\0');
+  });
+}
+const timeout = setTimeout(() => chrome.kill('SIGKILL'), 210000);
+try {
+  const {targetId} = await call('Target.createTarget', {url:'about:blank'});
+  const {sessionId} = await call('Target.attachToTarget', {targetId, flatten:true});
+  const cdp = (command, params) => call(command, params, sessionId);
+  await cdp('Runtime.enable');
+  await cdp('Page.navigate', {url:'http://127.0.0.1:'+server.address().port+'/model/'});
+  async function evaluate(expression) {
+    const result = await cdp('Runtime.evaluate', {expression, returnByValue:true});
+    if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+    return result.result.value;
+  }
+  async function until(expression, description, seconds) {
+    const end = Date.now() + seconds * 1000;
+    while (Date.now() < end) {
+      assert.equal(shaderErrors.length, 0, shaderErrors.join('\n'));
+      if (await evaluate(expression)) return;
+      await sleep(200);
+    }
+    throw Error('Timed out waiting for '+description);
+  }
+  await until("document.querySelector('#earl')?.loaded", 'the vehicle GLB', 90);
+  const count = await evaluate(`(() => {
+    const v = document.querySelector('#earl');
+    function slot(o, key) {
+      for (let p=o; p; p=Object.getPrototypeOf(p)) {
+        const s=Object.getOwnPropertySymbols(p).find(s=>s.description===key);
+        if (s) return o[s];
+      }
+    }
+    const scene=slot(v,'scene'), renderer=slot(v,'renderer').threeRenderer;
+    const originals=[];
+    scene.model.traverse(n=>{if(n.isMesh && n.geometry.attributes.uv && /^Panel_/.test(n.material?.name)) originals.push(n)});
+    const selected=originals.find(n=>n.material.name.startsWith('Panel_B-D-033_'));
+    selected.geometry.computeBoundingSphere();
+    const at=scene.model.worldToLocal(selected.localToWorld(selected.geometry.boundingSphere.center.clone()));
+    v.pause(); v.shadowIntensity=0; v.cameraTarget=at.toArray().map(m=>m+'m').join(' ');
+    v.cameraOrbit='0deg 85deg 1.6m'; v.fieldOfView='25deg'; v.jumpCameraToGoal();
+    window.inspection={v,scene,renderer,originals,cuts:()=>originals.filter(n=>n.layers.mask===0)};
+    return originals.length;
+  })()`);
+  assert.equal(count, 206, 'registered proxy materials');
+  await until('inspection.cuts().length > 0', 'physical panel streaming', 45);
+  const detail = await evaluate(`(() => {
+    const {v,scene,renderer,cuts}=inspection;
+    const active=cuts();
+    let cells=0, actualPick=false, same=true;
+    for (const p of active) p.traverse(n=>{
+      if(n.isInstancedMesh){cells+=n.count;same=same&&n.material===p.material}
+    });
+    const rect=v.getBoundingClientRect();
+    // The picked triangle must be correlated to a registered panel after the LOD swap.
+    for (const x of [0,-.3,.3,-.6,.6]) for (const y of [0,.3,-.3,.6,-.6]) {
+      const hit=scene.hitFromPoint({x,y});
+      if(!hit || !active.includes(hit.object)) continue;
+      const picked=v.materialFromPoint(rect.left+(x+1)*rect.width/2,rect.top+(1-y)*rect.height/2);
+      if(picked?.name===hit.object.material.name) actualPick=true;
+    }
+    const program=renderer.info.programs.some(p=>p.cacheKey?.includes('/mcnichols-stock'));
+    return {cells,same,actualPick,program};
+  })()`);
+  assert.ok(detail.cells > 0 && detail.same && detail.actualPick && detail.program, JSON.stringify(detail));
+  assert.ok([...served].some(url => url.includes('/perforated-panels/')), 'served actual cut GLBs');
+  const hidden = await evaluate(`(() => {
+    const cuts=inspection.cuts();
+    document.querySelector('#donor').click();
+    return cuts.every(mesh=>mesh.material.opacity===0);
+  })()`);
+  assert.ok(hidden, 'the donor-only control hides the streamed geometry');
+  await evaluate("document.querySelector('#whole').click(); inspection.v.jumpCameraToGoal()");
+  await until('inspection.cuts().length === 0', 'whole-sheep detail eviction', 15);
+  assert.deepEqual(shaderErrors, []);
+  console.log(`Chrome WebGL verified ${count} selectable panels, ${detail.cells} streamed cells, physical-detail picking and donor/whole-model toggles.`);
+} finally {
+  clearTimeout(timeout);
+  chrome.kill('SIGKILL');
+  await stopped;
+  server.closeAllConnections();
+  server.close();
+  await rm(profile, {recursive:true, force:true, maxRetries:3});
+}

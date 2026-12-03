@@ -253,8 +253,8 @@ def repack_panels(model):
 
 
 
-def apply_sheet_spec(doc, panel_count):
-    """Describe provisional fabrication stock independently of the existing artwork."""
+def apply_sheet_spec(doc, panel_count, skin=None):
+    """Keep archived stock metadata reproducible, and project supplier data on live releases."""
     material_name = 'Provisional McNICHOLS perforated mild steel'
     spec = {
         'material': material_name,
@@ -267,6 +267,16 @@ def apply_sheet_spec(doc, panel_count):
         'specification_status': 'Working estimate for detachable exterior skin; confirm supplier stock.',
         'visual_approximation': 'The display shader, hole pattern and rendered thickness are illustrative.',
     }
+    if skin is not None:
+        stock = skin['stock']
+        material_name = f"{skin['name']} (item {stock['itemNumber']})"
+        spec = dict(material=material_name, gauge=20, finish=skin['finish'], item_number=stock['itemNumber'],
+                    thickness_inches=stock['thicknessInches'], sheet_thickness_m=stock['thicknessInches']*.0254,
+                    perforation_open_area_nominal=stock['openAreaFraction'], open_area_fraction=stock['openAreaFraction'],
+                    perforation_diameter_in=skin['holeDiameterInches'], nearest_center_in=skin['nearestCenterInches'],
+                    perforation_pattern=skin['lattice'], stock_width_in=stock['widthInches'],
+                    stock_length_in=stock['lengthInches'], stock_weight_lb_ft2=stock['weightLbPerSqFt'],
+                    specification_status='Selected stock for the modeled exterior skin.', source_url=skin['sourceURL'])
     live_meshes = set()
     live_materials = set()
 
@@ -275,6 +285,8 @@ def apply_sheet_spec(doc, panel_count):
         prior = {key:extras[key] for key,value in new.items() if key in extras and extras[key] != value}
         if prior:
             extras.setdefault('legacy_sheet_spec', {}).update(prior)
+        if skin is not None and 'visual_approximation' in extras:
+            extras.setdefault('legacy_sheet_spec', {})['visual_approximation'] = extras.pop('visual_approximation')
         extras.update(new)
 
     for node in doc['nodes']:

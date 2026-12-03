@@ -69,3 +69,17 @@ test('homepage and driving meshes include the revised sheet boundaries', () => {
   }
   assert.ok(verified > 100);
 });
+
+test('compact panel shader centers complete rows on 48-inch stock and respects configured margins', async () => {
+  const {panelPunchDimensions} = await import('../site/assets/panel-skin.mjs');
+  const spec = JSON.parse(resource('panel-skin.json'));
+  const inch = .0254;
+  const {pitch,rowStep,radius,firstCenter,lastRow} = panelPunchDimensions(spec);
+  assert.equal(pitch,11/16*inch);
+  assert.equal(radius,1/4*inch);
+  assert.equal(rowStep,pitch*Math.sqrt(3)/2);
+  assert.equal(lastRow,79);
+  assert.ok(Math.abs(firstCenter - (48*inch - (firstCenter + lastRow*rowStep))) < 1e-12);
+  const trimmed = panelPunchDimensions({...spec,stock:{...spec.stock,sideMarginInches:1}});
+  assert.ok(trimmed.firstCenter - radius >= inch && trimmed.lastRow < lastRow);
+});

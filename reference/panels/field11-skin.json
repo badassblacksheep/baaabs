@@ -1,0 +1,43 @@
+{
+  "name": "Matte black painted perforated mild steel",
+  "reference": "images/materials/round-perforated-steel-reference.png",
+  "texture": "images/materials/matte-black-round-perf.png",
+  "holeDiameterInches": 0.125,
+  "nearestCenterInches": 0.1875,
+  "lattice": "60-degree stagger",
+  "photo": {
+    "firstHoleCenterPx": [
+      92.85,
+      646.2
+    ],
+    "nearestCenterPx": 42.85,
+    "rectangularRepeats": [
+      4,
+      7
+    ],
+    "tileResolution": 512,
+    "sourceHoleRadiusInPitches": 0.375
+  },
+  "baseColorFactor": [
+    0.043,
+    0.045,
+    0.047,
+    1
+  ],
+  "metallic": 0,
+  "roughness": 0.89,
+  "bareSteel": {
+    "metallic": 0.34,
+    "roughness": 0.57
+  },
+  "alphaCutoff": 0.3,
+  "viewHeightMeters": {
+    "fullPerforations": 1.4,
+    "opaquePanels": 3.5
+  },
+  "coating": {
+    "grainContrast": 0.22,
+    "rimWidthInPitches": 0.028,
+    "rimContrast": 0.12
+  }
+}

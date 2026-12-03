@@ -1,22 +1,21 @@
 {
-  "name": "Matte black painted perforated mild steel",
-  "reference": "images/materials/round-perforated-steel-reference.png",
-  "texture": "images/materials/matte-black-round-perf.png",
-  "holeDiameterInches": 0.125,
-  "nearestCenterInches": 0.1875,
+  "name": "McNICHOLS round-hole 20 gauge carbon steel",
+  "finish": "Matte black paint",
+  "sourceURL": "https://www.mcnichols.com/perforated-metal/round-hole/carbon-steel-cs-16126120",
+  "holeDiameterInches": 0.5,
+  "nearestCenterInches": 0.6875,
   "lattice": "60-degree stagger",
-  "photo": {
-    "firstHoleCenterPx": [
-      92.85,
-      646.2
-    ],
-    "nearestCenterPx": 42.85,
-    "rectangularRepeats": [
-      4,
-      7
-    ],
-    "tileResolution": 512,
-    "sourceHoleRadiusInPitches": 0.375
+  "stock": {
+    "itemNumber": "1612612041",
+    "widthInches": 48,
+    "lengthInches": 120,
+    "thicknessInches": 0.0359,
+    "openAreaFraction": 0.48,
+    "weightLbPerSqFt": 0.78,
+    "sideMarginInches": null,
+    "sideMarginBasis": "The catalog specifies minimum side margins without a dimension. Complete rows are centered across the width.",
+    "ends": "Sheared through",
+    "rowDirection": "Parallel to length"
   },
   "baseColorFactor": [
     0.043,
@@ -26,18 +25,12 @@
   ],
   "metallic": 0,
   "roughness": 0.89,
-  "bareSteel": {
-    "metallic": 0.34,
-    "roughness": 0.57
-  },
-  "alphaCutoff": 0.3,
   "viewHeightMeters": {
     "fullPerforations": 1.4,
     "opaquePanels": 3.5
   },
-  "coating": {
-    "grainContrast": 0.22,
-    "rimWidthInPitches": 0.028,
-    "rimContrast": 0.12
+  "bareSteel": {
+    "metallic": 0.34,
+    "roughness": 0.57
   }
 }

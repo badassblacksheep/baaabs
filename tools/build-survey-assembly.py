@@ -32,7 +32,7 @@ RELEASE = json.loads((ROOT / 'site/assets/vehicle-release.json').read_text())
 LAYOUT = ROOT / 'site/assets/earl-panel-layout.json'
 
 
-def fit_panels(model, layout):
+def fit_panels(model, layout, skin=None):
     original = {p['id']: p for p in json.loads(ARCHIVE_LAYOUT.read_text())['pieces']}
     active = sheet_sources(model)
     kept = {p['id'] for p in layout['pieces']}
@@ -98,7 +98,7 @@ def fit_panels(model, layout):
         area = np.linalg.norm(np.cross(triangles[:,1]-triangles[:,0], triangles[:,2]-triangles[:,0]), axis=1).sum()/2
         model.doc['nodes'][src['node']]['extras']['net_area_m2'] = float(area)
 
-    apply_sheet_spec(model.doc, len(kept))
+    apply_sheet_spec(model.doc, len(kept), skin)
 
 
 def fit_donor(model, fit):
@@ -147,7 +147,8 @@ def fit_donor(model, fit):
 
 def apply_survey(model, layout=LAYOUT):
     fit = LongitudinalFit()
-    fit_panels(model, json.loads(layout.read_text()))
+    skin = json.loads(ACTIVE_SKIN.read_text()) if layout == LAYOUT else None
+    fit_panels(model, json.loads(layout.read_text()), skin)
     fit_donor(model, fit)
     survey = json.loads(SURVEY.read_text())
     extras = model.doc['scenes'][model.doc.get('scene', 0)]['extras']
@@ -196,5 +197,5 @@ if __name__ == '__main__':
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'
-    apply_panel_skin(model, ROOT/'reference/panels/field10-skin.json' if args.field10 else ACTIVE_SKIN)
+    apply_panel_skin(model, ACTIVE_SKIN if active else ROOT/'reference/panels'/('field10-skin.json' if args.field10 else 'field11-skin.json'))
     model.save(args.destination or MODELS / release['glb'])

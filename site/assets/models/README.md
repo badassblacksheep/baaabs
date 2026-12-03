@@ -5,10 +5,10 @@ For logos, render stills, fonts and downloadable reports, see the [site asset di
 | Collection | Where to start |
 | --- | --- |
 | Deep playa artwork | [Playa model catalog](playa/README.md) with Blender-ready GLBs, editable source and artist references |
-| Earl and the raised dance deck | [Roof-attachment assembly](earl-roof-attachment-study.glb), shared by the build workshop and Test Drive |
+| Earl and the raised dance deck | [Complete perforated vehicle](perforated-assembly.glb), including the folding deck and installed skin |
 | Exterior shell revisions | The `baaabs-panelized-v*.glb` files in this directory track successive panel assemblies |
 | Structural and transport studies | The `baaabs-subframe-study-*` and `baaabs-panel-mounting-*` files include historical design variants and exploded views |
 
-The active survey-fit GLB embeds the [matte black paint and photographic panel texture](../panel-skin.json). The Blender export packs it. Use the fitted sheet UVs for model derivatives, including the homepage, game and renders. The active viewers and Blender master close the perforation mask as the camera pulls back. The [full vehicle](../images/earl/earl-symmetric.jpg) and [DJ header detail](../images/earl/earl-painted-panel-detail.jpg) use the same underlying sheet.
+The [full perforated assembly](perforated-assembly.glb) and [uncut stock sheet](perforated-stock.glb) use the finite McNICHOLS stock defined in [panel-skin.json](../panel-skin.json). Each registered panel also has a standalone GLB at `perforated-panels/<ID>.glb`. These files contain physical through-holes, cut edges and sheet thickness. The interactive vehicle uses a lighter representation during navigation.
 
 See the [interactive build workshop](../../the_build.html) for the current configuration.

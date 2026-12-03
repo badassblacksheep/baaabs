@@ -13,6 +13,8 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 
 def gltf_document(path):
     with path.open("rb") as stream:
@@ -253,20 +255,26 @@ def verify(destination, doc):
                         else 'structural/floor-09/panel-layout.json')
     layout = json.loads(layout_file.read_text())
     expected_ids = {p['id'] for p in layout['pieces']}
-    skin = json.loads((site / 'assets/panel-skin.json').read_text())
+    stock_spec = doc['asset'].get('extras', {}).get('panelStock')
+    materials = {m['name']: m for m in doc['materials']}
     panel_ids = set()
     max_deviation = 0.
     for obj in scene.objects:
-        if obj.type != "MESH":
+        if obj.type != "MESH" or obj.get("stock_source"):
             continue
         names = {match.group(1) for mat in obj.data.materials if mat
                  if (match := re.match(r"^Panel_([A-Z]-[A-Z]-\d{3})(?:_|$)", mat.name))}
         if not names:
             continue
         for material in obj.data.materials:
-            if material and material.name.startswith('Panel_'):
+            if stock_spec and material:
+                shader = next(n for n in material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+                assert not shader.inputs['Alpha'].is_linked and shader.inputs['Alpha'].default_value == 1, material.name
+            elif material and material.name.startswith('Panel_'):
                 images = [node.image for node in material.node_tree.nodes if node.type == 'TEX_IMAGE']
-                assert any(image and image.name == skin['name'] and image.packed_file for image in images), material.name
+                texture = materials[material.name]['pbrMetallicRoughness']['baseColorTexture']['index']
+                image_name = doc['images'][doc['textures'][texture]['source']]['name']
+                assert any(image and image.name == image_name and image.packed_file for image in images), material.name
                 if doc['asset'].get('extras', {}).get('panelVisibility'):
                     shader = next(n for n in material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
                     assert shader.inputs['Alpha'].links[0].from_node.type == 'GROUP', material.name
@@ -283,6 +291,11 @@ def verify(destination, doc):
         assert deviation < 3e-6,(panel_id,deviation)
         max_deviation = max(max_deviation,deviation)
     assert panel_ids == expected_ids and len(panel_ids) == layout['panel_count']
+    if stock_spec:
+        from blender_panel_stock import stock_registrations, verify_cut_sources
+        registrations = stock_registrations(doc)
+        assert registrations.keys() == panel_ids
+        verify_cut_sources(scene, registrations, stock_spec)
     for tick in (0, 127, 255, 383):
         scene.frame_set(tick + 1)
         for side, phase in (("L", 0), ("R", 16)):
@@ -341,7 +354,10 @@ if __name__ == "__main__":
     populate_scene(source)
     if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10','12'):
         install_floor_views(bpy.context.scene)
-    if (visibility := doc['asset'].get('extras', {}).get('panelVisibility')):
+    if stock_spec := doc['asset'].get('extras', {}).get('panelStock'):
+        from blender_panel_stock import install, stock_registrations
+        install(bpy.context.scene, stock_registrations(doc), stock_spec)
+    elif visibility := doc['asset'].get('extras', {}).get('panelVisibility'):
         install_panel_visibility(bpy.context.scene, visibility)
     if 'survey_field_readings' in doc['scenes'][doc.get('scene', 0)]['extras']:
         add_survey_guides(doc)
