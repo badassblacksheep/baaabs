@@ -53,7 +53,7 @@
   return {left:x-halfWidth,right:x+halfWidth,top:y-halfHeight,bottom:y+halfHeight};
  }
  const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
- function drawCornerAngles(svg,p,points,holes,width,height,color){
+ function drawMeasurements(svg,p,points,holes,width,height,color,prefix){
   const winding=Math.sign(points.reduce((area,v,i)=>area+cross2(v,points[(i+1)%points.length]),0));
   const edges=points.map((v,i)=>{
    const [dx,dy]=unit(sub(points[(i+1)%points.length],v));
@@ -69,11 +69,14 @@
    const shortest=Math.min(length(prev),length(next));
    const radius=Math.min(17,.24*shortest);
    const start=offset(v,a,radius),end=offset(v,b,radius);
-   const arc=svgEl('path',{d:`M${start} A${radius},${radius} 0 0 ${cross2(a,b)>0?1:0} ${end}`,
+   const right=p.outline_shape==='rectangle';
+   const mark=right ? `M${start} L${offset(start,b,radius)} L${end}` :
+    `M${start} A${radius},${radius} 0 0 ${cross2(a,b)>0?1:0} ${end}`;
+   const arc=svgEl('path',{d:mark,
     fill:'none',stroke:color,'stroke-width':1.5});
    const angle=interiorAngle(p.flat_vertices_m,i),value=num(angle)+'°';
    const fontSize=width<420?14:16;
-   return {i,v,bisector,shortest,radius,arc,angle,value,fontSize,halfWidth:value.length*fontSize*.31+1};
+   return {i,v,bisector,shortest,radius:right?radius*Math.SQRT2:radius,arc,angle,value,fontSize,halfWidth:value.length*fontSize*.31+1};
   });
   // The signed distance to each edge includes the full horizontal text box.
   function fits(center,w,h,inside){
@@ -108,7 +111,8 @@
    }
    return best?reserve(best,w,h):null;
   }
-  for(const c of corners){
+  const angles=prefix==='A'?corners:[];
+  for(const c of angles){
    const h=c.fontSize/2+2, tangent=[-c.bisector[1],c.bisector[0]];
    const limit=Math.min(105,.8*c.shortest);
    inner: for(let d=c.radius+8;d<=limit;d+=3){
@@ -119,12 +123,20 @@
     }
    }
   }
-  for(const c of corners.filter(c=>!c.center)){
+  for(const c of angles.filter(c=>!c.center)){
    c.outside=true;
    c.center=outside(c,c.halfWidth,17)??c.v;
   }
 
   for(const c of corners){
+   if(prefix!=='A'){
+    const at=outside(c,10,7);
+    if(at){
+     const id=svgEl('text',{x:at[0],y:at[1],'text-anchor':'middle','dominant-baseline':'central',fill:color,'font-size':12});
+     id.textContent=prefix+(c.i+1);svg.append(id);
+    }
+    continue;
+   }
    const [x,y]=c.center,group=svgEl('g',{'data-corner':c.i+1,'data-placement':c.outside?'outside':'inside'});
    group.append(c.arc);
    if(c.outside){
@@ -141,32 +153,72 @@
    const value=svgEl('text',{x,y:c.outside?y+7:y,'dominant-baseline':'central','text-anchor':'middle',fill:'#f5f1e8','font-size':c.fontSize});
    value.textContent=c.value;group.append(value);svg.append(group);
   }
+  const dimensions=edges.map(({v,inward},i)=>{
+   const next=points[(i+1)%points.length],mid=v.map((x,k)=>(x+next[k])/2);
+   const label=inches(length(edge(p,i)))+'″',half=label.length*4.2+2;
+   const at=outside({v:mid,bisector:inward},half,8);
+   if(at){
+    const [x,y]=at,dir=unit(sub(mid,at));
+    const end=offset(at,dir,Math.min(half/Math.abs(dir[0]),8/Math.abs(dir[1])));
+    const group=svgEl('g',{'data-edge':i+1});
+    group.append(svgEl('line',{x1:mid[0],y1:mid[1],x2:end[0],y2:end[1],stroke:'#83cdbf','stroke-width':1}));
+    const value=svgEl('text',{x,y,'text-anchor':'middle','dominant-baseline':'central',fill:'#b7eadf','font-size':13});
+    value.textContent=label;group.append(value);svg.append(group);
+   }
+   return prefix+(i+1)+'–'+prefix+(nextVertex(p,i)+1)+' '+label;
+  });
+  if(prefix!=='A'){
+   svg.setAttribute('aria-label',p.id+' as installed. Edge lengths: '+dimensions.join(', '));
+   return;
+  }
   angleTotal.hidden=false;
   angleTotal.textContent='Interior angles · '+num(corners.reduce((sum,c)=>sum+c.angle,0))+'° total';
-  svg.setAttribute('aria-label',p.id+' interior angles. '+corners.map(c=>'A'+(c.i+1)+' '+c.value).join(', '));
+  svg.setAttribute('aria-label',p.id+' interior angles. '+corners.map(c=>'A'+(c.i+1)+' '+c.value).join(', ')+'. Edge lengths: '+dimensions.join(', '));
  }
  function normal(p){const n=[...p.normal];if((p.side==='Passenger'&&n[1]<0)||(p.side==='Driver'&&n[1]>0))for(let i=0;i<3;i++)n[i]*=-1;return n}
  function modelPoint(p){return `${p[0]}m ${p[2]}m ${-p[1]}m`}
  function options(node,p,index){node.replaceChildren();node.disabled=!p;if(!p)return;for(let i=0;i<p.vertices_m.length;i++){const o=text('option',edgeName(p,i));o.value=String(i);node.append(o)}node.value=String(index)}
+ // Change the drawing basis only. A face-on orthonormal view preserves sheet dimensions.
+ function installedView(p){
+  const n=unit(normal(p)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const rise=Math.hypot(n[0],n[1]),level=rise<1e-7;
+  const right=unit(cross(level?[-1,0,0]:[0,0,1],n)),up=cross(n,right);
+  const project=v=>[dot(v,right),dot(v,up)];
+  return {project,level,vertical:[right[2],up[2],n[2]]};
+ }
+ function showUp(view){
+  // Oblique inset of the local sheet plane. Positive depth comes toward the viewer.
+  const project=([x,y,z])=>[56+.8*x+.6*z,49+.18*x-.954*y-.24*z];
+  const base=project([0,0,0]),tip=project(view.vertical.map(v=>v*35));
+  q('#up-plane').setAttribute('points',[[-27,-17,0],[27,-17,0],[27,17,0],[-27,17,0]].map(project).join(' '));
+  q('#up-arrow').setAttribute('d','M'+base+' L'+tip);
+  const depth=view.vertical[2],angle=degrees(Math.asin(Math.min(1,Math.abs(depth))));
+  q('#up-caption').textContent=view.level?'Level sheet · front at top':
+   angle<.05?'In the sheet plane':angle.toFixed(1)+'° out of plane · '+(depth>0?'toward you':'away from you');
+ }
  function renderFlat(svg,p,index,prefix,color){
   svg.replaceChildren();if(!p)return;
-  const pts=p.flat_vertices_m,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),lo=[Math.min(...xs),Math.min(...ys)],hi=[Math.max(...xs),Math.max(...ys)];
-  const annotate=prefix==='A'&&angleTotal&&DATA.revision!=='v24';
-  const viewport=annotate?svg.getBoundingClientRect?.():null;
+  const installed=angleTotal&&DATA.revision!=='v24',view=installed?installedView(p):null;
+  const pts=installed?p.vertices_m.map(view.project):p.flat_vertices_m;
+  const holes=installed?p.holes_m.map(loop=>loop.map(view.project)):
+   (p.flat_holes_m??p.holes_m.map(loop=>loop.map(v=>{const d=sub(v,p.origin_m);return[dot(d,p.u_axis),dot(d,p.v_axis)]})));
+  const xs=pts.map(v=>v[0]),ys=pts.map(v=>v[1]),lo=[Math.min(...xs),Math.min(...ys)],hi=[Math.max(...xs),Math.max(...ys)];
+  const viewport=installed?svg.getBoundingClientRect?.():null;
   const width=viewport?.width||600,height=viewport?.height||330;
-  if(annotate)svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
-  const marginX=annotate?Math.min(75,width*.16):100;
+  if(installed)svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+  const marginX=installed?Math.min(126,width*.34):100;
   const scale=Math.min((width-marginX)/Math.max(hi[0]-lo[0],.001),(height-90)/Math.max(hi[1]-lo[1],.001));
   const map=v=>[width/2+(v[0]-(lo[0]+hi[0])/2)*scale,height/2-(v[1]-(lo[1]+hi[1])/2)*scale];
-  const holes=p.flat_holes_m??p.holes_m.map(loop=>loop.map(v=>{const d=sub(v,p.origin_m);return[dot(d,p.u_axis),dot(d,p.v_axis)]}));
+  if(installed&&prefix==='A')showUp(view);
   const d=[pts,...holes].map(loop=>loop.map((v,i)=>(i?'L':'M')+map(v).join(',')).join(' ')+'Z').join(' ');
   svg.append(svgEl('path',{d,fill:'#35243e','fill-rule':'evenodd',stroke:color,'stroke-width':2}));
   for(const {segments} of p.mesh_crossings||[]){
-   const d=segments.map(([a,b])=>'M'+map(a).join(',')+'L'+map(b).join(',')).join(' ');
+   const point=uv=>map(installed?view.project(p.origin_m.map((v,i)=>v+p.u_axis[i]*uv[0]+p.v_axis[i]*uv[1])):uv);
+   const d=segments.map(([a,b])=>'M'+point(a).join(',')+'L'+point(b).join(',')).join(' ');
    svg.append(svgEl('path',{d,fill:'none',stroke:'#42f4ee','stroke-width':3}));
   }
-  const a=map(pts[index]),b=map(pts[nextVertex(p,index)]);svg.append(svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':annotate?4:7}));
-  if(annotate){drawCornerAngles(svg,p,pts.map(map),holes.map(loop=>loop.map(map)),width,height,color);return}
+  const a=map(pts[index]),b=map(pts[nextVertex(p,index)]);svg.append(svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':installed?4:7}));
+  if(installed){drawMeasurements(svg,p,pts.map(map),holes.map(loop=>loop.map(map)),width,height,color,prefix);return}
   pts.forEach((v,i)=>{const xy=map(v),label=svgEl('text',{x:xy[0]+8,y:xy[1]-8,fill:color,'font-size':20});label.textContent=prefix+(i+1);svg.append(label)});
  }
  function readings(){
@@ -237,6 +289,8 @@
   new ResizeObserver(()=>{
    if(!selectedItem)renderFlat(shape,selected,state.edgeA,'A','#ffbc64');
   }).observe(shape);
+  const comparison=q('#comparison-shape');
+  new ResizeObserver(()=>renderFlat(comparison,ref(),state.edgeB,'B','#67dcf4')).observe(comparison);
  }
  refresh();
 })();

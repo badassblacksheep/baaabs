@@ -1,4 +1,4 @@
-import {loadPanelSkin, panelFragment} from '../panel-skin.mjs?v=rev13-sub-rack-1';
+import {loadPanelSkin, panelFragment} from '../panel-skin.mjs?v=rev13-square-crown-1';
 
 const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');

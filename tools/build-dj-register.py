@@ -145,7 +145,9 @@ def build(refit=False):
         prior = previous[k]
         finish(prior)
         finish(p)
-        if k in untrimmed:
+        if p.get('outline_shape') == 'rectangle':
+            p['survey_change'] = 'Squared to the narrower end'
+        elif k in untrimmed:
             p['survey_change'] = 'Trimmed for shell clearance'
         elif k in census['parents'] or k in daughters:
             p['survey_change'] = 'Sheet count adjustment'

@@ -35,6 +35,19 @@ def trim_panels(parts, design):
         b = v[aft] + relief['towardUpper']*(v[upper]-v[aft])
         direction = np.cross(b-a,panel['normal'])
         replace(panel,clip(v,a,direction,np.sign((v[front]-a)@direction)))
+    # Match the narrower end of the transverse, centered crown. Trimming inward
+    # preserves the slope, both end stations and all neighboring sheets.
+    crown = parts[design['rectangularCrown']]
+    outline = np.array(crown['vertices_m'])
+    if outline.shape != (4, 3) or crown['holes_m']:
+        raise ValueError('Expected a four-corner solid crown')
+    half_width = min(abs(outline[:, 1]))
+    outline[:, 1] = np.sign(outline[:, 1]) * half_width
+    edges = np.roll(outline, -1, axis=0) - outline
+    if not np.allclose((edges * np.roll(edges, 1, axis=0)).sum(1), 0, atol=1e-12):
+        raise ValueError('The crown ends must be transverse to its centerline')
+    replace(crown, outline)
+    crown['outline_shape'] = 'rectangle'
     return originals
 
 

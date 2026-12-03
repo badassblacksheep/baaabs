@@ -199,9 +199,37 @@ test('drawn angles match the installed edges and the polygon angle sum', () => {
       assert.equal(id.textContent,'A'+(i+1));
       assert.match(value.textContent,/^\d+\.\d{2}°$/);
       assert.ok(Math.abs(parseFloat(value.textContent)-expected)<.0051,p.id+' '+id.textContent);
-      assert.match(group.children[0].d,/ A/);
+      if(p.id==='H-C-002'){
+        assert.equal(n,4);
+        assert.ok(Math.abs(expected-90)<1e-9);
+        assert.equal(value.textContent,'90.00°');
+        assert.match(group.children[0].d,/^M[^A]+ L[^A]+ L[^A]+$/);
+      }else{
+        assert.match(group.children[0].d,/ A/);
+      }
     });
   }
+});
+
+test('Up distinguishes the world vertical from its projection on the sheet',()=>{
+  const {q,window,location}=workshop();
+  const depthSigns=new Set();
+  for(const p of panels){
+    location.hash='#'+p.id;window.emit('hashchange');
+    const reverse=(p.side==='Passenger'&&p.normal[1]<0)||(p.side==='Driver'&&p.normal[1]>0);
+    const z=(reverse?-1:1)*p.normal[2]/Math.hypot(...p.normal);
+    const caption=q('#up-caption').textContent;
+    const [start,end]=q('#up-arrow').d.slice(1).split(' L').map(v=>v.split(',').map(Number));
+    if(Math.abs(z)>.01){
+      assert.equal(Math.sign(end[0]-start[0]),Math.sign(z),p.id);
+      assert.match(caption,z>0?/toward you/:/away from you/);
+      depthSigns.add(Math.sign(z));
+    }else if(Math.abs(z)<1e-6){
+      assert.ok(end[1]<start[1],p.id+' vertical panel');
+      assert.match(caption,/In the sheet plane/);
+    }
+  }
+  assert.equal(depthSigns.size,2);
 });
 
 test('angle labels fit the drawing without colliding on phones and desktops',()=>{
@@ -212,6 +240,31 @@ test('angle labels fit the drawing without colliding on phones and desktops',()=
       location.hash='#'+p.id; window.emit('hashchange');
       const outline=svg.children[0].d.split('Z')[0].trim().split(/ *[ML]/).filter(Boolean).map(x=>x.split(',').map(Number));
       const boxes=[];
+      const dimensions=svg.children.filter(el=>el['data-edge']);
+      assert.equal(dimensions.length,outline.length,p.id+' edge lengths');
+      const world=p.vertices_m, heights=world.map(v=>v[2]),screenY=outline.map(v=>v[1]);
+      const low=heights.indexOf(Math.min(...heights)),high=heights.indexOf(Math.max(...heights));
+      if(heights[high]-heights[low]>1e-6){
+        assert.ok(screenY[low]>screenY[high],p.id+' installed up');
+        const scale=(screenY[low]-screenY[high])/(heights[high]-heights[low]);
+        for(const [i,h] of heights.entries())assert.ok(Math.abs(screenY[i]-screenY[low]+scale*(h-heights[low]))<.01,p.id+' flat elevation');
+      }
+      let pixelsPerMeter;
+      dimensions.forEach((group,i)=>{
+        const next=(i+1)%outline.length, meters=Math.hypot(...world[i].map((x,k)=>world[next][k]-x));
+        const [line,value]=group.children;
+        assert.equal(value.textContent,(meters/.0254).toFixed(2)+'″');
+        const onScreen=Math.hypot(...outline[i].map((x,k)=>outline[next][k]-x));
+        pixelsPerMeter??=onScreen/meters;
+        assert.ok(Math.abs(onScreen-pixelsPerMeter*meters)<.01,p.id+' undistorted lengths');
+        assert.equal(Number(line.x1),(outline[i][0]+outline[next][0])/2);
+        assert.equal(Number(line.y1),(outline[i][1]+outline[next][1])/2);
+        const x=Number(value.x),y=Number(value.y),w=value.textContent.length*4.2+2;
+        const box=[x-w,y-8,x+w,y+8];
+        assert.ok(box[0]>=0&&box[1]>=0&&box[2]<=width&&box[3]<=height,p.id+' dimension fits');
+        assert.ok(boxes.every(([l,t,r,b])=>box[2]<=l||box[0]>=r||box[3]<=t||box[1]>=b),p.id+' dimension collision');
+        boxes.push(box);
+      });
       for(const group of cornerGroups(svg)){
         const i=Number(group['data-corner'])-1, [id,value]=group.children.slice(-2);
         const x=Number(value.x),y=Number(value.y),size=Number(value['font-size']);
