@@ -161,6 +161,53 @@ test('inspector displays each flat window piece and its interior holes', () => {
   }
 });
 
+test('every corner label matches its installed edges and the polygon angle sum', () => {
+  const {q,window,location}=workshop();
+  const distance=(a,b)=>Math.hypot(...a.map((x,j)=>x-b[j]));
+  for(const p of panels){
+    location.hash='#'+p.id;
+    window.emit('hashchange');
+    const vertices=p.vertices_m, n=vertices.length;
+    const entries=q('#corner-angles').children;
+    const readings=entries.slice(0,-1);
+    assert.equal(q('#corner-readout').hidden,false);
+    assert.equal(q('#corner-heading').textContent,p.id+' · Interior angles');
+    assert.equal(readings.length,n,p.id);
+    assert.equal(entries.at(-1).children[0].textContent,'Total');
+    assert.equal(entries.at(-1).children[1].textContent,((n-2)*180).toFixed(2)+'°',p.id);
+    let total=0;
+    vertices.forEach((corner,i)=>{
+      const prev=vertices[(i+n-1)%n], next=vertices[(i+1)%n];
+      const a=distance(prev,corner), b=distance(corner,next), c=distance(prev,next);
+      const expected=Math.acos((a*a+b*b-c*c)/(2*a*b))*180/Math.PI;
+      const [key,value]=readings[i].children;
+      assert.equal(key.textContent,'A'+(i+1));
+      assert.match(value.textContent,/^\d+\.\d{2}°$/);
+      assert.ok(Math.abs(parseFloat(value.textContent)-expected)<.0051,p.id+' '+key.textContent);
+      total+=parseFloat(value.textContent);
+    });
+    assert.ok(Math.abs(total-(n-2)*180)<=n*.0051,p.id);
+  }
+});
+
+test('corner readings stay with the selected sheet and clear for special items', () => {
+  const {q,window,location}=workshop();
+  location.hash='#B-D-074';
+  window.emit('hashchange');
+  const selected=q('#corner-angles').children.map(entry=>entry.children[1].textContent);
+  const neighbor=q('#compare-panel').children[1].value;
+  q('#compare-panel').value=neighbor;
+  q('#compare-panel').emit('change');
+  assert.deepEqual(q('#corner-angles').children.map(entry=>entry.children[1].textContent),selected);
+  location.hash='#DJ-FRAME';
+  window.emit('hashchange');
+  assert.equal(q('#corner-readout').hidden,true);
+  assert.equal(q('#corner-angles').children.length,0);
+  location.hash='#B-D-074';
+  window.emit('hashchange');
+  assert.equal(q('#corner-readout').hidden,false);
+});
+
 test('a retired seam ID links to its surviving sheet', () => {
   const ids=new Set(panels.map(p=>p.id));
   const combined=panels.find(p=>p.merged_from_ids?.some(id=>!ids.has(id)));

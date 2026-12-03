@@ -4,6 +4,7 @@
  const state={reference:'',edgeA:0,edgeB:0,lastId:null,neighbors:new Set(),markers:[],frame:0};
  const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),length=v=>Math.hypot(...v),degrees=r=>r*180/Math.PI;
  const ref=()=>panelById.get(state.reference),enabled=()=>(typeof selectedItem==="undefined"||!selectedItem)&&q('#inspect-vertices').checked;
+ const cornerReadout=q('#corner-readout');
  // Nearby boundaries include imperfect seams; audited crossings remain available for repair.
  const neighborTolerance=.0254,neighborCache=new Map();
  const auditNeighbors=DATA.revision==='v24'?[...window.PANEL_ALIGNMENT_AUDIT.corrected,...window.PANEL_ALIGNMENT_AUDIT.reviewPairs]:[];
@@ -37,6 +38,30 @@
  const num=n=>n.toFixed(2),inches=n=>num(n/.0254),edgeName=(p,i)=>`${i+1}–${nextVertex(p,i)+1}`;
  const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el};
  const svgEl=(tag,attrs)=>{const el=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))el.setAttribute(k,v);return el};
+ function interiorAngle(points,i){
+  const corner=points[i];
+  const previous=sub(points[(i+points.length-1)%points.length],corner);
+  const next=sub(points[(i+1)%points.length],corner);
+  if(!length(previous)||!length(next))return null;
+  const cross=previous[0]*next[1]-previous[1]*next[0];
+  return degrees(Math.atan2(Math.abs(cross),dot(previous,next)));
+ }
+ function renderCornerReadout(p){
+  if(!cornerReadout)return;
+  cornerReadout.hidden=!p;
+  const list=q('#corner-angles');
+  list.replaceChildren();
+  if(!p)return;
+  q('#corner-heading').textContent=p.id+' · Interior angles';
+  const angles=p.flat_vertices_m.map((_,i)=>interiorAngle(p.flat_vertices_m,i));
+  function appendReading(label,value){
+   const entry=document.createElement('div');
+   entry.append(text('dt',label),text('dd',value===null?'—':num(value)+'°'));
+   list.append(entry);
+  }
+  angles.forEach((value,i)=>appendReading('A'+(i+1),value));
+  appendReading('Total',angles.includes(null)?null:angles.reduce((sum,value)=>sum+value,0));
+ }
  function normal(p){const n=[...p.normal];if((p.side==='Passenger'&&n[1]<0)||(p.side==='Driver'&&n[1]>0))for(let i=0;i<3;i++)n[i]*=-1;return n}
  function modelPoint(p){return `${p[0]}m ${p[2]}m ${-p[1]}m`}
  function options(node,p,index){node.replaceChildren();node.disabled=!p;if(!p)return;for(let i=0;i<p.vertices_m.length;i++){const o=text('option',edgeName(p,i));o.value=String(i);node.append(o)}node.value=String(index)}
@@ -96,6 +121,7 @@
  }
  function rotate(theta,phi){const o=viewer.getCameraOrbit?.();if(!o)return;viewer.cameraOrbit=`${degrees(o.theta)+theta}deg ${Math.max(5,Math.min(175,degrees(o.phi)+phi))}deg ${o.radius}m`}
  function refresh(){
+  renderCornerReadout(typeof selectedItem!=="undefined"&&selectedItem?null:selected);
   if(typeof selectedItem!=="undefined"&&selectedItem){markers();paintHighlights();return}
   if(state.lastId!==selected.id){state.edgeA=0;state.lastId=selected.id;comparisonOptions()}
   if(!state.neighbors.has(state.reference)){state.reference='';state.edgeB=0}q('#compare-panel').value=state.reference;
