@@ -130,7 +130,8 @@ def assembly_group(count):
 
 
 def modifier_input(modifier, key):
-    return modifier.node_group.interface.items_tree[key].identifier
+    identifier = modifier.node_group.interface.items_tree[key].identifier
+    return getattr(modifier.properties.inputs, identifier)
 
 
 def cut_object(sources, name, outline, holes, material, repeats, spec):
@@ -143,7 +144,7 @@ def cut_object(sources, name, outline, holes, material, repeats, spec):
     attribute.data.foreach_set('value', np.arange(len(vertices)) >= len(border))
     modifier = obj.modifiers.new("Repeat complete punches", 'NODES')
     modifier.node_group = repeats
-    modifier[modifier_input(modifier, 'Finish')] = material
+    modifier_input(modifier, 'Finish').value = material
     obj['whole_cells'] = len(centers)
     return obj
 
@@ -171,7 +172,7 @@ def install(scene, registrations, spec):
             piece.parent = obj
             piece.matrix_parent_inverse = obj.matrix_world.inverted()
             piece.matrix_basis = installed_matrix(cut)
-            modifier[modifier_input(modifier, f'Stock cut {i}')] = piece
+            modifier_input(modifier, f'Stock cut {i}').value = piece
     stock_material = bpy.data.materials.new(spec['name'] + " · mill finish")
     stock_material.diffuse_color = (1, 1, 1, 1)
     stock_material.use_nodes = True
@@ -206,10 +207,10 @@ def verify_cut_sources(scene, registrations, spec):
     for pid, cuts in registrations.items():
         obj = objects[pid]
         mod = obj.modifiers[PANEL_MODIFIER]
-        assert not mod[modifier_input(mod, REALIZE)]
+        assert not modifier_input(mod, REALIZE).value
         registered_vertices = []
         for i, cut in enumerate(cuts, 1):
-            piece = mod[modifier_input(mod, f'Stock cut {i}')]
+            piece = modifier_input(mod, f'Stock cut {i}').value
             assert piece.parent == obj and piece.name in sources.objects
             # Excluded objects need not themselves be evaluated in either view layer.
             world = obj.matrix_world @ piece.matrix_parent_inverse @ piece.matrix_basis
@@ -232,7 +233,7 @@ def verify_cut_sources(scene, registrations, spec):
     _, pid, piece, world = min(probes, key=lambda entry: entry[:2])
     obj = objects[pid]
     mod = obj.modifiers[PANEL_MODIFIER]
-    mod[modifier_input(mod, REALIZE)] = True
+    modifier_input(mod, REALIZE).value = True
     obj.update_tag()
     bpy.context.view_layer.update()
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -252,6 +253,6 @@ def verify_cut_sources(scene, registrations, spec):
     hit_front, front = probe(web, 1)
     hit_back, back = probe(web, -1)
     assert hit_front and hit_back and abs((front-back).dot(normal) - gauge) < 4e-6, (pid, 'web thickness')
-    mod[modifier_input(mod, REALIZE)] = False
+    modifier_input(mod, REALIZE).value = False
     obj.update_tag()
     bpy.context.view_layer.update()
