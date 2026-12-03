@@ -9,7 +9,11 @@ function slot(object, name) {
   }
 }
 
+const punchedMaterials = new WeakSet();
+
 function punchProxy(material, spec) {
+  if (punchedMaterials.has(material)) return;
+  punchedMaterials.add(material);
   const {pitch, rowStep, radius, firstCenter, lastRow} = panelPunchDimensions(spec);
   const {fullPerforations, opaquePanels} = spec.viewHeightMeters;
   const originalCompile = material.onBeforeCompile;
