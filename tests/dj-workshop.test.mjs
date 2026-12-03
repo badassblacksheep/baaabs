@@ -62,6 +62,18 @@ test('booth deep link and interior button set opposite sightlines at the same ta
   assert.ok(html.includes('assets/models/'+release.blend));
 });
 
+test('DJ booth controls follow the register and bring the camera back into view', () => {
+  assert.match(html, /id="rows"[\s\S]*<fieldset class="booth-controls" id="booth-controls">[\s\S]*?<\/fieldset>\s*<\/main>/);
+  const {q} = workshop();
+  const model = q('#model');
+  let scrolled = false, focused = false;
+  model.scrollIntoView = () => { scrolled = true; };
+  model.focus = () => { focused = true; };
+  const [click] = q('#booth-controls').events.get('click');
+  click({target:{closest:()=>q('#booth-interior')}});
+  assert.ok(scrolled && focused);
+});
+
 test('every detachable piece occupies one flat sheet inside 5 × 10 ft stock', () => {
   assert.equal(panels.length,panel_count);
   assert.equal(new Set(panels.map(p=>p.id)).size,panel_count);

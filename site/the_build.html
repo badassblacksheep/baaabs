@@ -73,7 +73,7 @@
 .structural-callout strong{font-size:1.1rem;color:#e5fff3}
 .structural-callout a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:7px;background:#c8f2d4;color:#10291f;font-weight:700;text-decoration:none;text-align:center}
 @media(max-width:650px){.structural-callout{flex-direction:column;align-items:stretch}.structural-callout a{align-self:start}}
-.booth-controls{margin:12px 0;padding:9px 13px 12px;border:1px solid #655372;border-radius:10px}.booth-controls legend{font-weight:700;padding:0 5px}.booth-controls .controls{margin:3px 0 7px}.booth-controls p{margin:4px 0}.booth-panels a{display:inline-block;white-space:nowrap;margin:0 .45em .15em 0}
+.booth-controls{min-width:0;width:100%;max-width:1240px;margin:0;padding:9px 13px 12px;border:1px solid #655372;border-radius:10px}.booth-controls legend{font-weight:700;padding:0 5px}.booth-controls .controls{margin:3px 0 7px}.booth-controls p{margin:4px 0}.booth-panels a{display:inline-block;white-space:nowrap;margin:0 .45em .15em 0}
 .workshop-downloads { margin: 12px 0; border-block: 1px solid #49404e; }
 .workshop-downloads summary { width: fit-content; padding: 12px 2px; cursor: pointer; font-weight: 650; }
 .workshop-downloads nav { gap: 8px 22px; padding: 0 0 14px; }
@@ -105,11 +105,6 @@
 <dl id="details"></dl></details>
 <p id="panel-note" class="note"></p>
 </section>
-<fieldset class="booth-controls"><legend>DJ booth</legend>
-<div class="controls"><button id="booth-exterior" type="button">View from the crowd</button><button id="booth-interior" type="button">Look out from the booth</button></div>
-<p>The six-sided opening is centered between the speaker stacks. It measures about 68 × 23 in in side view. <a href="#B-D-074">One triangular panel</a> spans its upper edge. Earl’s sliding windows and posts remain in place.</p>
-<p class="booth-panels">Booth panels <span id="booth-links"></span></p>
-</fieldset>
 <div class="controls" style="margin-top:12px"><a href="/model/">Full-window model</a><button id="overall">Whole sheep</button><button id="focus">Focus selection</button><a href="assets/images/earl/earl-painted-panel-detail.jpg?v=rev13-sub-rack-1">Painted panel close-up</a><a data-panel-material data-finish="Matte black painted perforated mild steel" href="assets/images/materials/round-perforated-steel-reference.png">Bare steel reference photo</a></div>
 <details class="workshop-downloads">
   <summary>Downloads</summary>
@@ -137,7 +132,13 @@
 
 <details><summary>Vertex coordinates and comparison outline</summary><p class="note">World coordinates are in inches, with +X aft, +Y toward the passenger side and +Z up. Each outline shows one flat panel in its cutting orientation on 5 × 10 ft stock.</p><div class="tablewrap"><table><thead><tr><th>Vertex</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody id="vertex-coordinates"></tbody></table></div><svg id="comparison-shape" viewBox="0 0 600 330" aria-label="Comparison panel flat outline"></svg></details>
 </section></section>
-<section><div class="controls"><input id="search" aria-label="Find panel" placeholder="Find a panel by ID or name"><select id="region" aria-label="Filter region"><option value="">All regions</option></select><select id="side" aria-label="Filter side"><option value="">Both sides + center</option><option>Driver</option><option>Passenger</option><option>Center</option></select></div><p class="count" id="count"></p><div class="tablewrap"><table><thead><tr><th>ID</th><th>Panel</th><th>Blank inches</th><th>Area ft²</th></tr></thead><tbody id="rows"></tbody></table></div><p class="note">D = driver / party side, P = passenger side, C = center. B = body, C = collar, E = ear, F = face, H = head shell, K = hoof.</p><p class="note">Dimensions are measured from the concept model. Blank dimensions describe a flat bounding rectangle, not a cut pattern. The Earl register includes the dimensions and world coordinates of each outline. No cutting allowances or mounting holes have been added.</p></section></main>
+<section><div class="controls"><input id="search" aria-label="Find panel" placeholder="Find a panel by ID or name"><select id="region" aria-label="Filter region"><option value="">All regions</option></select><select id="side" aria-label="Filter side"><option value="">Both sides + center</option><option>Driver</option><option>Passenger</option><option>Center</option></select></div><p class="count" id="count"></p><div class="tablewrap"><table><thead><tr><th>ID</th><th>Panel</th><th>Blank inches</th><th>Area ft²</th></tr></thead><tbody id="rows"></tbody></table></div><p class="note">D = driver / party side, P = passenger side, C = center. B = body, C = collar, E = ear, F = face, H = head shell, K = hoof.</p><p class="note">Dimensions are measured from the concept model. Blank dimensions describe a flat bounding rectangle, not a cut pattern. The Earl register includes the dimensions and world coordinates of each outline. No cutting allowances or mounting holes have been added.</p></section>
+<fieldset class="booth-controls" id="booth-controls"><legend>DJ booth</legend>
+<div class="controls"><button id="booth-exterior" type="button">View from the crowd</button><button id="booth-interior" type="button">Look out from the booth</button></div>
+<p>The six-sided opening is centered between the speaker stacks. It measures about 68 × 23 in in side view. <a href="#B-D-074">One triangular panel</a> spans its upper edge. Earl’s sliding windows and posts remain in place.</p>
+<p class="booth-panels">Booth panels <span id="booth-links"></span></p>
+</fieldset>
+</main>
 <footer style="padding:24px 28px;border-top:1px solid #39303f;text-align:center"><a href="panels.html">Exterior panel materials selection &amp; weight study →</a></footer>
 <div id="panel-tooltip" class="panel-tooltip" role="tooltip" hidden></div>
 <script type="module" src="assets/vendor/model-viewer-4.1.0.min.js"></script>
@@ -355,6 +356,12 @@ function openLinkedView(){
  if(panel.id!==id)$('#viewer-status').textContent=`${id} was replaced by ${panel.id} · ${panel.name}.`;
  return true;
 }
+$('#booth-controls').addEventListener('click',event=>{
+ const control=event.target.closest('button,a');
+ if(!control || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+ model.scrollIntoView({block:'center'});
+ model.focus({preventScroll:true});
+});
 $('#booth-exterior').addEventListener('click',()=>viewBooth());
 $('#booth-interior').addEventListener('click',()=>viewBooth(true));
 window.addEventListener('hashchange',openLinkedView);
