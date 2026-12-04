@@ -17,13 +17,13 @@ test('homepage geometry carries both eye channels, selectable skin and registere
         const vertex = offset + j * 14, mode = bytes[vertex + 9];
         modes.add(mode);
         if (mode === 5) panelUVs.add(bytes.readUInt32LE(vertex + 10));
-        if (mode === 4) photoUVs.add(bytes.readUInt32LE(vertex + 10));
+        if (mode === 9) photoUVs.add(bytes.readUInt32LE(vertex + 10));
       }
       offset += 14 * vertices + 2 * indices;
     }
     assert.equal(offset, bytes.length);
   }
-  assert.deepEqual([...modes].sort(), [0,1,2,4,5,6,7,8,9]);
+  assert.deepEqual([...modes].sort(), [0,1,2,5,6,7,8,9]);
   assert.ok(photoUVs.size > 100);
   assert.ok(panelUVs.size > 100, "panel geometry must carry developed repeat coordinates");
   const model = resource('models/earl-animated-eyes.glb'), jsonSize = model.readUInt32LE(12);

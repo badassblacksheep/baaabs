@@ -26,10 +26,6 @@ def verify(model):
         geometry = {}
         for p in doc['meshes'][n['mesh']]['primitives']:
             material = doc['materials'][p['material']]
-            if material['name'] == 'Workshop_bus_Warning_cap_paint':
-                assert 'baseColorTexture' in material['pbrMetallicRoughness']
-                assert 'TEXCOORD_0' in p['attributes']
-                continue
             assert 'emissiveTexture' not in material and not any(material.get('emissiveFactor', []))
             assert max(material['pbrMetallicRoughness']['baseColorFactor'][:3]) < .04
             verts = read_accessor(model,p['attributes']['POSITION'])

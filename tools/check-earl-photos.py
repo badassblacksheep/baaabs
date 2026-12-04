@@ -16,7 +16,8 @@ def donor(model):
 def parts(model,node):
     # The aperture check verifies clipped triangle geometry and interpolated UVs
     # against this registered mesh. The historical survey uses its original indices.
-    mesh = node.get('extras', {}).get('aperture_source_mesh', node.get('mesh'))
+    extras = node.get('extras', {})
+    mesh = extras.get('aperture_source_mesh', extras.get('exterior_source_mesh', node.get('mesh')))
     return model.doc['meshes'][mesh]['primitives']
 def points(model,node):
     return read_accessor(model,parts(model,node)[0]['attributes']['POSITION']) + node.get('translation',[0,0,0])

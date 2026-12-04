@@ -20,7 +20,7 @@ def triangles(model, mesh, origin):
         normals = read_accessor(model, attrs['NORMAL'])
         uv = read_accessor(model, attrs['TEXCOORD_0'])
         rows = np.column_stack((points, normals, uv))
-        grouped.setdefault(p['material'], []).append(rows[read_accessor(model, p['indices']).reshape(-1, 3)])
+        grouped.setdefault(p.get('extras', {}).get('registration_material', p['material']), []).append(rows[read_accessor(model, p['indices']).reshape(-1, 3)])
     return {mat: np.concatenate(group) for mat, group in grouped.items()}
 
 

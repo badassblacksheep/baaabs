@@ -23,7 +23,8 @@ def geometry(model, before_apertures=False):
         matrix = parent @ node_matrix(node)
         mesh = node.get('mesh')
         if before_apertures:
-            mesh = node.get('extras', {}).get('aperture_source_mesh', mesh)
+            meta = node.get('extras', {})
+            mesh = meta.get('aperture_source_mesh', meta.get('exterior_source_mesh', mesh))
         if mesh is not None:
             vertices = np.vstack([transform_points(read_accessor(model,p['attributes']['POSITION']),matrix)
                                   for p in doc['meshes'][mesh]['primitives']])

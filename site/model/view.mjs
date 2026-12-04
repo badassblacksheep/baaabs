@@ -1,4 +1,4 @@
-import {openingControls} from './openings.mjs?v=rev13-earl-low-bay-1';
+import {openingControls} from './openings.mjs?v=rev13-earl-exterior-1';
 
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
@@ -6,6 +6,9 @@ const status = document.querySelector('#status');
 const views = {
   whole: {button: document.querySelector('#whole'), orbit: viewer.getAttribute('camera-orbit')},
   earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
+  front: {button: document.querySelector('#front'), orbit: '-101deg 83deg 6.7m', fov: '32deg', donor: true},
+  aft: {button: document.querySelector('#aft'), orbit: '104deg 82deg 6.7m', fov: '32deg', donor: true},
+  passenger: {button: document.querySelector('#passenger'), orbit: '173deg 84deg 15m', fov: '47deg', donor: true},
   entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
   driver: {button: document.querySelector('#driver'), orbit: '153deg 58deg 1.78m', fov: '47deg', interior: true},
   rear: {button: document.querySelector('#rear'), orbit: '-104deg 75deg 2.5m', fov: '50deg', interior: true},
@@ -22,7 +25,7 @@ function selectView(id) {
   for (const entry of materials) {
     let hide = false;
     if (view.underside) hide = !entry.underbody;
-    else if (id === 'earl' || id === 'entry' || view.interior) hide = !entry.donor;
+    else if (id === 'earl' || id === 'entry' || view.interior || view.donor) hide = !entry.donor;
     else if (id !== 'whole') hide = entry.sheet;
     if (hide === entry.hidden) continue;
     const {material, color, mode} = entry;
@@ -47,12 +50,15 @@ function ready() {
   views.entry.target = data?.entry_door?.target_m;
   openings?.dispose();
   openings = data?.opening_clips && openingControls(viewer, document.querySelector('#openings'), data.opening_clips);
+  views.front.target = data?.earl_exterior?.front_target_m;
+  views.aft.target = data?.earl_exterior?.aft_target_m;
   views.engine.target = data?.engine_bay?.target_m;
   views.underbody.target = data?.storage_bay?.target_m;
   views.rack.target = data?.sub_rack?.target_m;
   views.generator.target = data?.generator_hoist?.target_m;
   if (data?.survey_stations_world_x_m) {
     const [front,,,rear] = data.survey_stations_world_x_m;
+    views.passenger.target = [(front+rear)/2,1.5,0];
     views.earl.target = [(front+rear)/2,1.55,0];
   }
   materials = viewer.model.materials.filter(m => m.isLoaded).map(material => ({

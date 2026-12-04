@@ -1,5 +1,5 @@
-import {loadDonorPhoto} from '../donor-photo.mjs?v=rev13-earl-low-bay-1';
-import {loadPanelSkin, panelFragment, panelShader} from '../panel-skin.mjs?v=rev13-earl-low-bay-1';
+import {loadDonorPhoto} from '../donor-photo.mjs?v=rev13-earl-exterior-1';
+import {loadPanelSkin, panelFragment, panelShader} from '../panel-skin.mjs?v=rev13-earl-exterior-1';
 
 const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');

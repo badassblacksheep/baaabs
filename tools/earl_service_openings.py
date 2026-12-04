@@ -184,11 +184,18 @@ def install_service_openings(model):
 
     # Side emergency door locations are asymmetric. Register to Earl's driver
     # shop broadside and the curb-side panels in auction 08, respectively.
+    from earl_exterior import Skin, fit_rear
+    end = next(n for n in doc['nodes'] if n['name']=='Bus__Rear fascia')
+    rectify = fit_rear(Skin(model,[end],'Rear'))
+    # Average matching left/right edges after projective rectification of photo 09.
+    # This removes the old camera roll from the hatch and its horizontal hinge.
+    outer = np.array([rectify(p) for p in ([445,354],[728,343],[728,452],[444,462])])
+    width = np.mean(outer[[1,2],0])-np.mean(outer[[0,3],0])
+    bounds = [-width/2,width/2,float(outer[2:,1].mean()),float(outer[:2,1].mean())]
     specs = [
         ('driver','exits','Driver emergency exit',[-.153,.531,.947,2.636],0.,0.,[-.083,.467,1.951,2.602]),
         ('curb','exits','Curb emergency exit',[2.456,3.146,.944,2.635],0.,0.,[2.538,3.086,1.952,2.596]),
-        ('rear','exits','Rear emergency window',[-.756,.866,1.817,2.444],.080,-.030,
-         [-.750,.860,1.823,2.438]),
+        ('rear','exits','Rear emergency window',bounds,.090,0.,inset(bounds,.013)),
     ]
     # The hatch flanges extend from the photographed skirt edge up to the
     # hinge just above the storage opening. Start from the installed clear

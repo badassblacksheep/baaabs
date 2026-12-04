@@ -1,5 +1,4 @@
 """Fit Earl's four blacked-out warning lamps to the photographed front-cap mesh."""
-import copy
 import json
 
 import numpy as np
@@ -21,7 +20,7 @@ class FrontFace:
     def __init__(self, model):
         doc = model.doc
         fascia = next(n for n in doc['nodes'] if n['name'] == 'Bus__Front fascia')
-        part, = [p for p in doc['meshes'][fascia['mesh']]['primitives']
+        part, = [p for p in doc['meshes'][fascia.get('extras',{}).get('aperture_source_mesh',fascia['mesh'])]['primitives']
                  if doc['materials'][p['material']]['name'] == 'Workshop_bus_Shop_photographs']
         faces = read_accessor(model, part['indices']).reshape(-1, 3)
         self.material = part['material']
@@ -52,54 +51,6 @@ class FrontFace:
         if normal[0] >= 0:
             raise ValueError('Front warning lamp points into the cab')
         return self.sample(center), np.stack((right,np.cross(normal,right),normal))
-
-    def backing(self, model, landmark, origin, normal, material):
-        # The photograph already depicts the projecting visor. Replace its
-        # footprint on the fixed cab with a sliver of adjacent photographed
-        # cap paint, so orbiting the physical hood never reveals a second hood.
-        cx, cy, rx, ry, shear = landmark['silhouettePx']
-        theta = np.linspace(0,2*np.pi,41)[:-1]
-        ring = np.array([cx+rx*np.cos(theta)+shear*np.sin(theta), cy+ry*np.sin(theta)]).T
-        photo = PHOTOS['front']
-        pixels = self.uv*np.array(PHOTOS['atlasSize'])-photo['atlasOrigin']+photo['cropXYWH'][:2]
-        relevant = np.all((pixels.max(axis=1)>=ring.min(axis=0)) & (pixels.min(axis=1)<=ring.max(axis=0)),axis=1)
-        outline_edges = np.roll(ring,-1,axis=0)-ring
-        inward = np.column_stack((-outline_edges[:,1],outline_edges[:,0]))
-        verts, uv, faces = [], [], []
-        for corners, xyz in zip(pixels[relevant], self.points[relevant]):
-            # Clip individual fitted face triangles, preserving curved joins
-            # exactly. Just above the original mesh to avoid depth fighting.
-            basis = (corners[1:]-corners[:1]).T
-            if abs(np.linalg.det(basis)) < 1e-8:
-                continue
-            poly = corners
-            for a,side in zip(ring,inward):
-                distance = (poly-a) @ side
-                if np.all(distance>=0):
-                    continue
-                clipped = []
-                for j,d in enumerate(distance):
-                    k = (j+1)%len(poly)
-                    if d >= 0:
-                        clipped.append(poly[j])
-                    if (d>=0) != (distance[k]>=0):
-                        clipped.append(poly[j]+(poly[k]-poly[j])*(d/(d-distance[k])))
-                poly = np.asarray(clipped)
-                if len(poly)<3:
-                    break
-            if len(poly)<3:
-                continue
-            bary = np.linalg.solve(basis,(poly-corners[0]).T).T
-            offset = len(verts)
-            verts.extend(xyz[0]+bary@(xyz[1:]-xyz[0])-origin + .0003*normal)
-            source = poly.copy()
-            source[:,0] = landmark['cleanColumnPx'] + .04*(source[:,0]-cx)
-            uv.extend(atlas_uv(photo,source))
-            faces.extend((offset,offset+j,offset+j+1) for j in range(1,len(poly)-1))
-        return {'attributes': {'POSITION': model.accessor(np.asarray(verts).tolist(),3),
-                               'NORMAL': model.accessor(np.tile(normal,(len(verts),1)).tolist(),3),
-                               'TEXCOORD_0': model.accessor(np.asarray(uv).tolist(),2)},
-                'indices':model.accessor(np.ravel(faces).tolist(),1,True),'material':material}
 
     def back_distances(self, points, normal):
         """Project each back-rim vertex onto the fascia along the lamp axis."""
@@ -154,7 +105,7 @@ class Surface:
                 'indices': model.accessor(faces.ravel().tolist(),1,True), 'material':material}
 
 
-def lamp_mesh(model, face, center, radius, materials):
+def lamp_mesh(model, face, center, radius, materials, projection=None):
     origin, axes = face.fit(center)
     normal = axes[2]
     def ring(angle, r, depth):
@@ -184,7 +135,8 @@ def lamp_mesh(model, face, center, radius, materials):
     thickness = DESIGN['visorMetalM']
     # At the crown the visor projects furthest. Its lower wings taper back
     # beside the bezel, leaving the entire underside open.
-    forward = rim_z+DESIGN['visorProjectionM']*(.18+.82*np.maximum(0,np.sin(arch)))
+    reach = DESIGN['visorProjectionM'] if projection is None else projection
+    forward = rim_z+reach*(.18+.82*np.maximum(0,np.sin(arch)))
     rear = back(arch,inside)
     outer0,outer1 = ring(arch,inside+thickness,rear),ring(arch,inside+thickness,forward)
     inner0,inner1 = ring(arch,inside,rear),ring(arch,inside,forward)
@@ -217,15 +169,10 @@ def install_warning_lamps(model):
         materials[role] = len(doc['materials'])
         doc['materials'].append({'name':'Workshop_bus_Warning_'+role,'pbrMetallicRoughness':{
             'baseColorFactor':[*color,1.],'roughnessFactor':roughness,'metallicFactor':.0}})
-    cap_paint = copy.deepcopy(doc['materials'][face.material])
-    cap_paint['name'] = 'Workshop_bus_Warning_cap_paint'
-    materials['backing'] = len(doc['materials'])
-    doc['materials'].append(cap_paint)
     donor = next(n for n in doc['nodes'] if n['name'] == 'DONOR_BUS')
     for item in positions:
         name = 'Bus__Front warning lamp '+item['position']
         origin, normal, parts = lamp_mesh(model,face,item['centerPx'],radius,materials)
-        parts.append(face.backing(model,item,origin,normal,materials['backing']))
         mesh = len(doc['meshes'])
         doc['meshes'].append({'name':name,'primitives':parts})
         donor['children'].append(len(doc['nodes']))

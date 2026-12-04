@@ -1,0 +1,47 @@
+{
+  "sources": {
+    "shop": "IMG_8039.jpeg, registered 640 × 672 front crop of the shop atlas",
+    "auction": "Morton School District 214 auction 4108380. Repository photos 01, 06, 08, 09 and 15. Auction coordinates below use a 1200 px long edge.",
+    "parts": "https://nescobus.com/wp-content/themes/nesco-2018/pdf/HDX_Reference_Manual_Exterior_2012.12.20.pdf",
+    "brochure": "https://thomasbuiltbuses.com/content/uploads/2017/02/brochure-hdx-school-fall-2013-1.pdf",
+    "listing": "https://www.publicsurplus.com/sms/bsd%2Cwa/auction/view?auc=4108380"
+  },
+  "method": "Planar projective registration of fascia and curb skin landmarks. Solve independent rectifications for the normal and oblique views. Pair lamp centres across the two views, weight the less foreshortened elevation more heavily, and seat the resulting components on the triangulated bus. Rear visor reach is estimated by parallax against the oblique camera registered to both ends of the wheelbase, the curb exit and the rear panel. Hidden trim, grille and lens depths are visual estimates. Ignore overlays, cast shadows and reflections. Paint and printed markings are reconstructed separately.",
+  "front": {
+    "tiesShopTo01": [
+      [[147,425],[826,562]], [[498,425],[1052,548]], [[147,526],[825,673]], [[499,526],[1051,643]],
+      [[196,437],[868,572]], [[452,437],[1031,560]], [[325,469],[958,599]], [[327,567],[956,699]]
+    ],
+    "roadLights": [
+      ["outer headlamp", [73,564],[749,722],[571,565],[1079,672],26],
+      ["inner road lamp", [126,565],[804,715],[518,565],[1058,676],22],
+      ["turn signal", [110,468],[793,609],[536,466],[1068,585],24]
+    ]
+  },
+  "rear": {
+    "register09": [[377,329],[800,311],[818,679],[368,671]],
+    "crown09": [585,223],
+    "ties09To08": [
+      [[483,264],[143,282]],[[682,254],[216,261]],[[484,310],[141,314]],[[682,300],[216,293]],
+      [[510,529],[135,485]],[[653,526],[185,487]],[[654,595],[184,543]],[[510,594],[134,538]],
+      [[580,615],[157,556]],[[725,513],[210,477]]
+    ],
+    "visorCrown08": [[98,293],[110,291],[205,265],[224,258]],
+    "warningPairs": [
+      ["driver outer",[409,297],[117,313]],["driver inner",[449,297],[132,310]],
+      ["curb inner",[720,284],[226,285]],["curb outer",[767,281],[247,282]]
+    ],
+    "roadLights": [
+      ["turn arrow",[403,514],[99,475],[770,514],[229,477],17],
+      ["stop lamp",[441,515],[111,474],[725,513],[210,477],17],
+      ["reverse lamp",[402,566],[97,516],[770,568],[226,523],17],
+      ["tail lamp",[424,577],[104,521],[741,580],[210,533],10],
+      ["low reflector",[384,656],[90,580],[795,665],[231,605],8]
+    ]
+  },
+  "curb": {
+    "ties08": [[553,342],[476,330],[553,558],[467,560],[608,606],[941,546]],
+    "ties01": [[543,236],[455,258],[544,404],[455,412],[119,551],[404,633]],
+    "note": "Exit jamb upper and lower corners (forward/aft), then rear and front wheel hubs. In 01 use the corresponding four corners of the first regular sash. Use 08 for the rear service grille and aft fleet number, 01 for the forward fleet number. Rub rail height and grille depth are visual fits."
+  }
+}
