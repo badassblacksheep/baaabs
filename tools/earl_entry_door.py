@@ -196,14 +196,8 @@ def install_entry_door(model, cabin):
                 (x,1.618,-.450), (x,1.606,-.431), (x,1.58,-.425),
                 (x,1.195,-.425), (wall,1.195,-.425)]
         part(label+' grab rail',tube(path,.014),'aluminum')
-    # The opposite photographed skin is double-sided. Through the open
-    # doorway one sees the gray inner cab and the stepwell-side dash return
-    # (auction 02/03). Stop below the driver's low sliding window sill.
-    cab_front, cab_division = nose+.18, nose+.782
-    liner = block(cab_front,cab_division,landing_y,1.742,1.09,1.105)
-    liner += block(cab_division,back+1.45,landing_y,1.89,1.09,1.105)
-    liner += block(cab_front,cab_division,1.704,1.742,.975,1.09)
-    part('opposite cab inner kick panel', liner, 'trim')
+    # The registered cabin lining and driver's console finish the opposite wall.
+    cab_front = nose+.18
     # Extrude the sloping molded panel along X, between the stepwell and
     # windshield. The front side is under the windshield's lower gasket.
     dash = [(1.135,-1.137),(1.30,-1.137),(1.325,-1.11),(1.331,-1.07),

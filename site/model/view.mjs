@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev13-visible-perforations-1';
+import {openingControls} from './openings.mjs?v=rev13-earl-cockpit-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev13-visible-perforations-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev13-visible-perforations-1';
+import {earlFinish} from './paint/finish.mjs?v=rev13-earl-cockpit-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev13-earl-cockpit-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -20,7 +20,7 @@ const views = {
   passenger: {button: document.querySelector('#passenger'), orbit: '173deg 84deg 15m', fov: '47deg', donor: true},
   entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
   stepwell: {button: document.querySelector('#stepwell'), orbit: '-94deg 90deg 2.8m', fov: '34deg'},
-  driver: {button: document.querySelector('#driver'), orbit: '153deg 58deg 1.78m', fov: '47deg', interior: true},
+  driver: {button: document.querySelector('#driver'), orbit: '136deg 46deg 1.42m', fov: '49deg', interior: true},
   rear: {button: document.querySelector('#rear'), orbit: '-104deg 75deg 2.5m', fov: '50deg', interior: true},
   engine: {button: document.querySelector('#engine'), orbit: '89deg 111deg 2.2m', fov: '41deg', underside: true},
   underbody: {underside: true, button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},

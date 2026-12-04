@@ -1,0 +1,44 @@
+{
+  "basis": "Morton School District auction 4108380, original JPEG pixel coordinates from the top left. Photo 02 looks through the curb entrance, photo 03 looks down on the driver from the aisle. Photo 14 hides the cockpit behind the seats. No usable lens metadata. Metric estimates in the driver furniture frame: x aft from front bumper, y up from modeled landing, z towards driver's side from bus centerline.",
+  "registration": "Both poses use the same driver's side sliding window. In 02 the curb aperture and low step at a second depth constrain distance and focal length. In 03 the three points along the bottom of the window plus its three visible upright lines constrain pose. The upper corners in 03 are out of frame. Independent cockpit matches, window latches and the wheel outline in 03 are excluded from the camera fits.",
+  "window": {
+    "frontSillApproxM": [0.173, 0.660, 1.166],
+    "clearHeightEstimateM": 0.728,
+    "nominalWidthM": 0.72,
+    "foreAftTaper": 0.062,
+    "basis": "Metric reference is the existing driver sash's front clear-glass corner and height, originally registered to the broadside skin. Width is fitted, as photo 02 shows a wider glass aperture than the authored slider. Both are subject to field measurement."
+  },
+  "entry": {
+    "frontJambXM": 0.266,
+    "jambZM": -1.19,
+    "outboardNoseM": [0.291, 0.416, -1.195],
+    "basis": "Earliest tread front/outboard corner y is above ground. Both jambs and lateral offset are approximate outlines of the active HDX entry. Finished floor height and frame width come from the existing model."
+  },
+  "entryPhoto": {
+    "file": "02-entry-stairwell.jpg",
+    "sizePx": [768, 1024],
+    "focalPriorPx": 850,
+    "sillMidAftPx": [[376.2,384],[309.2,385.8]],
+    "headFrontMidAftPx": [[444,239],[373.3,241.3],[302.7,244.5]],
+    "jambLinesFrontAftPx": [[[590,200],[564,900]],[[178,200],[205,900]]],
+    "outboardNosePx": [544,908],
+    "wheelRimFrontAftExtremaPx": [[431.5,309],[371.5,382]]
+  },
+  "stationPhoto": {
+    "file": "03-driver-station.jpg",
+    "sizePx": [1280,960],
+    "focalPriorPx": 1000,
+    "sillFrontMidAftPx": [[628,385],[463,460.5],[248,566]],
+    "pointsOnUprightsFrontMidAftPx": [[649,3],[400,5],[48,96]],
+    "wheelRimBoundsCheckPx": [586,384,900,719]
+  },
+  "marks": {
+    "wheelCenter": [[401,346],[738,548]],
+    "upperRedRocker": [[396,403],[552,521]],
+    "seatForwardAisleWelt": [[367,398],[722,840]],
+    "dashAisleBrow": [[470,344],[1247,805]],
+    "aftWindowLatch": [[303,354],[222,505]],
+    "frontWindowLatch": [[446,348],[633,319]]
+  },
+  "limits": "Seat and dash picks are corresponding rounded edges with weaker localization than the wheel hub or red rocker. Skin thickness, sill position, edge distortion and unknown lenses limit absolute accuracy. The sensitivity study is a scale/pose perturbation envelope, not statistical confidence bounds."
+}

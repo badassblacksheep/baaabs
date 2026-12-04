@@ -113,3 +113,48 @@ for label, sign in (('Driver emergency exit',1),('Curb emergency exit',-1)):
         z = leaf['translation'][2]-np.sin(angle)*band[:,0]+np.cos(angle)*band[:,2]
         assert (sign*z).min() > (sign*sill[:,2]).max(), label+' clips its threshold'
 print('Verified walking thresholds at both side exits through the full outward swing.')
+
+# A positive fore/aft separation of the full vertex envelopes also bounds
+# every interior point of every triangle, including both curved windshield panes.
+from earl_cockpit_photos import CockpitPhotos, SOURCE as panel_marks
+from earl_cockpit_stereo import cameras, reconstruct, SOURCE as stereo_marks
+
+glazing = np.vstack([points(n.removeprefix('Bus__')) for n in fixtures
+                     if n.startswith('Bus__Windshield') and 'wiper' not in n])
+dash_names = ['Driver dashboard','Driver lower dash strip','Driver instrument cluster',
+              'Driver transmission selector','Driver ignition radio and diffusers',
+              'Driver warning monitor and dash switches','Driver parking brake valve','Driver side switch console']
+dash_points = np.vstack([points(n) for n in dash_names])
+separation = dash_points[:,0].min()-glazing[:,0].max()
+assert separation > .010, f'Dash/windshield envelope separation {separation:.4f} m'
+_, checks = reconstruct()
+assert checks['ray_separation_m']['wheelCenter'] < .012
+assert checks['ray_separation_m']['upperRedRocker'] < .012
+assert max(abs(checks['wheel_held_out_bounds_error_px'])) < 16
+assert max(CockpitPhotos().check().values()) < 5
+# These color-isolated faces are on the exported meshes. Their image locations
+# verify the generator uses the reconstructed anchors and the correct dash side.
+_, station = cameras()
+for label,material,pixel in [
+    ('Driver side switch console','switch_amber',stereo_marks['marks']['upperRedRocker'][1]),
+    ('Driver parking brake valve','brake_ivory',panel_marks['forwardControlsPx']['parkFace']),
+    ('Driver steering wheel and column','brushed_metal',stereo_marks['marks']['wheelCenter'][1])
+]:
+    mesh = doc['meshes'][fixtures['Bus__'+label]['mesh']]
+    prim, = [p for p in mesh['primitives'] if doc['materials'][p['material']]['name'].endswith(material)]
+    xyz = read_accessor(model,prim['attributes']['POSITION'])
+    center = (xyz.min(axis=0)+xyz.max(axis=0))/2
+    # Cabin mesh coordinates are local to the bumper and landing camera frame.
+    assert np.linalg.norm(station.project(center)-pixel) < 5, label
+brake = points('Driver parking brake valve').mean(axis=0)
+selector = points('Driver transmission selector').mean(axis=0)
+assert brake[2] < np.median(wheel[:,2]) and brake[1] < selector[1]
+for side in (-1,1):
+    housing = fixtures[f'Bus__Mirror {side} housing']
+    case,glass = doc['meshes'][housing['mesh']]['primitives']
+    mat = doc['materials'][glass['material']]
+    assert not mat['doubleSided'] and 'blue gray glass' in mat['name']
+    normals = read_accessor(model,glass['attributes']['NORMAL'])
+    assert normals[:,0].mean() > .6 and np.sign(normals[:,2].mean())==side
+    assert doc['materials'][case['material']]['name'].endswith('molded housing')
+print(f'Cockpit photo registration, controls and mirror faces verified. Dash/trim clears windshield envelope by at least {separation*1000:.1f} mm.')

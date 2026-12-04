@@ -1,0 +1,27 @@
+{
+  "basis": "Morton School District auction 4108380. Original JPEG coordinates, in pixels from the top left. Bounds are left, top, right, bottom. On the exterior the bounds cover the two-piece housing from the neck seam to the toe, excluding the support arm.",
+  "exteriorRegistration": "Per view, use the nearer front and rear rim centers, near outer headlamp and amber turn signal centers, driver windshield outer top/bottom glass corners, curb windshield outer top/bottom glass corners, then center mullion top/bottom. Both axles provide depth for camera resection. Intrinsics are estimated, and trim and wheel centers are approximate landmarks.",
+  "focalPriorPx": 1000,
+  "driverOblique": {
+    "file": "07-driver-side.jpg",
+    "sizePx": [1280,960],
+    "registrationPx": [[683,636],[1092,575],[431,619],[417,561],[461,351],[459,513],[325,378],[324,509],[385,364],[379,513]],
+    "driverHousingPx": [379,351,415,455],
+    "curbHousingPx": [241,382,264,460]
+  },
+  "curbOblique": {
+    "file": "01-front-entry-side.jpg",
+    "sizePx": [1280,960],
+    "registrationPx": [[456,741],[126,603],[798,771],[847,651],[1145,294],[1147,546],[756,228],[747,555],[1003,266],[1017,552]],
+    "curbHousingPx": [776,201,869,437],
+    "visibility": "The driver housing extends past the right edge."
+  },
+  "station": {
+    "file": "03-driver-station.jpg",
+    "lowerGlassBoundsPx": [743,124,849,226],
+    "lowerGlassBoundsCenterPx": [796,175],
+    "upperEdgeEndsCheckPx": [[750,124],[846,147]],
+    "registration": "Use the independent station camera from stereo.json. Fit the lower crossview glass bounds. Its oblique upper-edge endpoints are a held-out check."
+  },
+  "mount": "The head positions are fitted independently. The existing roof boot locations remain attached to the donor cap, with each arm swept to the new neck."
+}

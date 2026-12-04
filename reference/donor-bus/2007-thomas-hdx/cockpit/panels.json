@@ -1,0 +1,55 @@
+{
+  "basis": "Morton auction 4108380. Pixels refer to the original 1280 by 960 JPEGs, origin top left. Fits assume locally planar panels. Gauge bezel scale, switch pitch and row spacing are estimated and can be replaced by tape readings.",
+  "brow": {
+    "entryFaceEdgePx": [[464,344],[434,417]],
+    "stationUpperEdgePx": [[616,445],[652,430],[680,423],[730,422],[785,443],[830,467],[940,520],[1044,598],[1140,673],[1209,740],[1237,772],[1247,805]]
+  },
+  "clusterImage": "04-instrument-cluster.jpg",
+  "stationImage": "03-driver-station.jpg",
+  "cluster": {
+    "sizeEstimateM": [0.397, 0.196],
+    "cornersPx": [[91,213],[1267,209],[1226,779],[121,781]],
+    "marks": {
+      "oil": [[995,617],[249,319]],
+      "water": [[974,642],[263,494]],
+      "transmission": [[954,666],[278,658]],
+      "tach": [[1004,695],[533,598]],
+      "speed": [[1055,746],[817,580]],
+      "fuel": [[1147,750],[1085,317]],
+      "primaryAir": [[1119,777],[1070,496]],
+      "secondaryAir": [[1094,803],[1057,652]]
+    },
+    "checkMarks": ["water", "speed"],
+    "lcdPx": [677,349],
+    "resetPx": [1212,595]
+  },
+  "forwardControlsPx": {
+    "lampMonitor": [692,477],
+    "selectorDisplay": [916,580],
+    "parkFace": [840,693],
+    "keyCylinder": [890,726],
+    "radio": [954,797],
+    "rightDiffuser": [1031,893]
+  },
+  "seatCloth": {
+    "file":"seat-cloth.png",
+    "cropXYWH":[425,762,72,72],
+    "description":"A clean patch of the driver's cushion in photo 03, mirrored on both axes and normalized to remove baked lighting. Repeating span is estimated.",
+    "repeatM":0.100
+  },
+  "wheelSpokesPx": [{"rim": [[633, 464], [728, 495], [682, 569], [611, 501]], "cutout": [[638, 493], [703, 510], [681, 546], [633, 505]]}, {"rim": [[779, 532], [825, 650], [810, 686], [733, 606]], "cutout": [[779, 575], [792, 615], [786, 639], [758, 602]]}],
+  "pedals": [
+    {"type":"service","centerPx":[786,757],"heightEstimateM":0.168,"sizeEstimateM":[0.092,0.084]},
+    {"type":"accelerator","centerPx":[851,827],"heightEstimateM":0.115,"sizeEstimateM":[0.054,0.147]}
+  ],
+  "side": {
+    "pitchEstimateM": 0.046,
+    "rowSpacingEstimateM": 0.060,
+    "upperFrontFirstPx": [[575,509],[552,521],[532,533],[510,543],[488,554],[465,567],[439,582],[413,598],[388,614]],
+    "lowerFrontFirstPx": [[587,531],[567,545],[547,557],[525,569],[503,582],[480,595],[456,607],[432,622],[406,637]],
+    "redUpperIndex": 1,
+    "pilotPx": [590,499],
+    "aftRotariesPx": [[363,630],[327,639]],
+    "ventEndsPx": [[476,505],[568,457]]
+  }
+}

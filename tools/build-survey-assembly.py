@@ -19,6 +19,7 @@ from earl_storage_bay import install_storage_bay
 from earl_engine_bay import install_engine_bay
 from earl_cabin_furniture import install_cabin_furniture
 from earl_exterior import install_exterior
+from earl_mirrors import install_mirrors
 from earl_openings import install_openings
 from earl_rear_joint import install_rear_joint
 from earl_warning_lamps import install_warning_lamps
@@ -233,6 +234,7 @@ if __name__ == '__main__':
         install_underbody(model, underbody)
         install_openings(model, underbody['cabin'])
         install_exterior(model)
+        install_mirrors(model)
         install_cabin_furniture(model)
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
