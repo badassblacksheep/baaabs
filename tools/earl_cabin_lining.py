@@ -5,6 +5,7 @@ import numpy as np
 
 from dj_booth import add_material, read_accessor
 from earl_apertures import SURFACES
+from field10 import INCH, reading
 from field10_assembly import flat_primitive
 
 
@@ -37,11 +38,17 @@ def clip_height(triangles, height, above=True):
     return np.concatenate(result)
 
 
-def cabin_primitive(model, triangles, material):
+def cabin_primitive(model, triangles, material, springline, crown_scale):
     rows, indices = np.unique(triangles.reshape(-1,6).round(8), axis=0, return_inverse=True)
     outward = rows[:,3:6]
     outward /= np.linalg.norm(outward, axis=1, keepdims=True)
     positions = rows[:,:3] - INSET_M*outward
+    # Fit the interior crown to the surveyed headroom above the springline.
+    # Apply the same map to both end linings so they still meet the ceiling.
+    roof = positions[:,1] > springline
+    positions[roof,1] = springline + (positions[roof,1] - springline) * crown_scale
+    outward[roof,1] /= crown_scale
+    outward[roof] /= np.linalg.norm(outward[roof], axis=1, keepdims=True)
     faces = indices.reshape(-1,3)[:,::-1]
     tri = positions[faces]
     area2 = np.linalg.norm(np.cross(tri[:,1]-tri[:,0], tri[:,2]-tri[:,0]), axis=1)
@@ -90,11 +97,15 @@ def install_cabin_lining(model):
                 faces = clip_height(faces, sill)
             groups['wall'].append(faces)
 
+    ceiling = np.concatenate(groups['ceiling'])
+    crown = np.max(ceiling[:,:,1] - INSET_M * ceiling[:,:,4])
+    springline = floor_y + reading('INT-004') * INCH
+    crown_scale = (floor_y + reading('INT-003') * INCH - springline) / (crown - springline)
     parts = []
     for finish, color in FINISHES.items():
         slot = add_material(model, 'Workshop_bus_Cabin_'+finish.replace(' ','_'), color, .78)
         doc['materials'][slot]['doubleSided'] = False
-        parts.append(cabin_primitive(model,np.concatenate(groups[finish]),slot))
+        parts.append(cabin_primitive(model,np.concatenate(groups[finish]),slot,springline,crown_scale))
     # Close the strip between the flat subfloor and the curved inner sheets.
     # Their cut lower edges already stop at the entrance and side door jambs.
     lo, hi = floor_points.min(axis=0), floor_points.max(axis=0)

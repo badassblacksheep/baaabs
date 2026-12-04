@@ -11,6 +11,7 @@ import numpy as np
 
 from dj_booth import add_material, block, read_accessor
 from dj_panel_layout import node_matrix, transform_points
+from field10 import INCH, rail
 from field10_assembly import new_mesh
 
 
@@ -50,7 +51,7 @@ def tube(path, radius):
     return faces
 
 
-def install_entry_door(model):
+def install_entry_door(model, cabin):
     doc, nodes = model.doc, model.doc['nodes']
     donor = next(n for n in nodes if n['name'] == 'DONOR_BUS')
     by_name = {n['name']:n for n in nodes if n.get('name','').startswith('Bus__')}
@@ -161,14 +162,16 @@ def install_entry_door(model):
         part(label+' tall glass', [[(left,.219,-.001), (left,height-.055,-.001),
                                     (right,height-.055,-.001), (right,.219,-.001)]], 'glass', hinge)
 
-    # Three black treads lead to the original cabin floor, with a functional
-    # void through the large flat underside mesh. The top landing overlaps
-    # the inboard cut edge and is above both surveyed chassis rail flanges.
+    # The three lower treads stay outboard of the rail. Only the landing
+    # crosses its upper flange, then meets the edge of the cut cabin floor.
     xa, xb = front+.025, back-.025
     floor = by_name['Bus__Underside']
     landing_y = float(world(floor,doc['meshes'][floor['mesh']]['primitives'][0])[:,1].max())
     y = np.linspace(sill+.031,landing_y,4)
-    z = np.array([-1.195,-.932,-.671,-.421,-.273])
+    riser_depth = .010
+    rail_outer = -rail('front')[0] / 2
+    last_riser = rail_outer - cabin['upperRiserToRailGapIn'] * INCH - riser_depth
+    z = np.r_[np.linspace(-1.195, last_riser, len(y)), -.273]
     treads, risers, nosings, cheeks = [], [], [], []
     for i,level in enumerate(y):
         treads += block(xa,xb,level-.018,level,z[i],z[i+1])
@@ -177,7 +180,7 @@ def install_entry_door(model):
             treads += block(xa+.004,xb-.004,level,level+.002,groove,groove+.004)
         nosings += block(xa,xb,level-.009,level+.0024,z[i]-.002,z[i]+.040)
         if i:
-            risers += block(xa,xb,y[i-1]-.016,level-.009,z[i],z[i]+.010)
+            risers += block(xa,xb,y[i-1]-.016,level-.009,z[i],z[i]+riser_depth)
         for x in (xa-.008,xb):
             cheeks += block(x,x+.008,level-.022,landing_y+.105,z[i],z[i+1])
     part('ribbed step treads and landing', treads,'rubber')
@@ -219,6 +222,7 @@ def install_entry_door(model):
     scene = doc['scenes'][doc.get('scene',0)]
     scene.setdefault('extras',{})['entry_door'] = {
         'target_m':[mid,1.41,-1.16], 'open_clear_m':OPEN_CLEAR,
+        'section_target_m':[mid, float((y[0]+landing_y)/2), float((z[0]+z[-1])/2)],
         'source':'Thomas HDX operator manual 6.1; Morton 4108380 photos 01 and 02',
         'fit':'Frame, hinges and stair dimensions photo-fitted to donor nose and cabin floor.'}
-    return [('curb',front,back,sill,2.75), ('floor',front,back,z[0],z[-2])]
+    return [('curb',front,back,sill,2.75), ('floor',xa-.008,xb+.008,z[0],z[-1])]

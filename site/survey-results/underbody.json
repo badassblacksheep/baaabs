@@ -15,7 +15,12 @@
   "rail": {
     "railTransitionFromRearAxleIn": [-12, 12]
   },
+  "cabin": {
+    "finishedFloorAboveGroundIn": 44,
+    "upperRiserToRailGapIn": 0.5
+  },
   "basis": {
+    "cabin": "Provisional visual fit. The 1996 Washington school-bus study (Floor height comparison) gives 44–46 inches as typical for rear-engine buses. Use its lower end with the owner's observation. The half-inch lateral allowance between the finished upper riser and front rail is an assumed modeling gap. Neither dimension has been measured on Earl.",
     "insideDimensions": "Seller's approximate clear dimensions for this VIN in auction 4108380.",
     "placement": "The paired driver-side door outlines in IMG_8037.jpeg register near 183 and 276 inches aft of the front bumper. Center the 91-inch box between them. Door head, jamb and floor rib pitch are photo estimates.",
     "elevation": "Use CH-006 for the lower flange and subtract the seller's 11-inch under-rail clearance. The 19-inch floor crest is inferred. CH-006 has no recorded longitudinal station.",

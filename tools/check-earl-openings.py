@@ -84,3 +84,32 @@ for angle in np.linspace(0.,leaf['extras']['earlMotion']['angle'],31):
     bottom = origin[1]+(relative[:,0]*math.sin(angle)+relative[:,1]*math.cos(angle)).min()
     assert bottom > max(bench[:,1].max(),shelf[:,1].max())
 print('Verified cabin floor bearings, driver controls and rear exit swing above the bench and sill.')
+
+# Both stationary thresholds meet the slab across the full side opening.
+# Sweep the moving lower door skin past the outermost edge of each threshold.
+slab = points('Underside')
+for label, sign in (('Driver emergency exit',1),('Curb emergency exit',-1)):
+    leaf = fixtures['Bus__'+label]
+    sill = points(label+' threshold')
+    walk = sill[np.isclose(sill[:,1],floor,atol=1e-6)]
+    a,b,_,_ = leaf['extras']['opening_m']
+    np.testing.assert_allclose([walk[:,0].min(),walk[:,0].max()], [a,b], atol=1e-6)
+    np.testing.assert_allclose((sign*walk[:,2]).min(), (sign*slab[:,2]).max(), atol=1e-6)
+    jamb = points(label+' jamb')
+    np.testing.assert_allclose([sill[:,1].min(),sill[:,1].max()], [jamb[:,1].min(),floor], atol=1e-6)
+    # Clip all door triangles to the height band swept by the fixed apron.
+    # The rotation axis is vertical, so their height is constant during travel.
+    band = []
+    for p in doc['meshes'][leaf['mesh']]['primitives']:
+        xyz = read_accessor(model,p['attributes']['POSITION'])
+        for face in xyz[read_accessor(model,p['indices']).reshape(-1,3)]:
+            height = face[:,1]+leaf['translation'][1]
+            band.extend(face[height<=floor])
+            for i,j in ((0,1),(1,2),(2,0)):
+                if (height[i]-floor)*(height[j]-floor) < 0:
+                    band.append(face[i]+(face[j]-face[i])*((floor-height[i])/(height[j]-height[i])))
+    band = np.asarray(band)
+    for angle in np.linspace(0,leaf['extras']['earlMotion']['angle'],101):
+        z = leaf['translation'][2]-np.sin(angle)*band[:,0]+np.cos(angle)*band[:,2]
+        assert (sign*z).min() > (sign*sill[:,2]).max(), label+' clips its threshold'
+print('Verified walking thresholds at both side exits through the full outward swing.')

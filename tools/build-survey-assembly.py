@@ -40,8 +40,7 @@ RELEASE = json.loads((ROOT / 'site/assets/vehicle-release.json').read_text())
 LAYOUT = ROOT / 'site/assets/earl-panel-layout.json'
 
 
-def install_underbody(model):
-    design = json.loads((ROOT/'site/survey-results/underbody.json').read_text())
+def install_underbody(model, design):
     install_chassis_rails(model, design['rail'])
     storage = install_storage_bay(model, design['bay'])
     scene = model.doc['scenes'][model.doc.get('scene', 0)]
@@ -230,8 +229,9 @@ if __name__ == '__main__':
         install_earl_photos(model)
         install_rear_joint(model)
         install_warning_lamps(model)
-        install_underbody(model)
-        install_openings(model)
+        underbody = json.loads((ROOT/'site/survey-results/underbody.json').read_text())
+        install_underbody(model, underbody)
+        install_openings(model, underbody['cabin'])
         install_exterior(model)
         install_cabin_furniture(model)
         install_generator_hoist(model)

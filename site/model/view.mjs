@@ -1,4 +1,4 @@
-import {openingControls} from './openings.mjs?v=rev13-earl-exterior-1';
+import {openingControls} from './openings.mjs?v=rev13-earl-stepwell-1';
 
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
@@ -10,6 +10,7 @@ const views = {
   aft: {button: document.querySelector('#aft'), orbit: '104deg 82deg 6.7m', fov: '32deg', donor: true},
   passenger: {button: document.querySelector('#passenger'), orbit: '173deg 84deg 15m', fov: '47deg', donor: true},
   entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
+  stepwell: {button: document.querySelector('#stepwell'), orbit: '-94deg 90deg 2.8m', fov: '34deg'},
   driver: {button: document.querySelector('#driver'), orbit: '153deg 58deg 1.78m', fov: '47deg', interior: true},
   rear: {button: document.querySelector('#rear'), orbit: '-104deg 75deg 2.5m', fov: '50deg', interior: true},
   engine: {button: document.querySelector('#engine'), orbit: '89deg 111deg 2.2m', fov: '41deg', underside: true},
@@ -24,7 +25,8 @@ function selectView(id) {
   const view = views[id];
   for (const entry of materials) {
     let hide = false;
-    if (view.underside) hide = !entry.underbody;
+    if (id === 'stepwell') hide = !entry.stepwell;
+    else if (view.underside) hide = !entry.underbody;
     else if (id === 'earl' || id === 'entry' || view.interior || view.donor) hide = !entry.donor;
     else if (id !== 'whole') hide = entry.sheet;
     if (hide === entry.hidden) continue;
@@ -48,6 +50,7 @@ function ready() {
   views.driver.target = data?.cabin_furniture?.driver_target_m;
   views.rear.target = data?.cabin_furniture?.rear_target_m;
   views.entry.target = data?.entry_door?.target_m;
+  views.stepwell.target = data?.entry_door?.section_target_m;
   openings?.dispose();
   openings = data?.opening_clips && openingControls(viewer, document.querySelector('#openings'), data.opening_clips);
   views.front.target = data?.earl_exterior?.front_target_m;
@@ -63,6 +66,7 @@ function ready() {
   }
   materials = viewer.model.materials.filter(m => m.isLoaded).map(material => ({
     material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
+    stepwell: /^Workshop_bus_(Chassis_|Entry_(rubber|aluminum)$)/.test(material.name),
     underbody: /^Workshop_bus_(Chassis|Bay|Wheel|Engine)_/.test(material.name),
     donor: material.name.startsWith('Workshop_bus_'), sheet: material.name.startsWith('Panel_'), hidden: false
   }));

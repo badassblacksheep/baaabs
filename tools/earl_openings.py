@@ -7,16 +7,21 @@ from earl_entry_door import install_entry_door
 from earl_service_openings import install_service_openings
 from earl_windows import install_earl_windows
 from earl_windshield import install_windshield
+from field10 import INCH
 
 
 CLIPS = {'entry': 'Passenger entrance', 'windows': 'Window sashes',
          'exits': 'Emergency exits', 'bays': 'Luggage hatches'}
 
 
-def install_openings(model):
+def install_openings(model, cabin):
+    floor = next(n for n in model.doc['nodes'] if n['name'] == 'Bus__Underside')
+    mesh = model.doc['meshes'][floor['mesh']]
+    local_top = max(model.doc['accessors'][p['attributes']['POSITION']]['max'][1] for p in mesh['primitives'])
+    floor['translation'][1] = cabin['finishedFloorAboveGroundIn'] * INCH - local_top
     # Each builder samples the uncut, registered donor before the shell is trimmed.
-    outlines = []
-    for install in (install_entry_door, install_earl_windows, install_service_openings, install_windshield):
+    outlines = install_entry_door(model, cabin)
+    for install in (install_earl_windows, install_service_openings, install_windshield):
         outlines.extend(install(model))
     cut_apertures(model, outlines)
     install_cabin_lining(model)

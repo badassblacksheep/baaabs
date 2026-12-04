@@ -168,6 +168,27 @@ def install_leaf(model, spec, glass, backing, rubber, hardware):
     base_name = 'Bus__'+label
     root = next(n for n in model.doc['nodes'] if n['name']=='DONOR_BUS')
     root['children'].append(mesh(base_name+' jamb', {rubber:gap}, origin, {'service_role':'jamb'}))
+    if not rear and not is_bay:
+        doc = model.doc
+        # The outline traced on the outside includes the door's lower skirt.
+        # Bridge the aisle slab to the inside of the closed door at walking
+        # height. A recessed apron closes the exposed floor edge below it.
+        floor = next(n for n in doc['nodes'] if n['name'] == 'Bus__Underside')
+        slab = doc['meshes'][floor['mesh']]['primitives'][0]
+        extent = doc['accessors'][slab['attributes']['POSITION']]
+        floor_y = floor['translation'][1] + extent['max'][1]
+        floor_z = floor['translation'][2] + extent['max' if sign > 0 else 'min'][2]
+        low_a, low_b, top_b, top_a = surface_points(
+            source, axes, [(a,c), (b,c), (b,floor_y), (a,floor_y)]
+        ) - depth - .006*outward
+        walk = np.array([[a,floor_y,floor_z], [b,floor_y,floor_z], top_b, top_a])
+        apron = np.array([low_a, top_a, top_b, low_b])
+        # Winding faces the walking surface upward and the apron outward.
+        if sign > 0:
+            walk, apron = walk[::-1], apron[::-1]
+        root['children'].append(mesh(base_name+' threshold',
+                                     {hardware:[polygon_face(walk)], backing:[polygon_face(apron)]},
+                                     origin, {'service_role':'threshold'}))
     motion = {'group':group,'axis':axis,'angle':float(np.deg2rad(angle))}
     root['children'].append(mesh(base_name, skin, origin, {'earlMotion':motion,'service_role':'leaf',
         'surface':surface,'opening_m':list(bounds)}))

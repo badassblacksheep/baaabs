@@ -48,6 +48,12 @@ for name,clouds in before.items():
         # Only the skirt's bottom row rises to meet the back panel at the bumper.
         fixed_height = source[:,1] > source[:,1].min()+2e-6 if 'lower skin' in name else slice(None)
         geometry['close'](source[fixed_height,1],result[fixed_height,1])
+    elif name == 'Bus__Underside':
+        # The active floor moves vertically as one surface before the step cut.
+        source, = clouds
+        result, = after[name]
+        geometry['close'](source[:,[0,2]], result[:,[0,2]])
+        geometry['close'](source[:,1]-source[:,1].max(), result[:,1]-result[:,1].max())
     elif name == 'Bus__Rear fascia':
         source, = clouds
         result, = after[name]
