@@ -1,5 +1,10 @@
 import {openingControls} from './openings.mjs?v=rev13-earl-badges-1';
 
+import {earlFinish} from './paint/finish.mjs?v=rev13-earl-badges-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev13-earl-badges-1';
+
+const paintButton = document.querySelector('#paint-black');
+const donorControls = document.querySelector('#openings');
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
 const status = document.querySelector('#status');
@@ -22,6 +27,18 @@ const views = {
 };
 let materials = [];
 let openings;
+let finish;
+let black = false;
+
+paintButton.addEventListener('click', () => {
+  finish ??= earlFinish(viewer);
+  black = !black;
+  finish.show(black);
+  paintButton.setAttribute('aria-pressed', String(black));
+  if (black) playIntro();
+  else stopIntro();
+});
+window.addEventListener('pagehide', stopIntro);
 
 function selectView(id) {
   const view = views[id];
@@ -38,6 +55,11 @@ function selectView(id) {
     entry.hidden = hide;
   }
   openings?.view(id);
+  paintButton.hidden = id !== 'earl';
+  if (!openings || id === 'earl') donorControls.hidden = paintButton.hidden;
+  const showPaint = id === 'earl' || view.donor || id === 'entry' || view.interior;
+  finish?.show(black && Boolean(showPaint));
+  if (!showPaint) stopIntro();
   if (id === 'whole') window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
   viewer.cameraOrbit = view.orbit;
@@ -46,7 +68,16 @@ function selectView(id) {
   for (const [key, {button}] of Object.entries(views)) button.setAttribute('aria-pressed', String(key === id));
 }
 
+function resetPaint() {
+  finish?.dispose();
+  finish = undefined;
+  black = false;
+  paintButton.setAttribute('aria-pressed', 'false');
+  stopIntro();
+}
+
 function ready() {
+  resetPaint();
   const gltf = viewer.originalGltfJson;
   const data = gltf.scenes[gltf.scene ?? 0].extras;
   views.driver.target = data?.cabin_furniture?.driver_target_m;
@@ -84,6 +115,7 @@ function ready() {
 for (const [key, {button}] of Object.entries(views)) button.addEventListener('click', () => selectView(key));
 viewer.addEventListener('load', ready);
 viewer.addEventListener('error', () => {
+  resetPaint();
   openings?.dispose();
   document.querySelector('#openings').hidden = true;
   controls.hidden = true;

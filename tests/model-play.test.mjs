@@ -32,15 +32,26 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
   const skin = part('Workshop_bus_Shop_photographs');
   const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, rail, steps, sideSheet, bay, wheel, engine, skin]},
     originalGltfJson: {scenes: [{extras: {entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
-  const elements = {'#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
-  runInNewContext(read('model/view.mjs').replace(/^import .*;$/m, ''), {document: {querySelector: key => elements[key]}, location: {hash: '#rack'}, window: {}});
+  const paintButton = control();
+  const finish = {show(on) { this.on = on; }, dispose() {}};
+  let plays = 0;
+  const elements = {'#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
+  runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location: {hash: '#rack'}, window: control(),
+    earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
+  assert.match(read('model/index.html'), /id="paint-black"[^>]*hidden>Paint it Black</);
   viewer.load();
   assert.equal(viewer.cameraTarget, '-1m 2m 1.5m');
   assert.equal(panel.mode, 'BLEND');
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3], 0);
   elements['#generator'].click();
   assert.equal(viewer.cameraTarget,'1m 1.5m -1.7m');
+  assert.ok(paintButton.hidden);
   elements['#donor'].click();
+  assert.equal(paintButton.hidden, false);
+  paintButton.click();
+  assert.equal(finish.on, true);
+  assert.equal(plays, 1);
+  assert.equal(paintButton['aria-pressed'], 'true');
   assert.equal(panel.mode,'BLEND');
   assert.equal(elements['#donor']['aria-pressed'],'true');
   for (const [id, target] of [['driver','-5.4m 1.7m 0.5m'], ['rear','4m 1.6m 0m']]) {
@@ -55,7 +66,10 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
     assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
     assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],1);
   }
+  assert.equal(finish.on, true);
+  assert.ok(paintButton.hidden);
   elements['#engine'].click();
+  assert.equal(finish.on, false);
   assert.equal(viewer.cameraTarget,'3.7m 0.52m -0.2m');
   assert.equal(engine.pbrMetallicRoughness.baseColorFactor[3],1);
   assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],0);
@@ -71,6 +85,14 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
   elements['#whole'].click();
   assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],1);
   assert.equal(viewer.cameraOrbit, 'home orbit');
+  assert.equal(finish.on, false);
+  elements['#donor'].click();
+  assert.equal(finish.on, true);
+  paintButton.click();
+  assert.equal(finish.on, false);
+  assert.equal(plays, 1);
+  assert.equal(paintButton['aria-pressed'], 'false');
+  elements['#whole'].click();
   assert.equal(panel.mode, 'MASK');
   assert.deepEqual([...panel.pbrMetallicRoughness.baseColorFactor], color);
 });

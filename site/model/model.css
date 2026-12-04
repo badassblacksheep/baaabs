@@ -12,6 +12,7 @@ nav, #openings { pointer-events: auto; display: flex; flex-wrap: wrap; justify-c
 #openings[hidden], [hidden] { display: none; }
 button { min-height: 44px; padding: .4rem .85rem; font-size: .875rem; background: transparent; color: inherit; border: 0; border-radius: inherit; cursor: pointer; }
 button[aria-pressed="true"] { color: #19171b; background: #e9dce6; }
+#paint-black::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .4em; border: 1px solid #a19ca5; border-radius: 50%; background: linear-gradient(145deg, #76747b, #101014 49%, #08080a 72%, #343339); }
 :focus-visible { outline: 2px solid #ff90ca; outline-offset: 2px; }
 #status, noscript p { left: 50%; transform: translateX(-50%); padding: .6rem 1rem; margin: 0; font-size: .875rem; text-align: center; }
 #status a, noscript a { color: inherit; }
