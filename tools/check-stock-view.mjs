@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
     for (const file of candidates) {
       if (!(await stat(file).catch(() => null))?.isFile()) continue;
       const mime = {'.mjs':'text/javascript', '.js':'text/javascript', '.html':'text/html', '.css':'text/css',
-        '.json':'application/json', '.glb':'model/gltf-binary'}[path.extname(file)] || 'application/octet-stream';
+        '.json':'application/json', '.glb':'model/gltf-binary', '.svg':'image/svg+xml'}[path.extname(file)] || 'application/octet-stream';
       res.setHeader('Content-Type', mime);
       res.setHeader('Content-Length', (await stat(file)).size);
       const stream = createReadStream(file);
@@ -118,6 +118,10 @@ try {
     return originals.length;
   })()`);
   assert.equal(count, 206, 'registered proxy materials');
+  const signsVisible = visible => ['Front', 'Rear'].map(end =>
+    `inspection.scene.model.getObjectByName('${end}_WOOL_BUS')?.visible === ${visible}`).join(' && ');
+  await until(signsVisible(true), 'the WOOL BUS signs on the assembled vehicle', 15);
+  assert.ok(await evaluate("document.querySelector('#whole img[alt=baaabs]')?.naturalWidth > 0"), 'baaabs wordmark loaded');
   const changedPixels = await evaluate(`(async () => {
     const {v,scene,originals}=inspection;
     async function frame() {
@@ -178,7 +182,9 @@ try {
     return cuts.every(mesh=>mesh.material.opacity===0);
   })()`);
   assert.ok(hidden, 'the donor-only control hides the streamed geometry');
+  assert.ok(await evaluate(signsVisible(false)), 'stock Earl has no WOOL BUS lettering');
   await evaluate("document.querySelector('#whole').click(); inspection.v.jumpCameraToGoal()");
+  assert.ok(await evaluate(signsVisible(true)), 'baaabs restores the black finish and lettering');
   await until('inspection.cuts().length === 0', 'whole-sheep detail eviction', 15);
   // Sample the actual glTF nodes after clicking, including the two opposing hinges.
   await evaluate(`(() => {

@@ -13,7 +13,7 @@ test('the standalone viewer uses the active release and the local viewer bundle'
   assert.match(read('the_build.html'), /href="\/model\/"/);
 });
 
-test('the rack deep link reveals the cradle, and Whole sheep restores the materials and camera', () => {
+test('the rack deep link reveals the cradle, and the baaabs view restores the assembly with glossy Earl', () => {
   function control() {
     return {addEventListener(event, callback) { this[event] = callback; },
       setAttribute(key, value) { this[key] = value; }};
@@ -33,10 +33,11 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
   const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, rail, steps, sideSheet, bay, wheel, engine, skin]},
     originalGltfJson: {scenes: [{extras: {entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
   const paintButton = control();
-  const finish = {show(on) { this.on = on; }, dispose() {}};
+  const finish = {show(on) { this.on = on; }, dispose() { this.on = false; }};
   let plays = 0;
   const elements = {'#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
-  runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location: {hash: '#rack'}, window: control(),
+  const location = {hash: '#rack'};
+  runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location, window: control(),
     earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
   assert.match(read('model/index.html'), /id="paint-black"[^>]*hidden>Paint it Black</);
   viewer.load();
@@ -85,7 +86,7 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
   elements['#whole'].click();
   assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],1);
   assert.equal(viewer.cameraOrbit, 'home orbit');
-  assert.equal(finish.on, false);
+  assert.equal(finish.on, true);
   elements['#donor'].click();
   assert.equal(finish.on, true);
   paintButton.click();
@@ -93,6 +94,15 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
   assert.equal(plays, 1);
   assert.equal(paintButton['aria-pressed'], 'false');
   elements['#whole'].click();
+  assert.equal(finish.on, true);
   assert.equal(panel.mode, 'MASK');
   assert.deepEqual([...panel.pbrMetallicRoughness.baseColorFactor], color);
+  location.hash = '';
+  viewer.load();
+  assert.equal(elements['#whole']['aria-pressed'], 'true');
+  assert.equal(finish.on, true);
+  assert.equal(plays, 1);
+  elements['#donor'].click();
+  assert.equal(finish.on, false);
+  assert.equal(paintButton['aria-pressed'], 'false');
 });

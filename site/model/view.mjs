@@ -28,14 +28,18 @@ const views = {
 let materials = [];
 let openings;
 let finish;
-let black = false;
+let donorBlack = false;
+
+function showBlack(on) {
+  if (on) finish ??= earlFinish(viewer);
+  finish?.show(on);
+}
 
 paintButton.addEventListener('click', () => {
-  finish ??= earlFinish(viewer);
-  black = !black;
-  finish.show(black);
-  paintButton.setAttribute('aria-pressed', String(black));
-  if (black) playIntro();
+  donorBlack = !donorBlack;
+  showBlack(donorBlack);
+  paintButton.setAttribute('aria-pressed', String(donorBlack));
+  if (donorBlack) playIntro();
   else stopIntro();
 });
 window.addEventListener('pagehide', stopIntro);
@@ -57,9 +61,9 @@ function selectView(id) {
   openings?.view(id);
   paintButton.hidden = id !== 'earl';
   if (!openings || id === 'earl') donorControls.hidden = paintButton.hidden;
-  const showPaint = id === 'earl' || view.donor || id === 'entry' || view.interior;
-  finish?.show(black && Boolean(showPaint));
-  if (!showPaint) stopIntro();
+  const donorView = id === 'earl' || view.donor || id === 'entry' || view.interior;
+  showBlack(id === 'whole' || (Boolean(donorView) && donorBlack));
+  if (!donorView) stopIntro();
   if (id === 'whole') window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
   viewer.cameraOrbit = view.orbit;
@@ -71,7 +75,7 @@ function selectView(id) {
 function resetPaint() {
   finish?.dispose();
   finish = undefined;
-  black = false;
+  donorBlack = false;
   paintButton.setAttribute('aria-pressed', 'false');
   stopIntro();
 }
