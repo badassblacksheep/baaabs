@@ -14,6 +14,8 @@ from panel_skin import apply_panel_skin
 from body_workshop import install_display
 from sub_rack import install_sub_rack
 from earl_photos import install_earl_photos
+from earl_chassis_rails import install_chassis_rails
+from earl_storage_bay import install_storage_bay
 from earl_rear_joint import install_rear_joint
 from earl_warning_lamps import install_warning_lamps
 from generator_hoist import install_generator_hoist
@@ -32,6 +34,31 @@ Model = runpy.run_path(str(ROOT / 'tools/build-animated-eyes.py'))['Model']
 MODELS = ROOT / 'site/assets/models'
 RELEASE = json.loads((ROOT / 'site/assets/vehicle-release.json').read_text())
 LAYOUT = ROOT / 'site/assets/earl-panel-layout.json'
+
+
+def install_underbody(model):
+    design = json.loads((ROOT/'site/survey-results/underbody.json').read_text())
+    install_chassis_rails(model, design['rail'])
+    storage = install_storage_bay(model, design['bay'])
+    scene = model.doc['scenes'][model.doc.get('scene', 0)]
+    scene['extras']['storage_bay'] = dict(storage, source='survey-results/underbody.json')
+
+    # The field-fitted wheels have independent meshes but share paint with the
+    # mirrors and bumpers. Give the wheels their own material slots for inspection.
+    doc = model.doc
+    donor = next(n for n in doc['nodes'] if n['name'] == 'DONOR_BUS')
+    wheel_materials = {}
+    for i in donor['children']:
+        node = doc['nodes'][i]
+        if node.get('extras', {}).get('field_role') != 'wheel':
+            continue
+        for prim in doc['meshes'][node['mesh']]['primitives']:
+            original = prim['material']
+            if original not in wheel_materials:
+                source = doc['materials'][original]
+                wheel_materials[original] = len(doc['materials'])
+                doc['materials'].append(dict(source, name='Workshop_bus_Wheel_'+source['name'].removeprefix('Workshop_bus_')))
+            prim['material'] = wheel_materials[original]
 
 
 def fit_panels(model, layout, skin=None):
@@ -198,6 +225,7 @@ if __name__ == '__main__':
         install_earl_photos(model)
         install_rear_joint(model)
         install_warning_lamps(model)
+        install_underbody(model)
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'

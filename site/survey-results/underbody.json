@@ -1,0 +1,24 @@
+{
+  "vehicle": "Earl, Morton School District 214, bus 3-1",
+  "vin": "1T7YR4A2271279765",
+  "units": "in",
+  "bay": {
+    "insideLengthIn": 91,
+    "insideWidthIn": 92.5,
+    "insideHeightIn": 21,
+    "underRailClearanceIn": 11,
+    "centerFromFrontBumperIn": 229.5,
+    "doorHeadAboveGroundIn": 36,
+    "centerJambWidthIn": 3,
+    "corrugationPitchIn": 3.5
+  },
+  "rail": {
+    "railTransitionFromRearAxleIn": [-12, 12]
+  },
+  "basis": {
+    "insideDimensions": "Seller's approximate clear dimensions for this VIN in auction 4108380.",
+    "placement": "The paired driver-side door outlines in IMG_8037.jpeg register near 183 and 276 inches aft of the front bumper. Center the 91-inch box between them. Door head, jamb and floor rib pitch are photo estimates.",
+    "elevation": "Use CH-006 for the lower flange and subtract the seller's 11-inch under-rail clearance. The 19-inch floor crest is inferred. CH-006 has no recorded longitudinal station.",
+    "rails": "Use the front and rear sections in the Earl field survey. The front dimensions are carried through the bay. The change of channel orientation is represented near the rear axle. The longitudinal extent of each section, actual splice and height of the engine drop remain unmeasured."
+  }
+}

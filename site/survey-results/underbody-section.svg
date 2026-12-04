@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 -10 112 41" role="img" aria-labelledby="title desc">
+<title id="title">Cross-section looking along Earl’s pass-through compartment</title>
+<desc id="desc">The floor spans 92.5 inches. The two inward-facing rails leave 11 inches of clearance beneath them, compared with 21 inches elsewhere.</desc>
+<rect x="-54" y="-10" width="112" height="41" rx="1" fill="#242529"/>
+<g fill="none" stroke="#9ca3aa" stroke-width=".3">
+  <path d="M-46.25 0 H46.25 M-46.25 21 H46.25" stroke-width=".65"/>
+  <path d="M-46.25 0 V21 M46.25 0 V21" stroke-dasharray=".7 .8"/>
+  <path d="M-46.25 24 V26 M-46.25 25 H46.25 M46.25 24 V26"/>
+</g>
+<g fill="#ffce7a" stroke="#ffce7a" stroke-width=".18"><path d="M-16.75 0 h3.25 v0.25 H-16.5
+  V9.75 H-13.5 V10 H-16.75 Z"/><path transform="scale(-1 1)" d="M-16.75 0 h3.25 v0.25 H-16.5
+  V9.75 H-13.5 V10 H-16.75 Z"/></g>
+<g fill="none" stroke="#85dae0" stroke-width=".28">
+  <path d="M-1 10 h2 M0 10 V21 m-1 0 h2"/>
+  <path d="M48.25 0 h2 m-1 0 V21 m-1 0 h2"/>
+  <path d="M-16.75 10 H0" stroke-dasharray=".7 .8"/>
+</g>
+<g font-family="system-ui,sans-serif" font-size="2.7" fill="#eceff1">
+  <text x="-1" y="-3.6" text-anchor="middle" fill="#ffce7a">Chassis rails</text>
+  <text x="1.7" y="16.5" fill="#a1e7e9">11″ clear</text>
+  <text x="50.75" y="11.5" fill="#a1e7e9">21″</text>
+  <text x="0" y="29" text-anchor="middle">92.5″ across the floor</text>
+</g></svg>

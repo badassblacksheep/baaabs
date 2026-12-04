@@ -4,6 +4,7 @@ const status = document.querySelector('#status');
 const views = {
   whole: {button: document.querySelector('#whole'), orbit: viewer.getAttribute('camera-orbit')},
   earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
+  underbody: {button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
 };
@@ -12,7 +13,10 @@ let materials = [];
 function selectView(id) {
   const view = views[id];
   for (const entry of materials) {
-    const hide = id === 'earl' ? !entry.donor : id !== 'whole' && entry.sheet;
+    let hide = false;
+    if (id === 'underbody') hide = !entry.underbody;
+    else if (id === 'earl') hide = !entry.donor;
+    else if (id !== 'whole') hide = entry.sheet;
     if (hide === entry.hidden) continue;
     const {material, color, mode} = entry;
     material.setAlphaMode(hide ? 'BLEND' : mode);
@@ -29,6 +33,7 @@ function selectView(id) {
 function ready() {
   const gltf = viewer.originalGltfJson;
   const data = gltf.scenes[gltf.scene ?? 0].extras;
+  views.underbody.target = data?.storage_bay?.target_m;
   views.rack.target = data?.sub_rack?.target_m;
   views.generator.target = data?.generator_hoist?.target_m;
   if (data?.survey_stations_world_x_m) {
@@ -37,6 +42,7 @@ function ready() {
   }
   materials = viewer.model.materials.filter(m => m.isLoaded).map(material => ({
     material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
+    underbody: /^Workshop_bus_(Chassis|Bay|Wheel)_/.test(material.name),
     donor: material.name.startsWith('Workshop_bus_'), sheet: material.name.startsWith('Panel_'), hidden: false
   }));
   for (const [key, view] of Object.entries(views)) view.button.hidden = key !== 'whole' && !view.target;

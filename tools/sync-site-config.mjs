@@ -83,6 +83,34 @@ const value = id=>readings.get(id).value;
 const row = cells=>'<tr><th scope="row">'+escape(cells[0])+'</th>'+
   cells.slice(1).map(cell=>'<td>'+escape(cell)+'</td>').join('')+'</tr>';
 const sections = survey.inferences.chassis_rail_geometry;
+// Transverse section through the bay, drawn in the same inches as the GLB inputs.
+const {bay} = JSON.parse(read('survey-results/underbody.json'));
+const side = bay.insideWidthIn/2, height = bay.insideHeightIn;
+const outer = sections.front.outside_width/2, lip = sections.front.flange_width;
+const channel = `M${-outer} 0 h${lip} v${value('CH-005')} H${-outer+sections.web_thickness}
+  V${sections.front.height-value('CH-004')} H${-outer+lip} V${sections.front.height} H${-outer} Z`;
+changes.set('survey-results/underbody-section.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 -10 112 41" role="img" aria-labelledby="title desc">
+<title id="title">Cross-section looking along Earl’s pass-through compartment</title>
+<desc id="desc">The floor spans ${bay.insideWidthIn} inches. The two inward-facing rails leave ${bay.underRailClearanceIn} inches of clearance beneath them, compared with ${height} inches elsewhere.</desc>
+<rect x="-54" y="-10" width="112" height="41" rx="1" fill="#242529"/>
+<g fill="none" stroke="#9ca3aa" stroke-width=".3">
+  <path d="M${-side} 0 H${side} M${-side} ${height} H${side}" stroke-width=".65"/>
+  <path d="M${-side} 0 V${height} M${side} 0 V${height}" stroke-dasharray=".7 .8"/>
+  <path d="M${-side} ${height+3} V${height+5} M${-side} ${height+4} H${side} M${side} ${height+3} V${height+5}"/>
+</g>
+<g fill="#ffce7a" stroke="#ffce7a" stroke-width=".18"><path d="${channel}"/><path transform="scale(-1 1)" d="${channel}"/></g>
+<g fill="none" stroke="#85dae0" stroke-width=".28">
+  <path d="M-1 ${height-bay.underRailClearanceIn} h2 M0 ${height-bay.underRailClearanceIn} V${height} m-1 0 h2"/>
+  <path d="M${side+2} 0 h2 m-1 0 V${height} m-1 0 h2"/>
+  <path d="M${-outer} ${sections.front.height} H0" stroke-dasharray=".7 .8"/>
+</g>
+<g font-family="system-ui,sans-serif" font-size="2.7" fill="#eceff1">
+  <text x="-1" y="-3.6" text-anchor="middle" fill="#ffce7a">Chassis rails</text>
+  <text x="1.7" y="${height-bay.underRailClearanceIn/2+1}" fill="#a1e7e9">${bay.underRailClearanceIn}″ clear</text>
+  <text x="${side+4.5}" y="${height/2+1}" fill="#a1e7e9">${height}″</text>
+  <text x="0" y="${height+8}" text-anchor="middle">${bay.insideWidthIn}″ across the floor</text>
+</g></svg>
+`);
 replace(fieldPage,/<tbody id="rail-readings">[\s\S]*?<\/tbody>/,'<tbody id="rail-readings">'+
   ['front','rear'].map(end=>{
     const r=sections[end];

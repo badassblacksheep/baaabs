@@ -29,11 +29,15 @@ brow_parts = {'Bus__Rolled roof', 'Bus__Front fascia',
 rear_sides = {f'Bus__{side} {band} 13' for side in ('Driver','Curb')
               for band in ('glazing band','lower skin')}
 rear_limit = before['Bus__Roof seam R8'][0][:,0].max()
+archived_rail_sections = {f'Bus__{end} chassis section {side}' for end in ('Front','Rear')
+                          for side in ('driver','passenger')}
 for name,clouds in before.items():
     if 'crown clip' in name:
         assert name not in after
     elif name in old_generator_frame:
         assert name not in after  # The active frame and its supports have a separate fit check.
+    elif name in archived_rail_sections:
+        assert name in after  # Active spans are verified by check-chassis-rails.py.
     elif name in rear_sides:
         source, = clouds
         result, = after[name]

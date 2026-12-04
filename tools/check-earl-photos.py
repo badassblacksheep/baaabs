@@ -44,9 +44,15 @@ for name, node in nodes.items():
     assert textured == (name.startswith(('Bus__Driver lower skin','Bus__Driver glazing band'))
                         or name in ('Bus__Front fascia','Bus__Front bumper','Bus__Rolled roof',
                                     'Bus__Driver clearance marker')), name
-    if name in previous and name.startswith(('Bus__Rear','Bus__Curb')):
+    if (name in previous and name.startswith(('Bus__Rear','Bus__Curb'))
+            and node.get('extras', {}).get('underbody_role') != 'chassis_rail'):
         for a,b in zip(parts(old,previous[name]),parts(current,node),strict=True):
-            assert old.doc['materials'][a['material']]['name'] == current.doc['materials'][b['material']]['name'], name
+            old_mat = old.doc['materials'][a['material']]
+            new_mat = current.doc['materials'][b['material']]
+            if node.get('extras', {}).get('field_role') == 'wheel':
+                assert new_mat == dict(old_mat, name='Workshop_bus_Wheel_'+old_mat['name'].removeprefix('Workshop_bus_')), name
+            else:
+                assert old_mat['name'] == new_mat['name'], name
             if 'TEXCOORD_0' in a['attributes']:
                 np.testing.assert_array_equal(read_accessor(old,a['attributes']['TEXCOORD_0']),
                                               read_accessor(current,b['attributes']['TEXCOORD_0']))
