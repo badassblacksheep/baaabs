@@ -51,9 +51,8 @@ def finish(doc, name, color, roughness, metallic=0.):
 class Frame:
     """Batch the extrusions of one rigid assembly into a primitive per finish."""
 
-    def __init__(self, side, cab=False):
+    def __init__(self, side):
         self.sign = 1 if side == 'driver' else -1
-        self.cab = cab
         self.faces = defaultdict(list)
 
     def bar(self, material, left, right, bottom, top, inner, outer):
@@ -73,12 +72,7 @@ class Frame:
         parts = []
         for material, faces in self.faces.items():
             quads = np.array(faces, dtype=float)
-            x, y = quads[:,:,0], quads[:,:,1]
-            z = 1.209 + RAKE*(y-SILL)
-            if self.cab:
-                # Flat driver's glazing follows the A-post return. Both sash
-                # tracks lie in this plane throughout their travel.
-                z += .062*(x+5.35)
+            z = 1.209 + RAKE*(quads[:,:,1]-SILL)
             quads[:,:,2] = self.sign*(z+quads[:,:,2])
             if self.sign < 0:
                 quads = quads[:,::-1]
@@ -133,9 +127,11 @@ def split_sash(model, donor, mats, glass, side, index, opening, left, right):
 def cab_slider(model, donor, mats, glass):
     left, right, bottom, top = -5.985, -5.354, 1.755, 2.536
     mid = (left+right)/2
-    fixed, slider = Frame('driver',cab=True), Frame('driver',cab=True)
+    fixed, slider = Frame('driver'), Frame('driver')
     metal, rubber, _ = mats
-    fixed.rim(metal, left, right, bottom, top, .021, -.015, .024)
+    # The donor skin turns inward by up to 51.4 mm at the forward jamb.
+    # The frame return meets that edge while the glazing stays on the side plane.
+    fixed.rim(metal, left, right, bottom, top, .021, -.055, .024)
     fixed.rim(rubber, left+.021, right-.021, bottom+.021, top-.021, .008, -.016, .005)
     fixed.bar(metal, mid-.009, mid+.009, bottom+.021, top-.021, -.008, .010)
     fixed.pane(glass, left+.024, mid, bottom+.023, top-.023, 0.)
@@ -147,7 +143,7 @@ def cab_slider(model, donor, mats, glass):
     fixed.write(model, donor, 'Bus__Cab slider fixed sash',dict(meta,window_role='cab_fixed'))
     travel = (right-left)/2-.048
     slider.write(model, donor, 'Bus__Cab slider moving sash',dict(meta,window_role='cab_sliding'),
-                 [-travel, 0., -.062*travel])
+                 [-travel, 0., 0.])
     return opening
 
 
@@ -186,6 +182,7 @@ def install_earl_windows(model):
 def verify_windows(model):
     """Check the exported panes, their open daylight and their separated tracks."""
     from dj_booth import read_accessor
+    from earl_apertures import surface_fragments
 
     doc = model.doc
     donor = next(n for n in doc['nodes'] if n['name']=='DONOR_BUS')
@@ -220,6 +217,14 @@ def verify_windows(model):
         displacement = np.array(motion['translation'])
         opened = moving_glass+displacement
         assert 'earlMotion' not in fixed['extras'] and motion['group']=='windows'
+        if cab:
+            # Compare to the donor sheet behind the aft half of the opening,
+            # clear of the rounded nose. The glass should continue its plane.
+            left, right, bottom, top = fixed['extras']['window_opening_m']
+            side_wall = np.vstack([face[:, :3] for _, face in surface_fragments(
+                model, (side, (left+right)/2, right, bottom, top))])
+            assert np.max(np.abs((side_wall-fixed_glass[0]) @ normal)) < .001, fixed['name']
+            assert np.allclose(displacement[1:], 0.), slider['name']
         # The two parallel panes must retain positive track clearance at both
         # endpoints. An upper glass coplanar with the lower would flicker open.
         separation = np.r_[(moving_glass-fixed_glass[0])@normal, (opened-fixed_glass[0])@normal]
