@@ -1,0 +1,19 @@
+{
+  "footCenterFromCenterlineIn": 39,
+  "footWidthAcrossIn": 8,
+  "footLengthAlongIn": 6,
+  "plateThicknessIn": 0.375,
+  "lowerNodeAboveFootIn": 3,
+  "tubeEnvelopeIn": 2,
+  "palette": {
+    "hot pink": "#ff269d",
+    "electric lime": "#bcff00",
+    "electric teal": "#00edcf"
+  },
+  "basis": "Display envelopes for a geometry study. The rolled upper surface fits a local circle through three points of the modeled exterior. The underside follows the faceted roof. Plate and member sizes, attachments, actual roof profile and load capacity await field verification and engineering review.",
+  "seamRelief": {
+    "flatWidthIn": 0.5,
+    "shoulderWidthIn": 0.125,
+    "riseIn": 0.125
+  }
+}

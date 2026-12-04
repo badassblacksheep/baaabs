@@ -1,4 +1,4 @@
-import {slot} from '../assets/model-viewer-scene.mjs?v=rev13-solid-hooves-black-earl-1';
+import {slot} from '../assets/model-viewer-scene.mjs?v=rev13-seam-truss-1';
 
 // Sample the GLB's authored tracks on their own clock. The eye animation can
 // keep looping (or be paused) in model-viewer's main mixer.

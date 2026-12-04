@@ -9,6 +9,7 @@ from body_workshop import crossings, exhausts, world_meshes
 from flat_panels import corners, junctions
 from skirt_fit import DESIGN, SITE
 from earl_photos import CONFIG as PHOTOS
+from earl_cockpit_photos import REFERENCE, SOURCE as COCKPIT
 from survey_fit import INCH
 
 geometry = runpy.run_path(str(Path(__file__).with_name('check-aft-corners.py')))
@@ -33,11 +34,16 @@ rear_sides = {f'Bus__{side} {band} 13' for side in ('Driver','Curb')
 rear_limit = before['Bus__Roof seam R8'][0][:,0].max()
 archived_rail_sections = {f'Bus__{end} chassis section {side}' for end in ('Front','Rear')
                           for side in ('driver','passenger')}
+mirrors = {f'Bus__Mirror {side} {part}' for side in (-1,1) for part in ('arm','housing')}
 for name,clouds in before.items():
-    if 'crown clip' in name:
+    if name.startswith(('Body shore ', 'Upper bearing plate |', 'Provisional body landing |')):
+        assert name not in after
+    elif 'crown clip' in name:
         assert name not in after
     elif name in old_generator_frame:
         assert name not in after  # The active frame and its supports have a separate fit check.
+    elif name in mirrors:
+        assert name in after  # Photo-fitted heads and arms have their own checks in check-earl-openings.
     elif name in archived_rail_sections:
         assert name in after  # Active spans are verified by check-chassis-rails.py.
     elif name in rear_sides:
@@ -119,7 +125,12 @@ for pid in skin:
 assert old.doc['animations'] == [a for a in new.doc['animations'] if not a['name'].startswith('Earl | ')]
 extra_photo = Path(PHOTOS['atlas']).name
 assert sum(image.get('name') == extra_photo for image in new.doc['images']) == 1
-retained_images = [image for image in new.doc['images'] if image.get('name') != extra_photo]
+cloth = COCKPIT['seatCloth']['file']
+image, = [im for im in new.doc['images'] if im.get('name')==cloth]
+v = new.doc['bufferViews'][image['bufferView']]
+offset = v.get('byteOffset',0)
+assert new.bin[offset:offset+v['byteLength']] == (REFERENCE/cloth).read_bytes()
+retained_images = [im for im in new.doc['images'] if im.get('name') not in (extra_photo,cloth)]
 archived_skin = json.loads((SITE.parent/'reference/panels/field11-skin.json').read_text())['name']
 retained_originals = [image for image in old.doc['images'] if image.get('name') != archived_skin]
 assert len(retained_originals) == len(old.doc['images'])-1

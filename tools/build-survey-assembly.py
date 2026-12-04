@@ -32,6 +32,7 @@ from panel_skin import CONFIG as ACTIVE_SKIN
 from shell_refinement import register_totes
 from field10_assembly import install_field_fit
 from floor09_assembly import install_folding_floor
+from seam_truss import install_seam_trusses
 from survey_deck import install_deck
 from survey_fit import ARCHIVE_LAYOUT, ROOT, SURVEY, LongitudinalFit, donor_datums
 
@@ -213,7 +214,7 @@ if __name__ == '__main__':
     fit = apply_survey(model, (LAYOUT if active else corners/'panel-layout.json') if aft else OLD_LAYOUT)
     recipe = json.loads((ROOT / 'site/assets/earl-deck-model.json').read_text())
     install_deck(model, recipe, donor_datums(model.doc)[0])
-    install_folding_floor(model, donor_datums(model.doc)[0], aft, clips=args.corners12)
+    install_folding_floor(model, donor_datums(model.doc)[0], aft, clips=args.corners12, seam_truss=active)
     install_field_fit(model)
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
     if args.corners12:
@@ -242,6 +243,6 @@ if __name__ == '__main__':
         install_cabin_furniture(model)
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
-        model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'
+        install_seam_trusses(model, release['frame'])
     apply_panel_skin(model, ACTIVE_SKIN if active else ROOT/'reference/panels'/('field10-skin.json' if args.field10 else 'field11-skin.json'))
     model.save(args.destination or MODELS / release['glb'])

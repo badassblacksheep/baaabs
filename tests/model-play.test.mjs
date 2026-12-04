@@ -24,20 +24,21 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
     pbrMetallicRoughness: {baseColorFactor: color, setBaseColorFactor(value) { this.baseColorFactor = value; }}};
   const part = name => ({...panel, name, pbrMetallicRoughness: {...panel.pbrMetallicRoughness}});
   const rail = part('Workshop_bus_Chassis_painted_steel');
+  const web = part('Workshop_deckframe_SeamTruss_fixed_electric lime');
   const steps = part('Workshop_bus_Entry_rubber');
   const sideSheet = part('Workshop_bus_Entry_steel');
   const bay = part('Workshop_bus_Bay_corrugated_floor');
   const engine = part('Workshop_bus_Engine_core');
   const wheel = part('Workshop_bus_Wheel_tire');
   const skin = part('Workshop_bus_Shop_photographs');
-  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, rail, steps, sideSheet, bay, wheel, engine, skin]},
-    originalGltfJson: {scenes: [{extras: {entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
+  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, web, rail, steps, sideSheet, bay, wheel, engine, skin]},
+    originalGltfJson: {scenes: [{extras: {seam_truss: {target_m:[-.7,3.4,0]}, entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
   const paintButton = control();
   const morePanel = {open: true, hidePopover() { this.open = false; }};
   const moreToggle = control();
   const finish = {show(on) { this.on = on; }, dispose() { this.on = false; }};
   let plays = 0;
-  const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
+  const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#dancefloor': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
   const location = {hash: '#rack'};
   runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location, window: control(),
     earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
@@ -49,6 +50,11 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(moreToggle['data-detail'], 'true');
   assert.equal(morePanel.open, false);
   morePanel.open = true;
+  elements['#dancefloor'].click();
+  assert.equal(viewer.cameraTarget,'-0.7m 3.4m 0m');
+  assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
+  assert.equal(web.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],1);
   elements['#generator'].click();
   assert.equal(morePanel.open, false);
   assert.equal(viewer.cameraTarget,'1m 1.5m -1.7m');

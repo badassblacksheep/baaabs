@@ -51,7 +51,7 @@ FINISH = {
 }
 
 
-def install_folding_floor(model, bumper, aft=False, clips=True):
+def install_folding_floor(model, bumper, aft=False, clips=True, seam_truss=False):
     recipe = floor_recipe(aft, bumper, clips)
     doc, nodes = model.doc, model.doc['nodes']
     scene = doc['scenes'][doc.get('scene', 0)]
@@ -116,6 +116,8 @@ def install_folding_floor(model, bumper, aft=False, clips=True):
     children = []
     for part in recipe['parts']:
         pose, layer = part['pose'], part['layer']
+        if seam_truss and layer == 'shores':
+            continue
         kind = part.get('group')
         if kind == 'crown clip':
             finish = 'crown clip'

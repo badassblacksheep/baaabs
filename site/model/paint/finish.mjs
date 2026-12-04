@@ -1,6 +1,6 @@
-import {slot} from '../../assets/model-viewer-scene.mjs?v=rev13-solid-hooves-black-earl-1';
+import {slot} from '../../assets/model-viewer-scene.mjs?v=rev13-seam-truss-1';
 
-import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev13-solid-hooves-black-earl-1';
+import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev13-seam-truss-1';
 
 const sheet = new Set(spec.bodyMaterials);
 const photograph = spec.photoMaterial;
