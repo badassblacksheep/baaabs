@@ -151,8 +151,39 @@ try {
   assert.ok(hidden, 'the donor-only control hides the streamed geometry');
   await evaluate("document.querySelector('#whole').click(); inspection.v.jumpCameraToGoal()");
   await until('inspection.cuts().length === 0', 'whole-sheep detail eviction', 15);
+  // Sample the actual glTF nodes after clicking, including the two opposing hinges.
+  await evaluate(`(() => {
+    const groups = {};
+    inspection.scene.model.traverse(node => {
+      const motion = node.userData?.earlMotion;
+      if (!motion) return;
+      (groups[motion.group] ??= []).push({node, motion, position: node.position.clone(), rotation: node.quaternion.clone()});
+    });
+    inspection.openPose = (group, open) => groups[group]?.every(({node, motion, position, rotation}) => {
+      if (motion.translation) {
+        const goal = position.clone();
+        if (open) goal.add(position.clone().fromArray(motion.translation));
+        return node.position.distanceTo(goal) < 1e-5;
+      }
+      const goal = rotation.clone();
+      if (open) goal.multiply(rotation.clone().setFromAxisAngle(position.clone().fromArray(motion.axis), motion.angle));
+      return node.quaternion.angleTo(goal) < .001;
+    });
+    document.querySelector('#entry').click();
+    document.querySelector('[data-group="entry"]').click();
+  })()`);
+  await until("inspection.openPose('entry',true)", 'both entrance leaves reaching their open stops', 12);
+  await evaluate("document.querySelector('[data-group=entry]').click()");
+  await until("inspection.openPose('entry',false)", 'entrance sealing on both jambs', 12);
+  await evaluate("document.querySelector('#donor').click()");
+  for (const group of ['windows','exits','bays']) {
+    await evaluate(`document.querySelector('[data-group="${group}"]').click()`);
+    await until(`inspection.openPose('${group}',true)`, group+' opening', 12);
+  }
+  await evaluate("document.querySelector('#whole').click()");
+  await until("['entry','windows','exits','bays'].every(k => inspection.openPose(k,false))", 'closed travel pose', 8);
   assert.deepEqual(shaderErrors, []);
-  console.log(`Chrome WebGL verified ${count} selectable panels, ${detail.cells} streamed cells, physical-detail picking and donor/whole-model toggles.`);
+  console.log(`Chrome WebGL verified ${count} selectable panels, ${detail.cells} streamed cells, physical-detail picking, donor isolation and all four opening controls.`);
 } finally {
   clearTimeout(timeout);
   chrome.kill('SIGKILL');

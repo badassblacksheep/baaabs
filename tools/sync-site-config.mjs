@@ -131,8 +131,8 @@ replace(fieldPage,/<p id="wheel-reading">[\s\S]*?<\/p>/,'<p id="wheel-reading">T
   ' in outside diameter with a '+value('WH-002')+' in bead seat. All six tire positions use that envelope. The '+
   survey.inferences.tire_geometry.provisional_loaded_radius+' in hub height is an estimate. The axle centers retain Earl’s measured '+
   value('EXT-002')+' in wheelbase.</p>');
-const currentAsset=/(earl-dj-panel-register\.csv|earl-survey-fit\.glb|BAAABS-Animated-Eyes\.blend|baaabs-earl-iteration\d+\.(?:glb|blend)|earl-front-x-hero\.jpg|earl-symmetric\.jpg|earl-pitch-\d+\.jpg|earl-painted-panel-detail\.jpg|home-model\/(?:viewer\.js|shell\.mesh|poster\.jpg)|drive-model\.mesh|(?:script|game|renderer)\.js|panel-view-detail\.js|stock-panel-view\.mjs|panel-skin\.mjs|donor-photo\.mjs|view\.mjs)\?v=[\w.-]+/g;
-for(const page of ['index.html','pitch.html','eyes.html','the_build.html','panels.html','model/index.html','script.js',modelPage,'assets/home-model/viewer.js','assets/panel-view-detail.js','assets/stock-panel-view.mjs',
+const currentAsset=/(earl-dj-panel-register\.csv|earl-survey-fit\.glb|BAAABS-Animated-Eyes\.blend|baaabs-earl-iteration\d+\.(?:glb|blend)|earl-front-x-hero\.jpg|earl-symmetric\.jpg|earl-pitch-\d+\.jpg|earl-painted-panel-detail\.jpg|home-model\/(?:viewer\.js|shell\.mesh|poster\.jpg)|drive-model\.mesh|(?:script|game|renderer)\.js|panel-view-detail\.js|stock-panel-view\.mjs|model-viewer-scene\.mjs|openings\.mjs|model\.css|panel-skin\.mjs|donor-photo\.mjs|view\.mjs)\?v=[\w.-]+/g;
+for(const page of ['index.html','pitch.html','eyes.html','the_build.html','panels.html','model/index.html','model/view.mjs','model/openings.mjs','script.js',modelPage,'assets/home-model/viewer.js','assets/panel-view-detail.js','assets/stock-panel-view.mjs',
   'test-drive/index.html','test-drive/game.js','test-drive/renderer.js']){
   changes.set(page,source(page).replace(currentAsset,(_,asset)=>{
     const file = asset.endsWith('.glb')?release.glb:asset.endsWith('.blend')?release.blend:asset;

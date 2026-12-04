@@ -16,6 +16,7 @@ from sub_rack import install_sub_rack
 from earl_photos import install_earl_photos
 from earl_chassis_rails import install_chassis_rails
 from earl_storage_bay import install_storage_bay
+from earl_openings import install_openings
 from earl_rear_joint import install_rear_joint
 from earl_warning_lamps import install_warning_lamps
 from generator_hoist import install_generator_hoist
@@ -226,6 +227,7 @@ if __name__ == '__main__':
         install_rear_joint(model)
         install_warning_lamps(model)
         install_underbody(model)
+        install_openings(model)
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         model.doc['scenes'][model.doc.get('scene',0)]['extras']['Deck concept'] = 'Rev 12 folding floor with open aft corners'

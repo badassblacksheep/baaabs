@@ -119,7 +119,7 @@ def difference(polygon, convex):
 def read_accessor(model, index):
     a = model.doc['accessors'][index]
     v = model.doc['bufferViews'][a['bufferView']]
-    width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]
+    width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
     dtype = np.dtype({5126: '<f4', 5125: '<u4', 5123: '<u2', 5121: 'u1'}[a['componentType']])
     arr = np.ndarray((a['count'], width), dtype=dtype, buffer=model.bin,
                      offset=v.get('byteOffset', 0) + a.get('byteOffset', 0),

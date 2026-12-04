@@ -2,14 +2,21 @@
 body { margin: 0; }
 main { position: fixed; inset: 0; background: radial-gradient(ellipse at 52% 46%, #49464c, #242326 76%); }
 model-viewer { display: block; width: 100%; height: 100%; touch-action: none; --progress-bar-color: #ff90ca; }
-.home, nav, #status, noscript p { position: absolute; z-index: 1; }
+.home, .viewer-controls, #status, noscript p { position: absolute; z-index: 1; }
 .home { top: max(.65rem, env(safe-area-inset-top)); left: max(.85rem, env(safe-area-inset-left)); display: grid; align-items: center; min-height: 44px; }
 .home img { display: block; }
-nav, #status, noscript p { bottom: max(.75rem, env(safe-area-inset-bottom)); background: #1b191eee; border: 1px solid #69636c; border-radius: 2rem; }
-nav { right: max(.75rem, env(safe-area-inset-right)); display: flex; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 1.5rem); gap: 2px; padding: 3px; }
-[hidden] { display: none; }
+nav, #openings, #status, noscript p { background: #1b191eee; border: 1px solid #69636c; border-radius: 2rem; }
+.viewer-controls, #status, noscript p { bottom: max(.75rem, env(safe-area-inset-bottom)); }
+.viewer-controls { right: max(.75rem, env(safe-area-inset-right)); display: grid; justify-items: end; gap: .35rem; max-width: calc(100% - 1.5rem); pointer-events: none; }
+nav, #openings { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 3px; }
+#openings[hidden], [hidden] { display: none; }
 button { min-height: 44px; padding: .4rem .85rem; font-size: .875rem; background: transparent; color: inherit; border: 0; border-radius: inherit; cursor: pointer; }
 button[aria-pressed="true"] { color: #19171b; background: #e9dce6; }
 :focus-visible { outline: 2px solid #ff90ca; outline-offset: 2px; }
 #status, noscript p { left: 50%; transform: translateX(-50%); padding: .6rem 1rem; margin: 0; font-size: .875rem; text-align: center; }
 #status a, noscript a { color: inherit; }
+
+@media (max-width: 580px) {
+  nav, #openings { border-radius: 1rem; }
+  button { padding-inline: .52rem; }
+}

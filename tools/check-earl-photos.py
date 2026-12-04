@@ -11,9 +11,13 @@ from earl_photos import CONFIG, ROOT, side_uv
 Model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model']
 old, current = [Model(Path(path)) for path in sys.argv[1:]]
 def donor(model):
-    return {n['name']:n for n in model.doc['nodes'] if n.get('name','').startswith('Bus__') and 'mesh' in n}
+    return {n['name']:n for n in model.doc['nodes'] if n.get('name','').startswith('Bus__')
+            and ('mesh' in n or 'aperture_source_mesh' in n.get('extras', {}))}
 def parts(model,node):
-    return model.doc['meshes'][node['mesh']]['primitives']
+    # The aperture check verifies clipped triangle geometry and interpolated UVs
+    # against this registered mesh. The historical survey uses its original indices.
+    mesh = node.get('extras', {}).get('aperture_source_mesh', node.get('mesh'))
+    return model.doc['meshes'][mesh]['primitives']
 def points(model,node):
     return read_accessor(model,parts(model,node)[0]['attributes']['POSITION']) + node.get('translation',[0,0,0])
 
@@ -41,6 +45,8 @@ for name, node in nodes.items():
                 np.testing.assert_allclose(uv,expected,atol=2e-6,rtol=0,err_msg=name)
         if mat['name'] == 'Workshop_bus_DJ_Glazing':
             assert mat['alphaMode'] == 'BLEND' and 'baseColorTexture' not in mat['pbrMetallicRoughness']
+    if name not in previous:
+        continue
     assert textured == (name.startswith(('Bus__Driver lower skin','Bus__Driver glazing band'))
                         or name in ('Bus__Front fascia','Bus__Front bumper','Bus__Rolled roof',
                                     'Bus__Driver clearance marker')), name
@@ -54,8 +60,16 @@ for name, node in nodes.items():
             else:
                 assert old_mat['name'] == new_mat['name'], name
             if 'TEXCOORD_0' in a['attributes']:
-                np.testing.assert_array_equal(read_accessor(old,a['attributes']['TEXCOORD_0']),
-                                              read_accessor(current,b['attributes']['TEXCOORD_0']))
+                prior = read_accessor(old,a['attributes']['TEXCOORD_0'])
+                registered = read_accessor(current,b['attributes']['TEXCOORD_0'])
+                if name in ('Bus__Curb glazing band 01', 'Bus__Curb lower skin 01'):
+                    # The forward A-post was rectified lengthwise before cutting the doorway.
+                    np.testing.assert_array_equal(prior[:,1], registered[:,1])
+                    assert np.any(prior[:,0] != registered[:,0])
+                    np.testing.assert_array_equal(prior[points(current,node)[:,0]>-5.20],
+                                                  registered[points(current,node)[:,0]>-5.20])
+                else:
+                    np.testing.assert_array_equal(prior, registered)
 roof, fascia = [points(current,nodes[key]) for key in ('Bus__Rolled roof','Bus__Front fascia')]
 original = points(old,previous['Bus__Rolled roof'])
 rim = np.unique(roof[np.isclose(original[:,0],original[:,0].min(),atol=1e-5)],axis=0)

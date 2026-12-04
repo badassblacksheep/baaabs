@@ -96,7 +96,7 @@ def build():
             for p in doc['meshes'][n['mesh']]['primitives']:
                 mat = doc['materials'][p['material']]
                 # The lightweight shader draws opaque triangles; retain the window frame and clear the glass.
-                if mat['name'] == 'Workshop_bus_DJ_Glazing':
+                if mat['name'].startswith('Workshop_bus_') and mat.get('alphaMode') == 'BLEND':
                     continue
                 pos = read(p['attributes']['POSITION']) @ world[:3,:3].T + world[:3,3]
                 indices = read(p['indices']).reshape(-1,3)

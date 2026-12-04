@@ -29,8 +29,8 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
   const skin = part('Workshop_bus_Shop_photographs');
   const viewer = Object.assign(control(), {getAttribute: () => 'home orbit', model: {materials: [panel, rail, bay, wheel, skin]},
     originalGltfJson: {scenes: [{extras: {survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
-  const elements = {'#earl': viewer, nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#underbody': control()};
-  runInNewContext(read('model/view.mjs'), {document: {querySelector: key => elements[key]}, location: {hash: '#rack'}, window: {}});
+  const elements = {'#earl': viewer, nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#entry': control(), '#underbody': control()};
+  runInNewContext(read('model/view.mjs').replace(/^import .*;$/m, ''), {document: {querySelector: key => elements[key]}, location: {hash: '#rack'}, window: {}});
   viewer.load();
   assert.equal(viewer.cameraTarget, '-1m 2m 1.5m');
   assert.equal(panel.mode, 'BLEND');

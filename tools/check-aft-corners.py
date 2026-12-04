@@ -15,15 +15,18 @@ FOOT = 12*INCH
 EPS = 2e-6
 
 
-def geometry(model):
+def geometry(model, before_apertures=False):
     by_name = defaultdict(list)
     doc = model.doc
     def visit(i, parent):
         node = doc['nodes'][i]
         matrix = parent @ node_matrix(node)
-        if 'mesh' in node:
+        mesh = node.get('mesh')
+        if before_apertures:
+            mesh = node.get('extras', {}).get('aperture_source_mesh', mesh)
+        if mesh is not None:
             vertices = np.vstack([transform_points(read_accessor(model,p['attributes']['POSITION']),matrix)
-                                  for p in doc['meshes'][node['mesh']]['primitives']])
+                                  for p in doc['meshes'][mesh]['primitives']])
             by_name[node['name']].append(vertices)
         for child in node.get('children', []):
             visit(child,matrix)

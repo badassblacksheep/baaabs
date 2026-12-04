@@ -1,21 +1,25 @@
+import {openingControls} from './openings.mjs?v=rev13-earl-openings-1';
+
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
 const status = document.querySelector('#status');
 const views = {
   whole: {button: document.querySelector('#whole'), orbit: viewer.getAttribute('camera-orbit')},
   earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
+  entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
   underbody: {button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
 };
 let materials = [];
+let openings;
 
 function selectView(id) {
   const view = views[id];
   for (const entry of materials) {
     let hide = false;
     if (id === 'underbody') hide = !entry.underbody;
-    else if (id === 'earl') hide = !entry.donor;
+    else if (id === 'earl' || id === 'entry') hide = !entry.donor;
     else if (id !== 'whole') hide = entry.sheet;
     if (hide === entry.hidden) continue;
     const {material, color, mode} = entry;
@@ -23,6 +27,7 @@ function selectView(id) {
     material.pbrMetallicRoughness.setBaseColorFactor(hide ? [...color.slice(0, 3), 0] : color);
     entry.hidden = hide;
   }
+  openings?.view(id);
   if (id === 'whole') window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
   viewer.cameraOrbit = view.orbit;
@@ -33,6 +38,9 @@ function selectView(id) {
 function ready() {
   const gltf = viewer.originalGltfJson;
   const data = gltf.scenes[gltf.scene ?? 0].extras;
+  views.entry.target = data?.entry_door?.target_m;
+  openings?.dispose();
+  openings = data?.opening_clips && openingControls(viewer, document.querySelector('#openings'), data.opening_clips);
   views.underbody.target = data?.storage_bay?.target_m;
   views.rack.target = data?.sub_rack?.target_m;
   views.generator.target = data?.generator_hoist?.target_m;
@@ -55,6 +63,8 @@ function ready() {
 for (const [key, {button}] of Object.entries(views)) button.addEventListener('click', () => selectView(key));
 viewer.addEventListener('load', ready);
 viewer.addEventListener('error', () => {
+  openings?.dispose();
+  document.querySelector('#openings').hidden = true;
   controls.hidden = true;
   status.hidden = false;
   const retry = document.createElement('a');

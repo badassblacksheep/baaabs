@@ -20,7 +20,9 @@ children={k:n for c in census['cuts'] for k,n in zip(c['parents'],c['added'])}
 trimmed=set(layout['untrimmed'])
 assert old_skin.keys()-skin.keys() == set(DESIGN['removed'])
 assert skin.keys()-old_skin.keys() == set(children.values())
-before,after = map(geometry['geometry'],(old,new))
+# Verify the registered stock shell here; check-earl-apertures tests the actual cut triangles.
+before = geometry['geometry'](old)
+after = geometry['geometry'](new, before_apertures=True)
 audio = {n['name'] for n, _ in world_meshes(old) if n.get('extras', {}).get('component') in ('sound', 'sound_mount')}
 old_generator_frame = {n['name'] for n, _ in world_meshes(old) if n.get('extras', {}).get('component') == 'gen_mount'}
 brow_parts = {'Bus__Rolled roof', 'Bus__Front fascia',
@@ -108,7 +110,7 @@ for name,clouds in before.items():
 for pid in skin:
     if not pid.startswith('B-') and pid not in trimmed:
         np.testing.assert_array_equal(skin[pid],old_skin[pid])
-assert old.doc['animations']==new.doc['animations']
+assert old.doc['animations'] == [a for a in new.doc['animations'] if not a['name'].startswith('Earl | ')]
 extra_photo = Path(PHOTOS['atlas']).name
 assert sum(image.get('name') == extra_photo for image in new.doc['images']) == 1
 retained_images = [image for image in new.doc['images'] if image.get('name') != extra_photo]
