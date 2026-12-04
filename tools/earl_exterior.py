@@ -6,6 +6,7 @@ import json
 import numpy as np
 
 from dj_booth import add_material, read_accessor
+from dj_panel_layout import triangulate, triangulate_surface
 from earl_photos import CONFIG as PHOTOS, ROOT
 from earl_warning_lamps import DESIGN as LAMPS, FrontFace, lamp_mesh, unit
 from field10_assembly import flat_primitive
@@ -97,7 +98,7 @@ class Skin:
     def triangles(self, material, points, indices):
         self.parts[material].append(self.place(points)[indices])
 
-    def plate(self, center, width, height, depth, material, radius=.005, base=0.):
+    def plate(self, center, width, height, depth, material, radius=.005, base=0., pocket=None):
         """Folded edge and face follow the underlying sheet across its creases."""
         s,h = center
         r = min(radius,width*.46,height*.46)
@@ -115,7 +116,32 @@ class Skin:
             points.extend([[s+x*span,h+y,depth] for x in cols])
         grid=np.arange(len(points)).reshape(len(rows),len(cols))
         a,b,c,d=grid[:-1,:-1],grid[:-1,1:],grid[1:,1:],grid[1:,:-1]
-        faces=np.stack([a,b,c,a,c,d],axis=2).reshape(-1,3).tolist()
+        cells=np.stack([a,b,c,a,c,d],axis=2)
+        if pocket is not None:
+            # Drop complete grid cells, retaining their boundary ring. Fill from
+            # that ring to the mouth of the stamping and roll the rim into its bed.
+            mouth, bed, drop = pocket
+            uv = np.asarray(points)[:,:2]
+            lo,hi = mouth.min(axis=0),mouth.max(axis=0)
+            grid_x = uv[grid[len(rows)//2],0]
+            grid_y = uv[grid[:,0],1]
+            x0,x1 = np.searchsorted(grid_x,[lo[0],hi[0]]) - [1,0]
+            y0,y1 = np.searchsorted(grid_y,[lo[1],hi[1]]) - [1,0]
+            window = grid[y0:y1+1,x0:x1+1]
+            perimeter = np.r_[window[0],window[1:,-1],window[-1,-2::-1],window[-2:0:-1,0]]
+            keep = np.ones(cells.shape[:2],dtype=bool)
+            keep[y0:y1,x0:x1] = False
+            cells = cells[keep]
+            def level(ring, elevation):
+                return np.column_stack((ring, np.full(len(ring), elevation)))
+            patch,indices = triangulate_surface(level(uv[perimeter],depth),[level(mouth,depth)])
+            self.triangles(material,patch,indices)
+            floor=level(bed,depth-drop)
+            self.triangles(material,floor,triangulate(floor))
+            i=np.arange(len(mouth));j=np.roll(i,-1);n=len(i)
+            sides=np.vstack((np.column_stack((mouth,np.full(n,depth))),np.column_stack((bed,np.full(n,depth-drop)))))
+            self.triangles(material,sides,np.vstack((np.stack((i,j,j+n),1),np.stack((i,j+n,i+n),1))))
+        faces=cells.reshape(-1,3).tolist()
         rim=np.r_[grid[0],grid[1:,-1],grid[-1,-2::-1],grid[-2:0:-1,0]]
         first=len(points)
         points.extend([[*points[i][:2],base] for i in rim])
@@ -174,17 +200,22 @@ class Skin:
 @lru_cache(maxsize=None)
 def glyph_faces(char):
     """Tessellate the printed outlines, including counters in letters and digits."""
-    segments = [(a,b) for contour in GLYPHS[char] for a,b in zip(contour,np.roll(contour,-1,axis=0))
+    return contour_faces(GLYPHS[char])
+
+
+def contour_faces(contours):
+    """Fill closed outlines with the even-odd rule, preserving counters."""
+    segments = [(a,b) for contour in contours for a,b in zip(contour,np.roll(contour,-1,axis=0))
                 if a[1]!=b[1]]
     ys = sorted({p[1] for seg in segments for p in seg})
     out = []
     for low,high in zip(ys,ys[1:]):
         edges = sorted((tuple(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]) for y in (low,high))
-                        for a,b in segments if min(a[1],b[1])<.5*(low+high)<max(a[1],b[1])),key=sum)
+                        for a,b in segments if min(a[1],b[1])<=low and high<=max(a[1],b[1])),key=sum)
         for left,right in zip(edges[::2],edges[1::2],strict=True):
             a,b,c,d = [(left[0],low),(right[0],low),(right[1],high),(left[1],high)]
-            if right[0]>left[0]+1e-6:out.append([a,b,c])
-            if right[1]>left[1]+1e-6:out.append([a,c,d])
+            if right[0]>left[0]+1e-10:out.append([a,b,c])
+            if right[1]>left[1]+1e-10:out.append([a,c,d])
     return np.asarray(out)
 
 
@@ -333,9 +364,9 @@ def front_detail(skin,m):
     translate=fit_pair(cfg,'tiesShopTo01')
     scale=(project([547,562])[0]-project([511,562])[0])/36
     paint_caps(skin,m)
-    def rect(a,b,depth,color,rad=.005,under=0):
+    def rect(a,b,depth,color,rad=.005,under=0,pocket=None):
         p,q=project(a),project(b)
-        skin.plate((p+q)/2,*abs(q-p),depth,m[color],rad,under)
+        skin.plate((p+q)/2,*abs(q-p),depth,m[color],rad,under,pocket)
     rect([194,42],[452,111],.012,'enamel',.021)
     rect([199,51],[448,100],.016,'charcoal',.010,.011)
     skin.finish('blank destination sign')
@@ -349,14 +380,19 @@ def front_detail(skin,m):
     rect([34,398],[601,425],.014,'rubber',.012)
     skin.finish('windshield bottom cowl')
     # Three individual access leaves share the dark reveal at their edges.
+    from earl_badges import BadgeFit, cast_badge
+    fit = BadgeFit(skin, project)
+    pocket = fit.pressing()
+    lid_depth = .012
     for start,end in [(28,148),(149,498),(500,612)]:
         rect([start,426],[end,526],.005,'charcoal',.008)
-        rect([start+1.4,428],[end-1.4,523],.012,'enamel',.007,.005)
+        rect([start+1.4,428],[end-1.4,523],lid_depth,'enamel',.007,.005,
+             pocket if start==149 else None)
     for x in (196,452):
         skin.disc(project([x,436]),.013,[(1,.012,None),(1,.016,m['charcoal']),(0,.016,m['ink'])])
-    badge(skin,project([325,469]),.235,m,.012)
     skin.text('3-1',project([58,464]),.201,.154,.016,m['ink'])
     skin.finish('service covers and fleet number')
+    badge_target = cast_badge(skin, fit, lid_depth - pocket[2])
     paired_lights(skin,cfg['roadLights'],project,translate,scale,m)
     c=project([326,568])
     skin.plate(c,.308,.152,.009,m['alloy'],.012)
@@ -364,6 +400,7 @@ def front_detail(skin,m):
     skin.text('WASHINGTON',c+[0,.050],.168,.018,.0145,m['red'])
     skin.text('CYC6111',c+[0,-.010],.244,.067,.015,m['ink'])
     skin.finish('registration plate')
+    return badge_target
 
 
 def visor_projection(skin,curb,nodes,centers,radius):
@@ -440,13 +477,15 @@ def rear_detail(skin,curb,nodes,m):
     header = project([590,333])
     skin.plate([0,header[1]],2.11,.030,.012,m['enamel'],.003)
     panel([382,475],[798,645],.006,'charcoal',.012)
-    panel([384,477],[796,643],.015,'enamel',.009,.005)
+    door_depth = .015
+    panel([384,477],[796,643],door_depth,'enamel',.009,.005)
     panel([570,602],[591,627],.027,'charcoal',.014,.015)
     panel([574,606],[587,620],.029,'rubber',.006,.027)
-    badge(skin,project([580,510]),.215,m,.016)
     skin.text('3-1',project([457,552]),.208,.146,.018,m['ink'])
     skin.text('EMERGENCY EXIT',project([594,466]),.49,.048,.004,m['ink'])
     skin.finish('engine service door and exit markings')
+    from earl_badges import BadgeFit, cast_badge
+    badge_target = cast_badge(skin, BadgeFit(skin, project), door_depth)
     c=project([582,561])
     skin.plate(c,.739,.385,.022,m['alloy'],.009,.016)
     skin.plate(c,.732,.378,.025,m['white'],.006,.022)
@@ -460,6 +499,7 @@ def rear_detail(skin,curb,nodes,m):
     skin.text('WASHINGTON',c+[0,.048],.169,.018,.027,m['red'])
     skin.text('CYC6111',c+[0,-.010],.234,.065,.028,m['ink'])
     skin.finish('registration plate')
+    return badge_target
 
 
 def bumpers(model,nodes,end,m):
@@ -526,8 +566,8 @@ def install_exterior(model):
     m=palette(model)
     front,rear=[Skin(model,[nodes['Bus__'+end+' fascia']],end) for end in ('Front','Rear')]
     curb=Skin(model,[n for k,n in nodes.items() if k.startswith(('Bus__Curb lower skin','Bus__Curb glazing band'))],'Curb')
-    front_detail(front,m)
-    rear_detail(rear,curb,nodes,m)
+    front_badge = front_detail(front,m)
+    badge_target = rear_detail(rear,curb,nodes,m)
     curb_detail(curb,nodes,m)
     for end in ('Front','Rear'):
         bumpers(model,nodes,end,m)
@@ -551,4 +591,5 @@ def install_exterior(model):
             model.doc['meshes'].append({**mesh,'name':name+' enamel','primitives':new})
     scene=model.doc['scenes'][model.doc.get('scene',0)]
     scene['extras']['earl_exterior']={'front_target_m':front.surface(0,1.65).tolist(),
-                                     'aft_target_m':rear.surface(0,1.70).tolist()}
+                                     'aft_target_m':rear.surface(0,1.70).tolist(),
+                                     'badge_target_m':badge_target, 'front_badge_target_m':front_badge}

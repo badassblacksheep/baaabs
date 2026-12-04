@@ -1,4 +1,4 @@
-import {openingControls} from './openings.mjs?v=rev13-earl-stepwell-1';
+import {openingControls} from './openings.mjs?v=rev13-earl-badges-1';
 
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
@@ -8,6 +8,8 @@ const views = {
   earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
   front: {button: document.querySelector('#front'), orbit: '-101deg 83deg 6.7m', fov: '32deg', donor: true},
   aft: {button: document.querySelector('#aft'), orbit: '104deg 82deg 6.7m', fov: '32deg', donor: true},
+  'front-badge': {button: document.querySelector('#front-badge'), orbit: '-97deg 83deg 0.57m', fov: '30deg', donor: true},
+  badge: {button: document.querySelector('#badge'), orbit: '97deg 83deg 0.56m', fov: '30deg', donor: true},
   passenger: {button: document.querySelector('#passenger'), orbit: '173deg 84deg 15m', fov: '47deg', donor: true},
   entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
   stepwell: {button: document.querySelector('#stepwell'), orbit: '-94deg 90deg 2.8m', fov: '34deg'},
@@ -55,6 +57,8 @@ function ready() {
   openings = data?.opening_clips && openingControls(viewer, document.querySelector('#openings'), data.opening_clips);
   views.front.target = data?.earl_exterior?.front_target_m;
   views.aft.target = data?.earl_exterior?.aft_target_m;
+  views['front-badge'].target = data?.earl_exterior?.front_badge_target_m;
+  views.badge.target = data?.earl_exterior?.badge_target_m;
   views.engine.target = data?.engine_bay?.target_m;
   views.underbody.target = data?.storage_bay?.target_m;
   views.rack.target = data?.sub_rack?.target_m;
