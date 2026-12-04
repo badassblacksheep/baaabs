@@ -113,7 +113,8 @@ def triangulate_surface(outer, holes):
 
 
 def perforation_uv(material):
-    texture = material['pbrMetallicRoughness']['baseColorTexture']
+    # The original hoof material uses the mesh's primary UVs without a texture.
+    texture = material['pbrMetallicRoughness'].get('baseColorTexture', {})
     return 'TEXCOORD_' + str(texture.get('texCoord',0))
 
 

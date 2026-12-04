@@ -6,14 +6,23 @@ from pathlib import Path
 import numpy as np
 
 from body_workshop import world_meshes
+from skirt_fit import DESIGN
 from survey_deck import mesh_bounds
-from survey_fit import ROOT
+from survey_fit import INCH, ROOT
 
 Model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model']
 model = Model(Path(sys.argv[1]))
 cabinets, trays, rails, receivers, skins, beams = [], [], [], [], [], []
+clearance = DESIGN['groundClearance']
+audio_lows, hoof_lows, tire_lows = [], {}, []
 for node, world in world_meshes(model):
     name, meta = node['name'], node.get('extras', {})
+    if meta.get('component') in ('sound', 'sound_mount'):
+        audio_lows.append(mesh_bounds(model, node, world)[0, 1])
+    if meta.get('panel_id') in clearance['rearHoofPanels']:
+        hoof_lows[meta['panel_id']] = mesh_bounds(model, node, world)[0, 1]
+    if name in ('Bus__Front tire 1', 'Bus__Front tire -1', 'Bus__Rear tire 1', 'Bus__Rear tire -1'):
+        tire_lows.append(mesh_bounds(model, node, world)[0, 1])
     if 'JBL_SRX' in name:
         cabinets.append((name, mesh_bounds(model, node, world)))
     elif name.endswith('_sub_shelf'):
@@ -33,6 +42,12 @@ def close(actual, expected):
     np.testing.assert_allclose(actual, expected, rtol=0, atol=2e-6)
 
 subs = [bounds for name, bounds in cabinets if name.endswith('918S')]
+assert len(tire_lows) == 4 and set(hoof_lows) == set(clearance['rearHoofPanels'])
+ground = min(tire_lows)
+close(tire_lows, ground)
+clearances_in = (np.array([min(audio_lows), *hoof_lows.values()]) - ground) / INCH
+np.testing.assert_allclose(clearances_in, clearance['targetIn'], rtol=0, atol=2e-4)
+print(f'Lowest audio member and both rear soles clear the tire plane by {min(clearances_in):.2f} in.')
 assert len(subs) == len(trays) == 6 and len(cabinets) == 10
 assert len(rails) == 2 and len(receivers) == 4 and len(beams) == 1
 for _, (lo, hi) in cabinets:

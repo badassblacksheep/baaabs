@@ -5,8 +5,9 @@ import numpy as np
 
 from body_workshop import world_meshes
 from dj_panel_layout import node_matrix
+from skirt_fit import DESIGN
 from survey_deck import mesh_bounds, set_matrix
-from survey_fit import ROOT
+from survey_fit import INCH, ROOT
 
 
 def install_sub_rack(model):
@@ -25,6 +26,11 @@ def install_sub_rack(model):
     shelf = audio['Front_hump_sub_shelf'][2]
     rail = audio['Front_hump_support_rail'][2]
     tube = rail[1, 0] - rail[0, 0]  # Reuse the inherited display section.
+    # The cabinet sits on the tray, which sits on the lower rail. Set clearance
+    # at the underside of the steel, using the assembly's tire-ground datum.
+    rail_bottom = subs[0, 1] - np.ptp(shelf[:, 1]) - tube
+    bank_lift = max(0., DESIGN['groundClearance']['targetIn'] * INCH - rail_bottom)
+    subs[:, 1] += bank_lift
     array_lift = subs[1, 1] + np.ptp(tray[:, 1]) - array[0, 1]
     shelf_lift = subs[0, 1] - shelf[1, 1]
     shelves = []
@@ -42,7 +48,7 @@ def install_sub_rack(model):
         elif '_array_' in name.lower() or 'JBL_SRX906LA' in name:
             dy, dz = array_lift, wall - array[0, 2]
         else:
-            dy, dz = 0, wall - subs[0, 2]
+            dy, dz = bank_lift, wall - subs[0, 2]
         local = node_matrix(node)
         parent = world @ np.linalg.inv(local)
         local[:3, 3] += np.linalg.solve(parent[:3, :3], [0, dy, dz])

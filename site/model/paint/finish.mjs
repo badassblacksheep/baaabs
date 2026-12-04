@@ -1,4 +1,4 @@
-import {slot} from '../../assets/model-viewer-scene.mjs?v=rev13-earl-badges-1';
+import {slot} from '../../assets/model-viewer-scene.mjs?v=rev13-ground-clearance-1';
 
 // These four finishes are painted sheet metal. The badge inlays also contain
 // “enamel” in their names and keep their original red enamel.

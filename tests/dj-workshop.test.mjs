@@ -159,14 +159,26 @@ test('all exterior blanks are strictly convex simple polygons with three to six 
   }
 });
 
-test('hoof perimeters and circular openings match the donor register', () => {
+test('rear soles clear the ground while hoof tops and circular openings retain their fit', () => {
   const original=JSON.parse(fs.readFileSync(new URL('../reference/panels/earl-before-dj.json',site),'utf8')).panels;
+  const layout = JSON.parse(fs.readFileSync(new URL('assets/earl-panel-layout.json', site), 'utf8'));
+  const {groundClearance} = JSON.parse(fs.readFileSync(new URL('structural/skirt-13/design.json', site), 'utf8'));
+  const sole = groundClearance.targetIn * 0.0254;
   const hooves=entries=>entries.filter(p=>p.region==='Hoof').map(p=>[p.id,p.vertices_m]);
   assert.equal(hooves(panels).length,6);
   for(const [id,vertices] of hooves(panels)){
     const prior=original.find(p=>p.id===id).vertices_m;
-    const dx=vertices[0][0]-prior[0][0];
-    vertices.forEach(([x,y,z],i)=>{
+    const fitted = groundClearance.rearHoofPanels.includes(id) ? layout.untrimmed[id] : vertices;
+    if (fitted !== vertices) {
+      assert.equal(vertices.length, fitted.length);
+      assert.equal(vertices.filter(p => Math.abs(p[2]-sole) < 1e-7).length, 2, id);
+      assert.ok(vertices.every(p => p[2] >= sole-1e-7), id);
+      for (const point of fitted.filter(p => p[2] > sole)) {
+        assert.ok(vertices.some(v => v.every((c,i) => Math.abs(c-point[i]) < 1e-7)), id);
+      }
+    }
+    const dx=fitted[0][0]-prior[0][0];
+    fitted.forEach(([x,y,z],i)=>{
       assert.ok(Math.abs(x-prior[i][0]-dx)<1e-7,id);
       assert.equal(y,prior[i][1]); assert.equal(z,prior[i][2]);
     });

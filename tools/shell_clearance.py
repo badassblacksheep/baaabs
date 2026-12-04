@@ -4,6 +4,7 @@ import numpy as np
 from dj_booth import read_accessor
 from dj_panel_layout import gltf_coordinates, transform_points
 from panel_patterns import clip, inward_distances, set_contour
+from survey_fit import INCH
 
 
 def trim_panels(parts, design):
@@ -15,6 +16,13 @@ def trim_panels(parts, design):
         set_contour(panel, outline)
         panel['source_faces'] = history
         panel['vertex_average_m'] = outline.mean(0).tolist()
+
+    # Keep the three upper corners registered to the skirt. Cut only the sole.
+    clearance = design['groundClearance']
+    sole = np.array([0, 0, clearance['targetIn'] * INCH])
+    for pid in clearance['rearHoofPanels']:
+        panel = parts[pid]
+        replace(panel, clip(np.array(panel['vertices_m']), sole, [0, 0, 1], 1))
 
     for pair in design['neckReturns']:
         for side in ('D', 'P'):
