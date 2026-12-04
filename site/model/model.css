@@ -39,6 +39,9 @@ button[aria-pressed="true"] { color: #19171b; background: #e9dce6; }
 :focus-visible { outline: 2px solid #ff90ca; outline-offset: 2px; }
 #status, noscript p { left: 50%; transform: translateX(-50%); padding: .6rem 1rem; margin: 0; font-size: .875rem; text-align: center; border-radius: 2rem; }
 #status a, noscript a { color: inherit; }
+#status img { vertical-align: middle; }
+#status .loading-earl, #earl:target ~ #status img { display: none; }
+#earl:target ~ #status .loading-earl { display: inline; }
 @media (max-width: 340px) {
   nav > button { padding-inline: .6rem; }
   .view-groups, #openings { grid-template-columns: 1fr; }

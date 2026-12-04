@@ -86,7 +86,7 @@ try {
   const {sessionId} = await call('Target.attachToTarget', {targetId, flatten:true});
   const cdp = (command, params) => call(command, params, sessionId);
   await cdp('Runtime.enable');
-  await cdp('Page.navigate', {url:'http://127.0.0.1:'+server.address().port+'/model/'});
+  const modelUrl = 'http://127.0.0.1:'+server.address().port+'/model/';
   async function evaluate(expression) {
     const result = await cdp('Runtime.evaluate', {expression, returnByValue:true, awaitPromise:true});
     if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
@@ -101,6 +101,23 @@ try {
     }
     throw Error('Timed out waiting for '+description);
   }
+  // Inspect the loading status before the viewer bundle can start the model.
+  await cdp('Network.enable');
+  await cdp('Network.setBlockedURLs', {urls:['*model-viewer-*.min.js']});
+  await cdp('Page.navigate', {url:modelUrl+'?loading-check'});
+  await until("document.querySelector('#status img')?.naturalWidth > 0 && document.readyState === 'complete'", 'the loading wordmark', 15);
+  for (const hash of ['', '#earl', '#rack']) {
+    await evaluate('location.hash = '+JSON.stringify(hash));
+    const label = await evaluate(`(() => {
+      const status = document.querySelector('#status');
+      const image = status.querySelector('img');
+      const earl = status.querySelector('.loading-earl');
+      return [image.getClientRects().length ? image.alt : '', earl.getClientRects().length ? earl.textContent : ''];
+    })()`);
+    assert.deepEqual(label, hash === '#earl' ? ['', 'Earl'] : ['baaabs', ''], 'loading status at '+modelUrl+hash);
+  }
+  await cdp('Network.setBlockedURLs', {urls:[]});
+  await cdp('Page.navigate', {url:modelUrl});
   await until("document.querySelector('#earl')?.loaded", 'the vehicle GLB', 90);
   const count = await evaluate(`(() => {
     const v = document.querySelector('#earl');
