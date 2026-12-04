@@ -3,7 +3,7 @@ import numpy as np
 
 from dj_booth import read_accessor
 from dj_panel_layout import gltf_coordinates, transform_points
-from panel_patterns import clip, inward_distances, set_contour
+from panel_patterns import clip, flat, inward_distances, set_contour, unit
 from survey_fit import INCH
 
 
@@ -56,6 +56,22 @@ def trim_panels(parts, design):
         raise ValueError('The crown ends must be transverse to its centerline')
     replace(crown, outline)
     crown['outline_shape'] = 'rectangle'
+    # Center the square between the transverse ends in the installed nose plane.
+    spec = design['squareNose']
+    nose = parts[spec['panel']]
+    corners = np.array(nose['vertices_m'])
+    bottom, top = corners[:2].mean(0), corners[2:].mean(0)
+    across = unit(corners[1] - corners[0])
+    rise = top - bottom
+    up = unit(rise - (rise @ across) * across)
+    half = spec['sideIn'] * INCH / 2
+    outline = (bottom + top) / 2 + half * np.array([
+        -across - up, across - up, across + up, -across + up,
+    ])
+    if np.min(inward_distances(flat(nose, corners), flat(nose, outline))) < -1e-8:
+        raise ValueError(f"{nose['id']} square extends beyond the original nose")
+    replace(nose, outline)
+    nose['outline_shape'] = 'square'
     return originals
 
 

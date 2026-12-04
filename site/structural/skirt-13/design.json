@@ -13,6 +13,7 @@
     {"panels":{"D":"C-D-002","P":"C-P-002"},"headPlane":"008","keep":1},
     {"panels":{"D":"C-D-003","P":"C-P-003"},"headPlane":"012","keep":-1}
   ],
+  "squareNose": {"panel": "F-C-005", "sideIn": 41.625},
   "rectangularCrown": "H-C-002",
   "cheekRelief":{"panels":["H-D-012","H-P-012"],"towardFront":0.55,"towardUpper":0.775},
   "generatorOutlet":{"panel":"B-P-058","object":"Short_flush_exhaust_outlet_placeholder"},

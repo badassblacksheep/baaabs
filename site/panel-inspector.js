@@ -36,6 +36,7 @@
  const edge=(p,i)=>sub(p.vertices_m[nextVertex(p,i)],p.vertices_m[i]);
  const angle=(a,b)=>length(a)<1e-10||length(b)<1e-10?null:degrees(Math.acos(Math.min(1,Math.max(0,Math.abs(dot(a,b)/(length(a)*length(b)))))));
  const num=n=>n.toFixed(2),inches=n=>num(n/.0254),edgeName=(p,i)=>`${i+1}–${nextVertex(p,i)+1}`;
+ const edgeInches=(p,meters)=>p.outline_shape==='square'?(meters/.0254).toFixed(3):inches(meters);
  const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el};
  const svgEl=(tag,attrs)=>{const el=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))el.setAttribute(k,v);return el};
  function interiorAngle(points,i){
@@ -69,7 +70,7 @@
    const shortest=Math.min(length(prev),length(next));
    const radius=Math.min(17,.24*shortest);
    const start=offset(v,a,radius),end=offset(v,b,radius);
-   const right=p.outline_shape==='rectangle';
+   const right=p.outline_shape==='rectangle'||p.outline_shape==='square';
    const mark=right ? `M${start} L${offset(start,b,radius)} L${end}` :
     `M${start} A${radius},${radius} 0 0 ${cross2(a,b)>0?1:0} ${end}`;
    const arc=svgEl('path',{d:mark,
@@ -155,7 +156,7 @@
   }
   const dimensions=edges.map(({v,inward},i)=>{
    const next=points[(i+1)%points.length],mid=v.map((x,k)=>(x+next[k])/2);
-   const label=inches(length(edge(p,i)))+'″',half=label.length*4.2+2;
+   const label=edgeInches(p,length(edge(p,i)))+'″',half=label.length*4.2+2;
    const at=outside({v:mid,bisector:inward},half,8);
    if(at){
     const [x,y]=at,dir=unit(sub(mid,at));
@@ -223,9 +224,9 @@
  }
  function readings(){
   const p=selected,b=ref(),a=edge(p,state.edgeA),box=q('#edge-comparison');box.replaceChildren();
-  box.append(text('div',`A · ${p.id} · edge ${edgeName(p,state.edgeA)} · ${inches(length(a))} in`));
+  box.append(text('div',`A · ${p.id} · edge ${edgeName(p,state.edgeA)} · ${edgeInches(p,length(a))} in`));
   if(b){const v=edge(b,state.edgeB),full=angle(a,v),side=angle([a[0],a[2]],[v[0],v[2]]);
-   box.append(text('div',`B · ${b.id} · edge ${edgeName(b,state.edgeB)} · ${inches(length(v))} in`));
+   box.append(text('div',`B · ${b.id} · edge ${edgeName(b,state.edgeB)} · ${edgeInches(b,length(v))} in`));
    box.append(text('strong',`3D angle: ${full===null?'undefined':num(full)+'°'} · Side-view angle: ${side===null?'undefined':num(side)+'°'}`));
    box.append(text('div','0° means parallel. Side view uses X/Z only; 3D also includes depth. Edge direction is ignored.'));
   }else box.append(text('div','Choose a comparison panel to measure the angle between two edges.'));

@@ -235,7 +235,7 @@ test('drawn angles match the installed edges and the polygon angle sum', () => {
       assert.equal(id.textContent,'A'+(i+1));
       assert.match(value.textContent,/^\d+\.\d{2}°$/);
       assert.ok(Math.abs(parseFloat(value.textContent)-expected)<.0051,p.id+' '+id.textContent);
-      if(p.id==='H-C-002'){
+      if(p.id==='H-C-002'||p.id==='F-C-005'){
         assert.equal(n,4);
         assert.ok(Math.abs(expected-90)<1e-9);
         assert.equal(value.textContent,'90.00°');
@@ -245,6 +245,32 @@ test('drawn angles match the installed edges and the polygon angle sum', () => {
       }
     });
   }
+});
+
+test('the center nose is a centered square in the installed and cut outlines', () => {
+  const {squareNose} = JSON.parse(fs.readFileSync(new URL('structural/skirt-13/design.json',site)));
+  const layout = JSON.parse(fs.readFileSync(new URL('assets/earl-panel-layout.json',site)));
+  const nose = panels.find(p=>p.id===squareNose.panel);
+  assert.equal(nose.outline_shape,'square');
+  const side = squareNose.sideIn * .0254;
+  const original = layout.untrimmed[nose.id];
+  for(const j of [0,1,2]){
+    const center = vertices=>vertices.reduce((sum,v)=>sum+v[j],0)/4;
+    assert.ok(Math.abs(center(nose.vertices_m)-center(original))<1e-8);
+  }
+  for(const outline of [nose.vertices_m,nose.flat_vertices_m]){
+    for(const [i,corner] of outline.entries()){
+      const next = outline[(i+1)%4];
+      assert.ok(Math.abs(Math.hypot(...next.map((x,j)=>x-corner[j]))-side)<2e-8);
+    }
+  }
+  assert.ok(Math.abs(nose.net_area_m2-side*side)<2e-8);
+  const {q,window,location} = workshop();
+  location.hash='#'+nose.id;
+  window.emit('hashchange');
+  const details=Object.fromEntries(q('#details').children.map(row=>row.children.map(el=>el.textContent)));
+  assert.equal(details['Exterior outline'],'Square');
+  assert.equal(details['Flat blank'],squareNose.sideIn+' × '+squareNose.sideIn+' in');
 });
 
 test('Up distinguishes the world vertical from its projection on the sheet',()=>{
@@ -289,7 +315,7 @@ test('angle labels fit the drawing without colliding on phones and desktops',()=
       dimensions.forEach((group,i)=>{
         const next=(i+1)%outline.length, meters=Math.hypot(...world[i].map((x,k)=>world[next][k]-x));
         const [line,value]=group.children;
-        assert.equal(value.textContent,(meters/.0254).toFixed(2)+'″');
+        assert.equal(value.textContent,(meters/.0254).toFixed(p.outline_shape==='square'?3:2)+'″');
         const onScreen=Math.hypot(...outline[i].map((x,k)=>outline[next][k]-x));
         pixelsPerMeter??=onScreen/meters;
         assert.ok(Math.abs(onScreen-pixelsPerMeter*meters)<.01,p.id+' undistorted lengths');

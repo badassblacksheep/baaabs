@@ -171,7 +171,9 @@ def build(refit=False):
         finish(prior)
         finish(p)
         describe_stock_cuts(p)
-        if p.get('outline_shape') == 'rectangle':
+        if p.get('outline_shape') == 'square':
+            p['survey_change'] = 'Trimmed to a centered square'
+        elif p.get('outline_shape') == 'rectangle':
             p['survey_change'] = 'Squared to the narrower end'
         elif k in untrimmed:
             p['survey_change'] = 'Trimmed for shell clearance'
