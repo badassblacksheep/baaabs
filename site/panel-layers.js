@@ -87,6 +87,7 @@
    pbr.setBaseColorFactor(visible?color:[...color.slice(0,3),0]);
    if(base.emissive)material.setEmissiveFactor(visible?base.emissive:[0,0,0]);
   }
+  window.workshopNormals?.setVisible(inputs.panels.checked);
   document.querySelector('.model-stage').classList.toggle('panels-hidden',!inputs.panels.checked);
   if(hasWings)document.querySelector('#rear-frame-status').textContent=supportDetail?
     'Support detail · wings level, arms extended, outer bearing saddles visible.':

@@ -94,6 +94,8 @@
 .selection-specs summary { cursor:pointer; color:#dbb7ff; padding:.35rem 0; }
 .selection-specs .tablewrap { margin:.65rem 0 1rem; }
 @media (max-width:600px) { .detail { padding:12px; } }
+/* Leave the arrowhead visible when looking straight down the panel normal. */
+#pin { translate: 0 calc(100% + 4px); }
 </style>
 <link rel="stylesheet" href="assets/flock-nav.css">
 <link rel="stylesheet" href="assets/animated-eyes.css?v=5"><script defer src="assets/panel-view-detail.js?v=rev13-visible-perforations-1"></script><script defer src="assets/animated-eyes.js?v=5.1"></script>
@@ -131,7 +133,7 @@
 <div class="controls"><button id="inspect-aft-corners" type="button">Inspect rear wing corners</button><button id="inspect-rear-totes" type="button">Inspect enclosure space</button><button id="inspect-wing-supports" type="button">Inspect extended wing supports</button><button id="show-framing" type="button">Inspect roof attachments</button><button id="restore-layers" type="button">Show all layers</button></div><p class="note">The amber sliding arms run inside the teal receivers. Removable saddles under the wing edges bear on the extended arms. The support detail hides the plywood so you can see the seats shared by adjacent leaves.</p></fieldset><p class="note" id="rear-frame-status" role="status">Event configuration · wings level, arms extended, perimeter guard installed.</p><p class="note" id="viewer-status">Hover for a panel name and pink highlight. Click a panel or table row to change Current panel; focus flashes orange.</p>
 <section class="inspection" aria-labelledby="inspection-heading"><h2 id="inspection-heading">Vertices &amp; edge alignment</h2>
 <label><input type="checkbox" id="inspect-vertices" checked> Show vertices and edges on the model</label>
-<p class="note"><span class="a-key">A = current panel</span> · <span class="b-key">B = comparison panel</span>. Click a numbered vertex to choose its outgoing edge.</p>
+<p class="note"><span class="a-key">A = current panel</span> · <span class="b-key">B = comparison panel</span>. Each arrow points out of its sheet at 90°. Longer arrows indicate larger sheet areas. Click a numbered vertex to choose its outgoing edge.</p>
 <div class="controls"><label class="wide">Neighboring panel <select id="compare-panel" class="wide" aria-label="Neighboring comparison panel"></select></label></div>
 <div class="controls"><label class="a-key">Edge A <select id="edge-a" aria-label="Current panel edge"></select></label><label class="b-key">Edge B <select id="edge-b" aria-label="Comparison panel edge"></select></label></div>
 <div id="edge-comparison" class="edge-comparison" aria-live="polite"></div>
@@ -301,7 +303,13 @@ function select(p,highlight=true){selectedItem=null;toggleSheetTools(true);windo
    }
    note.append(document.createTextNode('. The sheet remains uncut.'));
  }
- draw(p);const c=p.vertex_average_m,n=[...p.normal];if((p.side==='Driver'&&n[1]>0)||(p.side==='Passenger'&&n[1]<0))for(let i=0;i<3;i++)n[i]*=-1;$('#pin').textContent=p.id;const position=`${c[0]}m ${c[2]}m ${-c[1]}m`,normal=`${n[0]}m ${n[2]}m ${-n[1]}m`;$('#pin').dataset.position=position;$('#pin').dataset.normal=normal;if(model.updateHotspot)model.updateHotspot({name:'hotspot-selected',position,normal});list();window.refreshPanelInspector?.()}
+ draw(p);positionPin(p);list();window.refreshPanelInspector?.()}
+function positionPin(p){
+ const c=p.vertex_average_m,n=window.workshopNormals?.normal(p)??p.normal;
+ const position=`${c[0]}m ${c[2]}m ${-c[1]}m`,normal=`${n[0]}m ${n[2]}m ${-n[1]}m`;
+ const pin=$('#pin');pin.textContent=p.id;pin.dataset.position=position;pin.dataset.normal=normal;
+ model.updateHotspot?.({name:'hotspot-selected',position,normal});
+}
 function draw(p){const svg=$('#shape'),NS='http://www.w3.org/2000/svg';svg.replaceChildren();const pts=p.flat_vertices_m,xs=pts.map(v=>v[0]),ys=pts.map(v=>v[1]);const lo=[Math.min(...xs),Math.min(...ys)],hi=[Math.max(...xs),Math.max(...ys)];const scale=Math.min(510/(hi[0]-lo[0]),245/(hi[1]-lo[1]));const map=v=>[300+(v[0]-(lo[0]+hi[0])/2)*scale,165-(v[1]-(lo[1]+hi[1])/2)*scale];const path=document.createElementNS(NS,'path');let d='';for(const loop of [pts,...(p.flat_holes_m??p.holes_m.map(loop=>loop.map(v=>{const delta=v.map((x,j)=>x-p.origin_m[j]);return[p.u_axis,p.v_axis].map(a=>a.reduce((s,x,j)=>s+x*delta[j],0))})))])d+=loop.map((v,i)=>(i?'L':'M')+map(v).join(',')).join(' ')+'Z ';path.setAttribute('d',d);path.setAttribute('fill','#59366e');path.setAttribute('fill-rule','evenodd');path.setAttribute('stroke','#d598ff');path.setAttribute('stroke-width','2');svg.append(path);pts.forEach((v,i)=>{const q=map(v),t=document.createElementNS(NS,'text');t.setAttribute('x',q[0]+7);t.setAttribute('y',q[1]-7);t.setAttribute('fill','#fff');t.setAttribute('font-size','21');t.textContent=i+1;svg.append(t)});}
 function viewBooth(inside=false){
  const road=$('#road-configuration');
@@ -382,4 +390,12 @@ for(const p of DATA.panels.filter(p=>p.dj_booth)){
  $('#booth-links').append(link);
 }
 $('#search').addEventListener('input',list);$('#region').addEventListener('change',list);$('#side').addEventListener('change',list);$('#focus').addEventListener('click',focus);$('#overall').addEventListener('click',()=>{stopPicking();clearFlash();model.cameraTarget='0m 3.5m 0m';model.cameraOrbit=matchMedia('(min-width: 1100px)').matches?'0deg 75deg 19m':'0deg 75deg 24m'});model.addEventListener('load',()=>{stopPicking();clearFlash();select(selected,false);if(!openLinkedView()&&matchMedia('(min-width: 1100px)').matches)model.cameraOrbit='0deg 75deg 19m'});model.addEventListener('error',()=>{$('#viewer-status').textContent='3D preview could not load. The panel table and downloads are still available.'});select(selected,false);$('#viewer-status').textContent=helpText;
-</script><script src="panel-layers.js?v=747eb91d07"></script><script src="panel-inspector.js?v=f1aed1969c"></script></html>
+</script><script src="panel-layers.js?v=62b9da4015"></script><script src="panel-inspector.js?v=24d1d31de3"></script>
+<script type="module">
+import {attachWorkshopNormals} from './assets/workshop-normals.mjs';
+await customElements.whenDefined('model-viewer');
+window.workshopNormals = attachWorkshopNormals(model, DATA.panels);
+window.workshopNormals.setVisible(window.workshopPanelsVisible());
+positionPin(selected);
+window.refreshPanelInspector();
+</script></html>

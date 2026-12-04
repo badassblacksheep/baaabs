@@ -175,7 +175,7 @@
   angleTotal.textContent='Interior angles · '+num(corners.reduce((sum,c)=>sum+c.angle,0))+'° total';
   svg.setAttribute('aria-label',p.id+' interior angles. '+corners.map(c=>'A'+(c.i+1)+' '+c.value).join(', ')+'. Edge lengths: '+dimensions.join(', '));
  }
- function normal(p){const n=[...p.normal];if((p.side==='Passenger'&&n[1]<0)||(p.side==='Driver'&&n[1]>0))for(let i=0;i<3;i++)n[i]*=-1;return n}
+ function normal(p){if(window.workshopNormals)return window.workshopNormals.normal(p);const n=[...p.normal];if((p.side==='Passenger'&&n[1]<0)||(p.side==='Driver'&&n[1]>0))for(let i=0;i<3;i++)n[i]*=-1;return n}
  function modelPoint(p){return `${p[0]}m ${p[2]}m ${-p[1]}m`}
  function options(node,p,index){node.replaceChildren();node.disabled=!p;if(!p)return;for(let i=0;i<p.vertices_m.length;i++){const o=text('option',edgeName(p,i));o.value=String(i);node.append(o)}node.value=String(index)}
  // Change the drawing basis only. A face-on orthonormal view preserves sheet dimensions.
@@ -244,6 +244,7 @@
  }
  function scheduleOverlay(){cancelAnimationFrame(state.frame);state.frame=requestAnimationFrame(()=>{state.frame=0;overlays()})}
  function markers(){
+  window.workshopNormals?.select(selectedItem ? null : selected, selectedItem ? null : ref());
   for(const m of state.markers)m.remove();state.markers=[];
   if(enabled())for(const [p,prefix,index]of [[selected,'A',state.edgeA],[ref(),'B',state.edgeB]]){
    if(!p)continue;const n=normal(p);

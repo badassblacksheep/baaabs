@@ -568,3 +568,63 @@ test('exhaust picks focus their own side and clear the former sheet crossings',(
   location.hash='#B-D-053';window.emit('hashchange');
   assert.ok(q('#shape').children.every(el=>el.stroke!=='#42f4ee'));
 });
+
+test('panel normals start on metal, point outward, and scale by registered sheet area', async () => {
+  const {panelNormals, arrowScale} = await import('../site/assets/workshop-normals.mjs');
+  const normals = panelNormals(panels);
+  const dot = (a,b) => a.reduce((sum,x,i) => sum + x*b[i], 0);
+  const minus = (a,b) => a.map((x,i) => x-b[i]);
+  const areas = panels.map(p => p.net_area_m2);
+  const lo = Math.min(...areas), hi = Math.max(...areas);
+  for (const p of panels) {
+    const {normal, origin, fraction} = normals.get(p.id);
+    assert.ok(Math.abs(Math.hypot(...normal)-1) < 1e-12, p.id);
+    assert.equal(fraction, (p.net_area_m2-lo)/(hi-lo), p.id);
+    for (const v of p.vertices_m) assert.ok(Math.abs(dot(minus(v,origin),normal)) < 1e-6, p.id);
+    // Test containment independently in the sheet's developed coordinates.
+    const uv = [p.u_axis, p.v_axis].map(axis => dot(minus(origin,p.origin_m),axis));
+    const inside = loop => {
+      let hits = 0;
+      for (const [i,[x,y]] of loop.entries()) {
+        const [xx,yy] = loop[(i+1)%loop.length];
+        if ((y>uv[1]) !== (yy>uv[1]) && uv[0] < x+(xx-x)*(uv[1]-y)/(yy-y)) hits++;
+      }
+      return hits%2 === 1;
+    };
+    assert.ok(inside(p.flat_vertices_m) && !p.flat_holes_m.some(inside), p.id);
+  }
+  for (const [id, expected] of [
+    ['B-D-001',[-1,0,0]], ['B-D-060',[1,0,0]], ['B-D-080',[0,-1,0]],
+    ['B-P-052',[0,1,0]], ['H-C-002',[0,0,1]], ['F-C-006',[0,0,-1]],
+    ['F-C-001',[-1,0,0]], ['F-D-007',[-1,0,0]], ['E-D-001',[0,0,-1]],
+    ['E-D-002',[-1,0,0]], ['E-D-005',[1,0,0]], ['E-P-006',[0,-1,0]]
+  ]) assert.ok(dot(normals.get(id).normal,expected) > .6, id);
+
+  for (const [w,h] of [[360,400],[1100,700]]) for (const depth of [1,30]) {
+    const pixels = f => arrowScale(f,depth,2,w,h)*h/depth;
+    assert.ok(Math.abs(pixels(0)-32) < 1e-10);
+    assert.ok(Math.abs(pixels(1)-Math.min(76, .16*Math.min(w,h))) < 1e-10);
+    assert.ok(pixels(.5) > pixels(0) && pixels(.5) < pixels(1));
+  }
+});
+
+test('model, comparison and special selections update the normal arrows', () => {
+  const {q,cx,window} = workshop();
+  const selections = [];
+  window.workshopNormals = {
+    normal: p => p.normal,
+    select: (a,b) => selections.push([a?.id,b?.id])
+  };
+  vm.runInContext("select(panelById.get('B-D-074'))",cx);
+  assert.deepEqual(selections.at(-1), ['B-D-074',undefined]);
+  const compare = q('#compare-panel');
+  const neighbor = compare.children.find(o=>o.value);
+  compare.value = neighbor.value;
+  compare.emit('change');
+  assert.deepEqual(selections.at(-1), ['B-D-074',neighbor.value]);
+  q('#inspect-vertices').checked = false;
+  q('#inspect-vertices').emit('change');
+  assert.deepEqual(selections.at(-1), ['B-D-074',neighbor.value]);
+  vm.runInContext("locateSpecial(DATA.special_items[0])",cx);
+  assert.deepEqual(selections.at(-1), [undefined,undefined]);
+});
