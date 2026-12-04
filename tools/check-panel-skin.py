@@ -58,7 +58,6 @@ for item in layout['special_items']:
             normals = np.cross(triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0])
             used = triangles[np.linalg.norm(normals,axis=1)>1e-8].reshape(-1,3)
             expected_solid.update(map(tuple,np.rint(1000*used).astype(int)))
-assert solid_register_vertices == expected_solid, 'Solid register items must match the homepage panel-toggle group'
 cut_count = 0
 for pid, src in panels.items():
     mat = model.doc['materials'][src['material']]
@@ -84,7 +83,14 @@ for pid, src in panels.items():
         covered |= (delta[triangles] < 2e-6).all(axis=1)
     assert covered.all(), (pid, 'stock-to-world mismatch')
     packed = np.column_stack([(world*1000).round(), (uv.astype(np.float32)*(256/.0254)).round()]).astype(int)
+    solid = bool(mat['extras'].get('solid_sheet'))
+    assert solid == pid.startswith(spec['solidHooves']['panelPrefix']), pid
+    assert all(bool(cut.get('solidSheet')) == solid for cut in cuts), pid
+    if solid:
+        expected_solid.update(map(tuple, packed[:, :3]))
+        continue
     for x,y,z,u,v in packed:
         assert any((x+dx,y+dy,z+dz,u,v) in home_vertices
                    for dx in (0,-1,1) for dy in (0,-1,1) for dz in (0,-1,1)), (pid,u,v)
+assert solid_register_vertices == expected_solid, 'Solid plate and frame vertices must match the homepage panel-toggle group'
 print(f'{len(panels)} registered panels, {cut_count} physical stock cuts. All transforms are rigid.')

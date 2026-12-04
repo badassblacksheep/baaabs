@@ -50,9 +50,9 @@ Reserve Smooth Circulars for the BAAABS wordmark, BAAABS word art (including the
 
 ## Exterior panel appearance
 
-Use [panel-skin.json](site/assets/panel-skin.json) for the exact McNICHOLS stock, physical dimensions and matte black paint. Generate each exterior skin from the finite 48 × 120 in stock master, clipping its holes and solid webs to the registered contour. Preserve hole spacing and sheet thickness under rigid placement. A panel larger than one sheet spans multiple stock cuts under its registered ID. Preserve panel picking, interior apertures, glazing and the open deck.
+Use [panel-skin.json](site/assets/panel-skin.json) for the exact McNICHOLS stock, physical dimensions and matte black paint. Build the six hoof plates from solid 20-gauge mild steel, with 22 gauge as an alternate. Use their full net sheet area for steel weight. Generate each remaining exterior skin from the finite 48 × 120 in stock master, clipping its holes and solid webs to the registered contour. Preserve hole spacing and sheet thickness under rigid placement. A panel larger than one sheet spans multiple stock cuts under its registered ID. Preserve panel picking, interior apertures, glazing and the open deck.
 
-Use the catalog areal weight in the material configuration to estimate the bare skin mass. Multiply it by outline area after subtracting service openings. This rate already includes the perforations. Keep edging, fittings, coating, joining hardware and nesting waste separate. The mounting and structural studies retain the assumptions published with their respective revisions.
+Use the catalog areal weight in the material configuration to estimate the perforated skin mass. Multiply it by outline area after subtracting service openings. This rate already includes the perforations. Keep edging, fittings, coating, joining hardware and nesting waste separate. The mounting and structural studies retain the assumptions published with their respective revisions.
 
 ## Panel pages and mass baseline
 

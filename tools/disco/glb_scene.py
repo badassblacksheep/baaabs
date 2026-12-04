@@ -1,6 +1,7 @@
 """Visible GLB primitives for a still of Earl, with its authored Ovine eye phase."""
 
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -38,8 +39,29 @@ def transform(node):
     return result
 
 
+def coat_photo(pixels, finish):
+    """Retain glass, rubber and trim when applying the donor finish to photographed enamel."""
+    linear = (pixels.astype(np.float32) / 255) ** 2.2
+    red, green, blue = np.moveaxis(linear, -1, 0)
+    warm = np.maximum(red - blue, 0)
+    yellow = (green - blue) / np.maximum(warm, .0001)
+
+    def smooth(lo, hi, x):
+        t = ((x-lo) / (hi-lo)).clip(0, 1)
+        return t*t*(3-2*t)
+
+    mask = smooth(*finish["photoWarmRange"], warm / np.maximum(red, .001)) * smooth(*finish["photoYellowRange"], yellow)
+    ambient, direct = finish["photoShade"]
+    shade = ambient + direct * (linear @ np.array([.2126, .7152, .0722], dtype=np.float32))
+    black = np.asarray(finish['bodyLinear'], dtype=np.float32) * shade[..., None]
+    result = linear + mask[..., None] * (black - linear)
+    return (255 * result.clip(0, 1) ** (1/2.2)).round().astype(np.uint8)
+
+
 class Scene:
-    def __init__(self, source):
+    def __init__(self, source, finish=None):
+        self.finish = finish
+        self.rim_pattern = re.compile(finish['rimNodePattern']) if finish else None
         data = Path(source).read_bytes()
         n = struct.unpack_from("<I", data, 12)[0]
         self.gltf = json.loads(data[20 : 20 + n])
@@ -99,9 +121,10 @@ class Scene:
             strides=(stride, dtype.itemsize),
         )
 
-    def texture(self, info, cutoff=None):
+    def texture(self, info, cutoff=None, *, painted_photo=False):
         index = self.gltf["textures"][info["index"]]["source"]
-        if index not in self.texture_ids:
+        key = (index, painted_photo)
+        if key not in self.texture_ids:
             image = self.gltf["images"][index]
             blob = self.view(image["bufferView"])
             # Decode the panel alpha along with the photographed steel. All other maps carry RGB.
@@ -120,9 +143,10 @@ class Scene:
                 assert header == b"P6" and maximum == b"255"
                 w, h = map(int, dimension.split())
                 channels = 3
-            self.texture_ids[index] = tile_id
-            self.textures.append(np.frombuffer(pixels, np.uint8).reshape(h, w, channels))
-        return self.texture_ids[index]
+            self.texture_ids[key] = tile_id
+            tile = np.frombuffer(pixels, np.uint8).reshape(h, w, channels)
+            self.textures.append(coat_photo(tile, self.finish) if painted_photo else tile)
+        return self.texture_ids[key]
 
     def animate_eyes(self, frame):
         # The authored Ovine atlas uses RGB PNG scanlines with filter zero.
@@ -166,23 +190,29 @@ class Scene:
                 pbr = mat.get("pbrMetallicRoughness", {})
                 base = np.array(pbr.get("baseColorFactor", [1, 1, 1, 1]), dtype=float)
                 base[:3] = np.clip(base[:3], 0, 1) ** (1 / 2.2)
+                if self.finish:
+                    if mat["name"] in self.finish["bodyMaterials"]:
+                        base[:3] = np.power(self.finish["bodyLinear"], 1/2.2)
+                    elif self.rim_pattern.fullmatch(name):
+                        base[:3] = np.frombuffer(bytes.fromhex(self.finish["rimSrgb"].lstrip("#")), np.uint8) / 255
                 index = -1
                 info = pbr.get("baseColorTexture")
                 if mat["name"].startswith("Panel_"):
                     if mat.get("extras", {}).get("display_material") != "panel-skin.json":
                         raise ValueError("Bake the registered panel assembly before rendering")
-                    if info is None:
-                        if self.stock_punch is None:
-                            raise ValueError("The cut panels have no stock dimensions")
-                        index = PUNCHED_STOCK
-                    else:
-                        index = self.texture(info, mat["alphaCutoff"])
+                    if not mat.get("extras", {}).get("solid_sheet"):
+                        if info is None:
+                            if self.stock_punch is None:
+                                raise ValueError("The cut panels have no stock dimensions")
+                            index = PUNCHED_STOCK
+                        else:
+                            index = self.texture(info, mat["alphaCutoff"])
                 elif component in ("rails", "poofer", "ladder") and not node.get("extras", {}).get("register_component"):
                     base = np.array([0.52, 0.51, 0.55, 1])
                 elif component == "deck" and not node.get("extras", {}).get("floor_pose"):
                     base = np.array([0.65, 0.62, 0.60, 1])
                 elif info is not None and "TEXCOORD_0" in prim["attributes"]:
-                    index = self.texture(info)
+                    index = self.texture(info, painted_photo=bool(self.finish and mat["name"] == self.finish["photoMaterial"]))
                     if eye:
                         self.eye_tiles[node["extras"]["phase_frames"]] = index
                 uv = (

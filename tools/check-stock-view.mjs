@@ -135,6 +135,16 @@ try {
     return originals.length;
   })()`);
   assert.equal(count, 206, 'registered proxy materials');
+  const punchedKey = '/mcnichols-stock';
+  await until(`inspection.originals.some(mesh => mesh.material.customProgramCacheKey().endsWith('${punchedKey}'))`,
+    'the stock shaders', 15);
+  const hoofMaterials = await evaluate(`inspection.originals.map(({material}) => ({
+    id: material.name.split('_')[1],
+    solid: !!material.userData.solid_sheet,
+    punched: material.customProgramCacheKey().endsWith('${punchedKey}')
+  })).filter(sheet => sheet.solid || !sheet.punched).sort((a,b) => a.id.localeCompare(b.id))`);
+  assert.deepEqual(hoofMaterials, ['K-D-001','K-D-002','K-D-003','K-P-001','K-P-002','K-P-003']
+    .map(id => ({id, solid:true, punched:false})), 'Only the six solid hoof plates bypass the punched stock shader');
   const signsVisible = visible => ['Front', 'Rear'].map(end =>
     `inspection.scene.model.getObjectByName('${end}_WOOL_BUS')?.visible === ${visible}`).join(' && ');
   await until(signsVisible(true), 'the WOOL BUS signs on the assembled vehicle', 15);
@@ -234,6 +244,11 @@ try {
   }
   await evaluate("document.querySelector('#whole').click()");
   await until("['entry','windows','exits','bays'].every(k => inspection.openPose(k,false))", 'closed travel pose', 8);
+  await cdp('Page.navigate', {url:new URL('/',modelUrl).href});
+  await until("document.querySelector('#home-poster')?.hidden && document.querySelector('#skin-toggle')?.hidden === false",
+    'the painted homepage model, lettering and road configuration control', 35);
+  await evaluate("document.querySelector('#skin-toggle').click()");
+  await until("document.querySelector('#skin-toggle').textContent === 'Show sheep panels'", 'black Earl in road configuration', 5);
   assert.deepEqual(shaderErrors, []);
   console.log(`Chrome WebGL verified ${count} selectable panels, ${detail.cells} streamed cells, physical-detail picking, donor isolation and all four opening controls.`);
 } finally {

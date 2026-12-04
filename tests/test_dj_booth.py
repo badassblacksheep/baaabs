@@ -49,13 +49,16 @@ class BoothTests(unittest.TestCase):
                     self.assertTrue(np.isfinite(uv).all(),node['name'])
             for record in [node, mesh, *materials]:
                 e = record['extras']
-                self.assertIn(stock['itemNumber'], e['material'])
+                solid = node['extras']['panel_id'].startswith(skin['solidHooves']['panelPrefix'])
+                self.assertEqual(bool(e.get('solid_sheet')), solid)
+                self.assertIn(skin['solidHooves']['name'] if solid else stock['itemNumber'], e['material'])
                 self.assertEqual(e['finish'], skin['finish'])
                 self.assertEqual(e['gauge'], 20)
                 self.assertEqual(e['thickness_inches'], stock['thicknessInches'])
                 self.assertAlmostEqual(e['sheet_thickness_m'], stock['thicknessInches']*.0254)
-                self.assertEqual(e['perforation_open_area_nominal'], stock['openAreaFraction'])
-                self.assertEqual(e['stock_weight_lb_ft2'], stock['weightLbPerSqFt'])
+                self.assertEqual(e['perforation_open_area_nominal'], 0 if solid else stock['openAreaFraction'])
+                rate = stock['thicknessInches']*.0254*skin['solidHooves']['densityKgPerM3']*.09290304/.45359237
+                self.assertAlmostEqual(e['stock_weight_lb_ft2'], rate if solid else stock['weightLbPerSqFt'])
 
     def test_projected_dj_aperture_is_open_and_bounded_by_all_six_edges(self):
         # Check the actual installed skin. Every millimetre of each of the six
@@ -216,16 +219,17 @@ class BoothTests(unittest.TestCase):
             return tuple(sorted(tuple(v) for v in pts))
         assembled = copy.deepcopy(self.model)
         apply_panel_skin(assembled)
-        expected = Counter()
+        expected = {5: Counter(), 6: Counter()}
         for source in sheet_sources(assembled).values():
+            solid = assembled.doc['materials'][source['material']]['extras'].get('solid_sheet', False)
             prim = source['prim']
             pos = transform_points(read_accessor(assembled,prim['attributes']['POSITION']),source['world'])
             pts = np.rint(pos*1000).astype(int)
             for tri in read_accessor(assembled,prim['indices']).reshape(-1,3):
                 a,b,c = pos[tri]
                 if np.linalg.norm(np.cross(b-a,c-a))>1e-8:
-                    expected[triangle_key(pts[tri])] += 1
-        actual = Counter()
+                    expected[6 if solid else 5][triangle_key(pts[tri])] += 1
+        actual = {5: Counter(), 6: Counter()}
         for group in ('shell','details'):
             raw = gzip.decompress((ROOT/f'site/assets/home-model/{group}.mesh').read_bytes())
             offset = 0
@@ -237,9 +241,12 @@ class BoothTests(unittest.TestCase):
                 offset += count*14
                 indices = np.frombuffer(raw,dtype='<u2',count=size,offset=offset).reshape(-1,3)
                 offset += size*2
-                for tri in indices[np.all(mode[indices]==5,axis=1)]:
-                    actual[triangle_key(xyz[tri])] += 1
-        self.assertEqual(actual,expected)
+                for surface in (5, 6):
+                    for tri in indices[np.all(mode[indices]==surface,axis=1)]:
+                        actual[surface][triangle_key(xyz[tri])] += 1
+        self.assertEqual(actual[5], expected[5])
+        # Solid frame and exhaust also use mode 6. All six hoof plates must be present.
+        self.assertFalse(expected[6] - actual[6])
 
     def test_revised_orbital_sheets_have_both_original_eye_holes(self):
         # Each existing rim segment must be an actual exposed mesh edge, even

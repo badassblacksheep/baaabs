@@ -1,5 +1,7 @@
 """Check both cap joints, the aft bumper envelope and the two registered shop projections."""
 from pathlib import Path
+import json
+import re
 import runpy
 import sys
 
@@ -23,6 +25,18 @@ def points(model,node):
     return read_accessor(model,parts(model,node)[0]['attributes']['POSITION']) + node.get('translation',[0,0,0])
 
 nodes, previous = donor(current), donor(old)
+paint = json.loads((ROOT/'site/model/paint/earl-finish.json').read_text())
+rim_nodes = set()
+for name, node in nodes.items():
+    if node.get('extras', {}).get('field_role') != 'wheel':
+        continue
+    is_rim = bool(re.fullmatch(paint['rimNodePattern'], name))
+    for primitive in parts(current, node):
+        material_name = current.doc['materials'][primitive['material']]['name']
+        assert material_name.startswith(paint['rimMaterialPrefix']) == is_rim, name
+    if is_rim:
+        rim_nodes.add(name)
+assert len(rim_nodes) == 6, rim_nodes
 image = next(im for im in current.doc['images'] if im['name'] == Path(CONFIG['atlas']).name)
 v = current.doc['bufferViews'][image['bufferView']]
 assert current.bin[v['byteOffset']:v['byteOffset']+v['byteLength']] == (ROOT/'site/assets'/CONFIG['atlas']).read_bytes()
@@ -57,7 +71,8 @@ for name, node in nodes.items():
             old_mat = old.doc['materials'][a['material']]
             new_mat = current.doc['materials'][b['material']]
             if node.get('extras', {}).get('field_role') == 'wheel':
-                assert new_mat == dict(old_mat, name='Workshop_bus_Wheel_'+old_mat['name'].removeprefix('Workshop_bus_')), name
+                prefix = paint['rimMaterialPrefix'] if name in rim_nodes else 'Workshop_bus_Wheel_'
+                assert new_mat == dict(old_mat, name=prefix+old_mat['name'].removeprefix('Workshop_bus_')), name
             else:
                 assert old_mat['name'] == new_mat['name'], name
             if 'TEXCOORD_0' in a['attributes']:

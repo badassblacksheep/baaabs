@@ -23,7 +23,7 @@ test('homepage geometry carries both eye channels, selectable skin and registere
     }
     assert.equal(offset, bytes.length);
   }
-  assert.deepEqual([...modes].sort(), [0,1,2,5,6,7,8,9]);
+  assert.deepEqual([...modes].sort((a,b)=>a-b), [0,1,2,5,6,7,8,9,10,11,12]);
   assert.ok(photoUVs.size > 100);
   assert.ok(panelUVs.size > 100, "panel geometry must carry developed repeat coordinates");
   const model = resource('models/earl-animated-eyes.glb'), jsonSize = model.readUInt32LE(12);
@@ -34,7 +34,7 @@ test('homepage geometry carries both eye channels, selectable skin and registere
 });
 
 test('homepage and driving meshes include the revised sheet boundaries', () => {
-  const surface = new Set(), driving = new Set();
+  const surface = new Set(), solid = new Set(), driving = new Set();
   for (const group of ['shell','details']) {
     const mesh = gunzipSync(resource('home-model/' + group + '.mesh'));
     for (let offset = 0; offset < mesh.length;) {
@@ -42,7 +42,8 @@ test('homepage and driving meshes include the revised sheet boundaries', () => {
       offset += 8;
       for (let j = 0; j < count; j++) {
         const row = offset + 14*j;
-        if (mesh[row+9] === 5) surface.add([0,2,4].map(k => mesh.readInt16LE(row+k)).join(','));
+        const set = mesh[row+9] === 5 ? surface : mesh[row+9] === 6 ? solid : null;
+        set?.add([0,2,4].map(k => mesh.readInt16LE(row+k)).join(','));
       }
       offset += count*14 + indices*2;
     }
@@ -63,7 +64,7 @@ test('homepage and driving meshes include the revised sheet boundaries', () => {
   }
   for (const sheet of plan.pieces) for (const [x,y,z] of [...sheet.vertices_m, ...sheet.holes_m.flat()]) {
     const pt = [x,z,-y].map(v => Math.round(1000*v));
-    assert.ok(near(surface,...pt), sheet.id+' absent from homepage at '+pt);
+    assert.ok(near(sheet.id.startsWith('K-') ? solid : surface,...pt), sheet.id+' absent from homepage at '+pt);
     assert.ok(near(driving,...pt), sheet.id+' absent from game at '+pt);
     verified++;
   }
@@ -82,4 +83,18 @@ test('compact panel shader centers complete rows on 48-inch stock and respects c
   assert.ok(Math.abs(firstCenter - (48*inch - (firstCenter + lastRow*rowStep))) < 1e-12);
   const trimmed = panelPunchDimensions({...spec,stock:{...spec.stock,sideMarginInches:1}});
   assert.ok(trimmed.firstCenter - radius >= inch && trimmed.lastRow < lastRow);
+});
+
+
+test('black Earl uses the same coating in both viewers and the workshop loads it silently', async () => {
+  const {spec, rimColor, photoMask} = await import('../site/model/paint/coating.mjs');
+  assert.equal(spec.rimSrgb, '#ff80ba');
+  assert.match(rimColor, /^vec3\(1\.000000,/);
+  assert.ok(photoMask.includes('earlYellow'));
+  const workshop = readFileSync(new URL('../site/the_build.html',import.meta.url),'utf8');
+  assert.match(workshop,/finish = earlFinish\(model\)/);
+  assert.match(workshop,/model.addEventListener\('load', paintWorkshopEarl\)/);
+  assert.doesNotMatch(workshop,/playIntro/);
+  const home = resource('home-model/viewer.js').toString();
+  assert.match(home,/from '..\/..\/model\/paint\/coating.mjs\?v=/);
 });

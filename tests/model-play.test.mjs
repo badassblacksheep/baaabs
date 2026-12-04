@@ -112,6 +112,12 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   elements['#donor'].click();
   assert.equal(finish.on, false);
   assert.equal(paintButton['aria-pressed'], 'false');
+  location.hash = '#earl';
+  viewer.load();
+  assert.equal(elements['#donor']['aria-pressed'], 'true');
+  assert.equal(paintButton['aria-pressed'], 'false');
+  assert.equal(finish.on, false);
+  assert.equal(plays, 1);
 });
 
 test('the model dock keeps only two primary views and a native light-dismiss More popover', () => {

@@ -1,4 +1,4 @@
-import {slot} from './model-viewer-scene.mjs';
+import {slot} from './model-viewer-scene.mjs?v=rev13-solid-hooves-black-earl-1';
 
 const minPixels = 32, maxPixels = 76;
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
@@ -75,7 +75,7 @@ export function panelNormals(panels) {
 
 // Make one unit mesh along +Y using the viewer's pinned Three implementation.
 function arrowGeometry(sample) {
-  const positions = [];
+  const shaft = [], tip = [];
   const ring = (r, y, a) => ({x: r * Math.cos(a), y, z: r * Math.sin(a)});
   const sides = 12, shoulder = .64;
   for (let i = 0; i < sides; i++) {
@@ -83,12 +83,16 @@ function arrowGeometry(sample) {
     const base = ring(.045, 0, a), nextBase = ring(.045, 0, b);
     const neck = ring(.045, shoulder, a), nextNeck = ring(.045, shoulder, b);
     const rim = ring(.14, shoulder, a), nextRim = ring(.14, shoulder, b);
-    positions.push(ring(0, 0, a), base, nextBase,
+    const lip = ring(.126, .676, a), nextLip = ring(.126, .676, b);
+    shaft.push(ring(0, 0, a), base, nextBase,
       base, neck, nextBase, nextBase, neck, nextNeck,
       neck, rim, nextRim, neck, nextRim, nextNeck,
-      rim, ring(0, 1, a), nextRim);
+      rim, lip, nextRim, nextRim, lip, nextLip);
+    tip.push(lip, ring(0, 1, a), nextLip);
   }
-  const geometry = new sample.geometry.constructor().setFromPoints(positions);
+  const geometry = new sample.geometry.constructor().setFromPoints([...shaft, ...tip]);
+  geometry.addGroup(0, shaft.length, 0);
+  geometry.addGroup(shaft.length, tip.length, 1);
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -111,9 +115,11 @@ export function attachWorkshopNormals(viewer, panels) {
     });
     if (!sample) return;
     const geometry = arrowGeometry(sample);
+    // A dark shaft and lip outline the head even against the highlighted sheet.
+    const shaft = new sample.material.constructor({color: 0x442e51, roughness: .5});
     arrows = [0xffbc64, 0x67dcf4].map((color, i) => {
       const material = new sample.material.constructor({color, emissive: color, emissiveIntensity: .28, roughness: .6});
-      const mesh = new sample.constructor(geometry, material);
+      const mesh = new sample.constructor(geometry, [shaft, material]);
       mesh.name = i ? 'Comparison panel normal' : 'Selected panel normal';
       mesh.raycast = () => {};
       scene.target.add(mesh);

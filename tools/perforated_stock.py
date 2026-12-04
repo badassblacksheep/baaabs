@@ -58,6 +58,15 @@ def stock_dimensions(spec=None):
                  (s.get('sideMarginInches') or 0)*INCH)
 
 
+def solid_hoof(spec, panel_id):
+    solid = spec.get('solidHooves')
+    return solid if solid and panel_id.startswith(solid['panelPrefix']) else None
+
+
+def solid_weight_lb_ft2(spec):
+    return spec['stock']['thicknessInches'] * INCH * spec['solidHooves']['densityKgPerM3'] * .3048**2 / .45359237
+
+
 def stock_outline(spec=None):
     s = stock_dimensions(spec)
     return np.array([[0, 0], [s.length, 0], [s.length, s.width], [0, s.width]])
@@ -517,6 +526,19 @@ def _trimmed_cells(centers, rows, poly, holes, s):
     top = top[area>EPS**2]
     walls = _real_walls(uv,_exposed_edges(top,len(uv)),(poly,*holes))
     return _extrude(uv,top,walls,s.thickness)
+
+
+def cut_sheet(cut, spec):
+    if not cut.get('solidSheet'):
+        return instanced_cut(cut['outline'], cut.get('holes', ()), spec)
+    # All registered hoof blanks are convex and have no service apertures.
+    if cut.get('holes'):
+        raise ValueError('Solid hoof contour has an unexpected internal aperture')
+    poly = _ccw(cut['outline'])
+    ids = np.arange(len(poly), dtype=np.int32)
+    top = np.column_stack([np.zeros(len(poly)-2, dtype=np.int32), ids[1:-1], ids[2:]])
+    walls = np.column_stack([ids, np.roll(ids, -1)])
+    return np.empty((0, 2)), _extrude(poly, top, walls, stock_dimensions(spec).thickness)
 
 
 def instanced_cut(outline, holes=(), spec=None):

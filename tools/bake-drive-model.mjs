@@ -37,7 +37,7 @@ function bakeVehicle(data){
         for(const i of idx)model.vertices.push(...points[i],4,uv[i*2],uv[i*2+1]);
         continue;
       }
-      if(panel){
+      if(panel && !mat.extras?.solid_sheet){
         if(mat.extras?.display_material!=='panel-skin.json' || mat.pbrMetallicRoughness?.baseColorTexture)
           throw Error('Missing cut-stock proxy on '+mat.name);
         const uv=accessor(prim.attributes.TEXCOORD_0);

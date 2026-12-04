@@ -127,8 +127,8 @@ class Renderer:
         ] + [ctypes.c_void_p] * 7
         self.raster.restype = None
 
-    def frame(self, k, width, height, look):
-        scene = self.scene
+    def frame(self, k, width, height, look, *, scene=None):
+        scene = self.scene if scene is None else scene
         disco = look == "disco"
         phase = math.tau * k / FRAMES
         theta = 1.71 + phase if disco else 1.87
@@ -214,14 +214,17 @@ class Renderer:
             scene.tiles,
         ]
         settings = scene.gltf['asset']['extras']['panelVisibility']
-        near, far = settings['fullPerforations'], settings['opaquePanels']
-        t = np.clip((height / scale - near) / (far - near), 0., 1.)
+        sheet_detail = 1.
+        if not settings.get('stockCut'):
+            near, far = settings['fullPerforations'], settings['opaquePanels']
+            t = np.clip((height / scale - near) / (far - near), 0., 1.)
+            sheet_detail = 1 - t*t*(3 - 2*t)
         self.raster(
             width,
             height,
             bgra.ctypes.data,
             depth.ctypes.data,
-            len(triangles), 1 - t*t*(3 - 2*t),
+            len(triangles), sheet_detail,
             *(array.ctypes.data for array in arrays),
             scene.stock_punch.ctypes.data if scene.stock_punch is not None else None,
         )
@@ -396,7 +399,9 @@ def main():
             jpeg(aft, args.assets / "images/earl/rev12-aft-corners.jpg", 1200)
         studio = renderer.frame(0, 1800, 1014, "studio")
         jpeg(studio, args.assets / "images/earl/earl-front-x-hero.jpg", 1350)
-        jpeg(studio, args.assets / "home-model/poster.jpg", 520)
+        finish = json.loads((ROOT / "site/model/paint/earl-finish.json").read_text())
+        homepage = renderer.frame(0, 1800, 1014, "studio", scene=Scene(args.source, finish))
+        jpeg(homepage, args.assets / "home-model/poster.jpg", 520)
         detail = renderer.frame(0, 2400, 1400, "detail")
         jpeg(detail, args.assets / "images/earl/earl-painted-panel-detail.jpg", 1200)
         # Supersample narrow rails and mast edges for the full-width Pitch hero.

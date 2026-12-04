@@ -1,8 +1,8 @@
 // model-viewer 4.1 owns Three's scene and renderer. Keep this adapter on its pinned
 // copy of Three, including the glTF loader that supports EXT_mesh_gpu_instancing.
-import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev13-earl-cockpit-1';
+import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev13-solid-hooves-black-earl-1';
 
-import {slot} from './model-viewer-scene.mjs?v=rev13-earl-cockpit-1';
+import {slot} from './model-viewer-scene.mjs?v=rev13-solid-hooves-black-earl-1';
 
 const punchedMaterials = new WeakSet();
 
@@ -105,7 +105,7 @@ export function attachStockView(viewer, spec, version) {
   scene.model.traverse(mesh => {
     const id = mesh.material?.name?.match(/^Panel_([A-Z]+-[A-Z]+-\d+)/)?.[1];
     if (!id || !mesh.geometry.attributes.uv) return;
-    punchProxy(mesh.material, spec);
+    if (!mesh.material.userData?.solid_sheet) punchProxy(mesh.material, spec);
     panels.push({id, mesh, retryAfter: 0});
   });
   const base = new URL(viewer.getAttribute('src'), document.baseURI);

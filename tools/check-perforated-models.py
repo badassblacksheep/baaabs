@@ -92,6 +92,20 @@ def verify(proxy, folder):
         for cut, root, mounted, sized in zip(src['prim']['extras']['stockCuts'], installed, local, metric, strict=True):
             piece_root = part.doc['nodes'][mounted]
             compare_geometry(full, part, root, piece_root, pid)
+            if pid.startswith(spec['solidHooves']['panelPrefix']):
+                assert cut['solidSheet'] and not root['extras']['completeCells']
+                assert INSTANCING not in part.doc.get('extensionsUsed', [])
+                child, = (part.doc['nodes'][i] for i in piece_root['children'])
+                points, triangles = primitive(part, child)
+                gauge = spec['stock']['thicknessInches'] * .0254
+                assert np.isclose(np.ptp(points[:,2]), gauge, atol=1e-9)
+                # Both flat faces cover the entire registered contour, with edge walls.
+                outline = np.asarray(cut['outline'])
+                signed_area = lambda poly: np.sum(poly[:,0]*np.roll(poly[:,1],-1)-poly[:,1]*np.roll(poly[:,0],-1))/2
+                for face_z in (0, -gauge):
+                    flat = points[triangles[np.all(np.isclose(points[triangles,2], face_z), axis=1)]]
+                    area = sum(abs(signed_area(tri[:,:2])) for tri in flat)
+                    assert np.isclose(area, abs(signed_area(outline)), rtol=2e-5), pid
             transform = node_matrix(root)
             np.testing.assert_allclose(transform, node_matrix(piece_root), atol=1e-10)
             expected = np.eye(4)

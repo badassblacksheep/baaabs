@@ -3,7 +3,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
-from perforated_stock import cell_mesh, instanced_cut, stock_outline
+from perforated_stock import cell_mesh, cut_sheet, stock_outline
 
 
 CELL_FLAG = "full_punch_cell"
@@ -135,8 +135,8 @@ def modifier_input(modifier, key):
     return getattr(modifier.properties.inputs, identifier)
 
 
-def cut_object(sources, name, outline, holes, material, repeats, spec, cell_geometry, stock_to_panel):
-    centers, (border, faces) = instanced_cut(outline, holes, spec)
+def cut_object(sources, name, cut, material, repeats, spec, cell_geometry, stock_to_panel):
+    centers, (border, faces) = cut_sheet(cut, spec)
     vertices = np.vstack([np.asarray(border).reshape(-1, 3),
                           np.column_stack([centers, np.zeros(len(centers))])])
     # Work in mesh-local coordinates so an installed panel remains editable and can
@@ -145,16 +145,18 @@ def cut_object(sources, name, outline, holes, material, repeats, spec, cell_geom
     vertices = vertices @ local[:3, :3].T + local[:3, 3]
     obj = mesh_object(sources, name, vertices, faces)
     obj['stock_to_panel'] = local.ravel().tolist()
+    obj.data.materials.append(material)
+    obj['whole_cells'] = len(centers)
+    if cut.get('solidSheet'):
+        return obj
     cell_vertices, cell_faces = cell_geometry
     cell = mesh_object(sources, name + ' · punch', cell_vertices @ local[:3, :3].T, cell_faces)
-    obj.data.materials.append(material)
     attribute = obj.data.attributes.new(CELL_FLAG, 'BOOLEAN', 'POINT')
     attribute.data.foreach_set('value', np.arange(len(vertices)) >= len(border))
     modifier = obj.modifiers.new("Repeat complete punches", 'NODES')
     modifier.node_group = repeats
     modifier_input(modifier, 'Punch cell').value = cell
     modifier_input(modifier, 'Finish').value = material
-    obj['whole_cells'] = len(centers)
     return obj
 
 
@@ -178,7 +180,7 @@ def install(scene, registrations, spec):
         modifier.node_group = groups[len(cuts)]
         material = obj.data.materials[0]
         for i, cut in enumerate(cuts, 1):
-            piece = cut_object(sources, f"{pid} · cut {i}", cut['outline'], cut.get('holes', []),
+            piece = cut_object(sources, f"{pid} · cut {i}", cut,
                                material, repeats, spec, cell_geometry, transforms[pid] @ installed_matrix(cut))
             modifier_input(modifier, f'Stock cut {i}').value = piece
     stock_material = bpy.data.materials.new(spec['name'] + " · mill finish")
@@ -188,7 +190,7 @@ def install(scene, registrations, spec):
     bsdf.inputs['Base Color'].default_value = stock_material.diffuse_color
     bsdf.inputs['Metallic'].default_value = spec['bareSteel']['metallic']
     bsdf.inputs['Roughness'].default_value = spec['bareSteel']['roughness']
-    stock = cut_object(sources, 'McNICHOLS · 48 × 120 in stock', stock_outline(spec), (),
+    stock = cut_object(sources, 'McNICHOLS · 48 × 120 in stock', {'outline': stock_outline(spec)},
                        stock_material, repeats, spec, cell_geometry, Matrix.Identity(4))
     stock.asset_mark()
     stock.asset_data.description = "Full-size stock with punched holes, solid sides and sheared ends."
@@ -226,8 +228,12 @@ def verify_cut_sources(scene, registrations, spec):
             assert np.allclose(matrix, expected, atol=3e-6), (pid, matrix-expected)
             rings = np.vstack([cut['outline'], *cut.get('holes', [])])
             registered_vertices.extend(rings @ matrix[:3, :2].T + matrix[:3, 3])
-            assert piece.modifiers[0].node_group == stock.modifiers[0].node_group
-            assert modifier_input(piece.modifiers[0], 'Finish').value == obj.data.materials[0]
+            if cut.get('solidSheet'):
+                assert not len(piece.modifiers) and piece['whole_cells'] == 0
+                assert piece.data.materials[0] == obj.data.materials[0]
+            else:
+                assert piece.modifiers[0].node_group == stock.modifiers[0].node_group
+                assert modifier_input(piece.modifiers[0], 'Finish').value == obj.data.materials[0]
             if piece['whole_cells'] and len(cuts) == 1 and obj.name in bpy.context.view_layer.objects:
                 probes.append((int(piece['whole_cells']), pid, piece, installed_matrix(cut)))
         corners = np.array([tuple(obj.matrix_world @ v.co) for v in obj.data.vertices])

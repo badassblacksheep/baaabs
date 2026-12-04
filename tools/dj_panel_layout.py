@@ -278,8 +278,19 @@ def apply_sheet_spec(doc, panel_count, skin=None):
                     perforation_pattern=skin['lattice'], stock_width_in=stock['widthInches'],
                     stock_length_in=stock['lengthInches'], stock_weight_lb_ft2=stock['weightLbPerSqFt'],
                     specification_status='Selected stock for the modeled exterior skin.', source_url=skin['sourceURL'])
-    live_meshes = set()
-    live_materials = set()
+    if skin and skin.get('solidHooves'):
+        from perforated_stock import solid_hoof, solid_weight_lb_ft2
+        hoof = skin['solidHooves']
+        solid = dict(material=f"{hoof['name']} · {hoof['gauge']} gauge", gauge=hoof['gauge'],
+                     alternate_gauge=hoof['alternateGauge'], finish=skin['finish'],
+                     solid_sheet=True, thickness_inches=spec['thickness_inches'],
+                     sheet_thickness_m=spec['sheet_thickness_m'],
+                     stock_width_in=spec['stock_width_in'], stock_length_in=spec['stock_length_in'],
+                     stock_weight_lb_ft2=solid_weight_lb_ft2(skin),
+                     perforation_pattern='Solid', perforation_open_area_nominal=0, open_area_fraction=0,
+                     specification_status='Working gauge for the six solid hoof plates.')
+    else:
+        solid = None
 
     def update(record, new):
         extras = record.setdefault('extras', {})
@@ -291,16 +302,14 @@ def apply_sheet_spec(doc, panel_count, skin=None):
         extras.update(new)
 
     for node in doc['nodes']:
-        if node.get('extras', {}).get('panel_id') and 'mesh' in node:
-            live_meshes.add(node['mesh'])
-            update(node, {**spec, 'skin_material': material_name,
+        pid = node.get('extras', {}).get('panel_id')
+        if pid and 'mesh' in node:
+            sheet = solid if solid and solid_hoof(skin, pid) else spec
+            mesh = doc['meshes'][node['mesh']]
+            for record in [node, mesh, *(doc['materials'][i] for i in {p['material'] for p in mesh['primitives']})]:
+                update(record, sheet)
+            update(node, {'skin_material': sheet['material'],
                           'schedule_revision': f'Earl flat shell · {panel_count} detachable panels'})
-    for i in live_meshes:
-        mesh = doc['meshes'][i]
-        update(mesh, spec)
-        live_materials.update(p['material'] for p in mesh['primitives'])
-    for i in live_materials:
-        update(doc['materials'][i], spec)
     scene = doc['scenes'][doc.get('scene',0)]['extras']
     scene.setdefault('legacy_panel_schedule', scene['panel_schedule'])
     scene['panel_schedule'] = 'earl-dj-panel-register.csv'

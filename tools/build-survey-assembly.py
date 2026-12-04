@@ -52,6 +52,8 @@ def install_underbody(model, design):
     # mirrors and bumpers. Give the wheels their own material slots for inspection.
     doc = model.doc
     donor = next(n for n in doc['nodes'] if n['name'] == 'DONOR_BUS')
+    paint = json.loads((Path(__file__).resolve().parents[1]/'site/model/paint/earl-finish.json').read_text())
+    rim_node = re.compile(paint['rimNodePattern'])
     wheel_materials = {}
     for i in donor['children']:
         node = doc['nodes'][i]
@@ -59,11 +61,13 @@ def install_underbody(model, design):
             continue
         for prim in doc['meshes'][node['mesh']]['primitives']:
             original = prim['material']
-            if original not in wheel_materials:
+            prefix = paint['rimMaterialPrefix'] if rim_node.fullmatch(node['name']) else 'Workshop_bus_Wheel_'
+            key = (prefix, original)
+            if key not in wheel_materials:
                 source = doc['materials'][original]
-                wheel_materials[original] = len(doc['materials'])
-                doc['materials'].append(dict(source, name='Workshop_bus_Wheel_'+source['name'].removeprefix('Workshop_bus_')))
-            prim['material'] = wheel_materials[original]
+                wheel_materials[key] = len(doc['materials'])
+                doc['materials'].append(dict(source, name=prefix+source['name'].removeprefix('Workshop_bus_')))
+            prim['material'] = wheel_materials[key]
 
 
 def fit_panels(model, layout, skin=None):

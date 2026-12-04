@@ -87,6 +87,7 @@
    pbr.setBaseColorFactor(visible?color:[...color.slice(0,3),0]);
    if(base.emissive)material.setEmissiveFactor(visible?base.emissive:[0,0,0]);
   }
+  window.updateWorkshopFinish?.();
   window.workshopNormals?.setVisible(inputs.panels.checked);
   document.querySelector('.model-stage').classList.toggle('panels-hidden',!inputs.panels.checked);
   if(hasWings)document.querySelector('#rear-frame-status').textContent=supportDetail?

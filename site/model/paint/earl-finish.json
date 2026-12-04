@@ -1,0 +1,15 @@
+{
+  "bodyMaterials": ["Workshop_bus_Roof_enamel", "Workshop_bus_Exterior_enamel", "Workshop_bus_Window_post_enamel", "Workshop_bus_Entry_paint"],
+  "photoMaterial": "Workshop_bus_Shop_photographs",
+  "bodyLinear": [0.010, 0.011, 0.013],
+  "rimSrgb": "#ff80ba",
+  "rimNodePattern": "^Bus__(?:Front tire|Rear (?:tire|inner)) -?1 rim$",
+  "rimMaterialPrefix": "Workshop_bus_Wheel_rim_",
+  "photoWarmRange": [0.10, 0.30],
+  "photoYellowRange": [0.115, 0.24],
+  "photoShade": [0.60, 0.90],
+  "roughness": 0.16,
+  "metalness": 0.12,
+  "decalCapHeightInches": 8,
+  "decalArtToCapHeight": 1.10
+}

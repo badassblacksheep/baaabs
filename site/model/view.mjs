@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev13-earl-cockpit-1';
+import {openingControls} from './openings.mjs?v=rev13-solid-hooves-black-earl-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev13-earl-cockpit-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev13-earl-cockpit-1';
+import {earlFinish} from './paint/finish.mjs?v=rev13-solid-hooves-black-earl-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev13-solid-hooves-black-earl-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');

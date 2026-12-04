@@ -1,5 +1,5 @@
 // Both WebGL viewers sample the same photographic exposure and top-left glTF UVs.
-export async function loadDonorPhoto(gl, program, sampler, unit, url, current = () => true) {
+export async function loadDonorPhoto(gl, program, sampler, unit, url, current = () => true, useAlpha = false) {
   const image = new Image();
   image.src = url;
   await image.decode();
@@ -11,7 +11,8 @@ export async function loadDonorPhoto(gl, program, sampler, unit, url, current = 
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+  const format = useAlpha ? gl.RGBA : gl.RGB;
+  gl.texImage2D(gl.TEXTURE_2D, 0, format, format, gl.UNSIGNED_BYTE, image);
   gl.activeTexture(active);
   gl.useProgram(program);
   gl.uniform1i(gl.getUniformLocation(program, sampler), unit);

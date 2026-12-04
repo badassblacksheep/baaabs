@@ -132,6 +132,9 @@ def register_stock(model, spec):
             frames.append(dict(origin=origin.tolist(), uAxis=u.tolist(), vAxis=v.tolist(),
                                normal=normal.tolist(), outline=cut.outline.tolist(),
                                holes=[hole.tolist() for hole in cut.holes]))
+        if doc['materials'][src['material']].get('extras', {}).get('solid_sheet'):
+            for frame in frames:
+                frame['solidSheet'] = True
         prim.setdefault('extras', {})['stockCuts'] = frames
         attrs = prim['attributes']
         if len(cuts) == 1:

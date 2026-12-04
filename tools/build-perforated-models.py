@@ -12,7 +12,7 @@ import numpy as np
 
 from dj_panel_layout import sheet_sources
 from panel_skin import CONFIG
-from perforated_stock import cell_mesh, instanced_cut, stock_outline
+from perforated_stock import cell_mesh, cut_sheet, instanced_cut, stock_outline
 
 
 Model = runpy.run_path(str(Path(__file__).with_name('build-animated-eyes.py')))['Model']
@@ -159,7 +159,10 @@ def export_models(proxy, output):
         piece.doc['asset']['extras']['panel_id'] = pid
         part_nodes = []
         for i, cut in enumerate(registered_cuts, start=1):
-            centers, border = instanced_cut(cut['outline'], cut['holes'], spec)
+            if cut.get('solidSheet'):
+                piece.doc['asset']['extras']['physicalStock'] = {**spec['solidHooves'],
+                    'thicknessInches': spec['stock']['thicknessInches'], 'openAreaFraction': 0, 'units': 'metres'}
+            centers, border = cut_sheet(cut, spec)
             mounting = inverse @ stock_frame(cut)
             name = f'{pid} blank {i}'
             part_nodes.append(piece.add_cut(name, 0, mounting, centers, border))

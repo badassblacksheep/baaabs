@@ -75,7 +75,7 @@ test('DJ booth controls follow the register and bring the camera back into view'
 });
 
 test('the register reports 48 × 120 in stock cuts and catalog skin weights', () => {
-  const {stock,finish} = JSON.parse(fs.readFileSync(new URL('assets/panel-skin.json',site),'utf8'));
+  const {stock,finish,solidHooves} = JSON.parse(fs.readFileSync(new URL('assets/panel-skin.json',site),'utf8'));
   assert.deepEqual([stock.widthInches,stock.lengthInches,stock.weightLbPerSqFt],[48,120,.78]);
   assert.ok(panels.some(p=>p.stock_piece_count>1));
   assert.equal(panels.length,panel_count);
@@ -90,12 +90,15 @@ test('the register reports 48 × 120 in stock cuts and catalog skin weights', ()
       assert.ok(blank.length_in>0 && blank.length_in<=stock.lengthInches+1e-5,p.id);
       assert.ok(blank.width_in>0 && blank.width_in<=stock.widthInches+1e-5,p.id);
     }
-    assert.ok(Math.abs(p.bare_steel_lb-p.net_area_m2/.09290304*stock.weightLbPerSqFt)<1e-7,p.id);
-    assert.ok(p.material.includes(stock.itemNumber),p.id);
+    const solid = p.region === 'Hoof';
+    const rate = solid ? p.thickness_in*.0254*solidHooves.densityKgPerM3*.09290304/.45359237 : stock.weightLbPerSqFt;
+    assert.ok(Math.abs(p.stock_weight_lb_ft2-rate)<1e-7,p.id);
+    if (solid) assert.ok(p.material.includes(solidHooves.alternateGauge + ' gauge alternate'),p.id);
+    assert.ok(Math.abs(p.bare_steel_lb-p.net_area_m2/.09290304*rate)<1e-7,p.id);
+    assert.ok(p.material.includes(solid ? solidHooves.name : stock.itemNumber),p.id);
     assert.equal(p.finish,finish);
-    assert.match(p.material,/McNICHOLS.*steel/);
-    assert.equal(p.thickness_in,.0359);
-    assert.equal(p.open_area_fraction,stock.openAreaFraction);
+    assert.equal(p.thickness_in,stock.thicknessInches);
+    assert.equal(p.open_area_fraction,solid ? 0 : stock.openAreaFraction);
     assert.ok(p.edge_lengths_m.every(s=>s>1e-7),p.id);
     const area=loop=>Math.abs(loop.reduce((sum,a,i)=>{
       const b=loop[(i+1)%loop.length];

@@ -32,5 +32,12 @@
   "bareSteel": {
     "metallic": 0.34,
     "roughness": 0.57
+  },
+  "solidHooves": {
+    "name": "Solid mild steel",
+    "panelPrefix": "K-",
+    "gauge": 20,
+    "alternateGauge": 22,
+    "densityKgPerM3": 7850
   }
 }

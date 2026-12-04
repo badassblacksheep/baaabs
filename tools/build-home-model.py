@@ -4,6 +4,7 @@ import gzip
 import json
 from pathlib import Path
 import struct
+from xml.etree import ElementTree
 import subprocess
 import zlib
 
@@ -79,6 +80,12 @@ def build(source=SOURCE, geometry_only=False):
     layout = json.loads((DEST.parent / 'earl-panel-layout.json').read_text())
     special = {item['component'] for item in layout['special_items']}
     registered = set()
+    paint_dir = ROOT/'site/model/paint'
+    paint = json.loads((paint_dir/'earl-finish.json').read_text())
+    artwork = ElementTree.parse(paint_dir/'wool-bus.svg').getroot()
+    sign_height = paint['decalCapHeightInches'] * .0254 * paint['decalArtToCapHeight']
+    sign_width = sign_height * float(artwork.attrib['width']) / float(artwork.attrib['height'])
+
     groups = {'shell':[], 'details':[]}
     sun = np.array([-.36,.85,.38])
     def visit(index,parent):
@@ -137,6 +144,8 @@ def build(source=SOURCE, geometry_only=False):
                     # Solid register items share skin visibility, with their original material.
                     verts[:,9] = 6
                     registered.add(register_component)
+                elif mat.get('extras', {}).get('solid_sheet'):
+                    verts[:,9] = 6  # Opaque hoof plate, hidden with the sheep skin.
                 elif n.get('extras',{}).get('panel_id') or mat['name'].startswith('Panel_'):
                     if mat.get('extras', {}).get('display_material') != 'panel-skin.json' or texture:
                         raise ValueError(f"Missing cut-stock proxy on {name}")
@@ -153,6 +162,32 @@ def build(source=SOURCE, geometry_only=False):
                     verts[:,9] = 8  # Travel-only opaque parts.
                 elif not n.get('extras',{}).get('road_retained'):
                     verts[:,9] = 7  # Event-only opaque parts.
+                # Only donor enamel and the six wheel rims use the glossy finish.
+                # Store the face normal in the existing RGB bytes for orbit-dependent highlights.
+                is_body = mat['name'] in paint['bodyMaterials']
+                is_rim = mat['name'].startswith(paint['rimMaterialPrefix'])
+                if is_body or is_rim:
+                    verts[:,9] = 10 if is_body else 11
+                    verts[:,6:9] = np.rint(127.5 * (normals + 1)).clip(0,255).astype('u1').repeat(3,axis=0)
+                front_sign = name == 'Bus__Front blank destination sign' and mat['name'] == 'Workshop_bus_Exterior_enamel'
+                rear_sign = name == 'Bus__Rear blank destination sign' and mat['name'] == 'Workshop_bus_Exterior_charcoal'
+                if front_sign or rear_sign:
+                    # Match the full viewer's decal on the taller plate. Use the same local axes and artwork.
+                    decal = verts.copy()
+                    local = read(p['attributes']['POSITION'])
+                    center = (local.min(axis=0) + local.max(axis=0)) / 2
+                    uv = np.column_stack((.5 + (1 if front_sign else -1)*(local[:,2]-center[2])/sign_width,
+                                          .5 - (local[:,1]-center[1])/sign_height))
+                    # Preserve out-of-bounds coordinates through interpolation so only
+                    # the central eight-inch lettering uses the full decal texture.
+                    packed = np.rint(32768 + 4096 * uv[indices].reshape(-1,2))
+                    if packed.min() < 0 or packed.max() > 65535:
+                        raise ValueError(f'Sign UV exceeds packed range on {name}')
+                    decal[:,10:14] = packed.astype('<u2').view('u1').reshape(-1,4)
+                    decal[:,9] = 12
+                    decal_pos = tri + world[:3,0] * (-.005 if front_sign else .0007)
+                    decal[:,:6] = np.rint(decal_pos.reshape(-1,3)*1000).astype('<i2').view('u1').reshape(-1,6)
+                    group.append(decal)
                 group.append(verts)
         for child in n.get('children',[]):
             visit(child,world)

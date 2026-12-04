@@ -23,7 +23,7 @@ from paired_sheet_splits import split_to_target
 from dj_booth import PANEL_IDS, panel_loops
 from flat_panels import use_stored_fit
 from survey_fit import LongitudinalFit, fit_sheets
-from perforated_stock import place_panel_cuts
+from perforated_stock import place_panel_cuts, solid_hoof, solid_weight_lb_ft2
 from panel_patterns import adjacent, area, flat, piece, points, validate_outline, value
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +41,6 @@ LB_PER_KG = 2.20462262185
 SKIN = json.loads((SITE / 'assets/panel-skin.json').read_text())
 STOCK = SKIN['stock']
 MATERIAL = f"{SKIN['name']} (item {STOCK['itemNumber']})"
-STEEL = STOCK['weightLbPerSqFt'] / SQFT
 ALUMINUM = .063 * INCH * 2700 * .60 * LB_PER_KG
 # Preserve the registered survey frame and its historical seam choices. Physical
 # cuts and their stock dimensions come from place_panel_cuts independently.
@@ -98,8 +97,11 @@ def finish(panel):
     assert all(np.linalg.norm(a-b)>1e-7 for a,b in itertools.combinations(xyz,2)), panel['id']
     actual_area=area(uv)-sum(area(np.asarray(h)) for h in holes)
     assert abs(actual_area-panel['net_area_m2'])<1e-6,panel['id']
-    panel.update(material=MATERIAL, finish=SKIN['finish'], thickness_in=STOCK['thicknessInches'],
-                 open_area_fraction=STOCK['openAreaFraction'])
+    hoof = solid_hoof(SKIN, panel['id'])
+    rate = solid_weight_lb_ft2(SKIN) if hoof else STOCK['weightLbPerSqFt']
+    panel.update(material=f"{hoof['name']} · {hoof['gauge']} gauge ({hoof['alternateGauge']} gauge alternate)" if hoof else MATERIAL,
+                 finish=SKIN['finish'], thickness_in=STOCK['thicknessInches'], stock_weight_lb_ft2=rate,
+                 open_area_fraction=0 if hoof else STOCK['openAreaFraction'])
     distances=[np.linalg.norm(a-b) for a,b in adjacent(xyz)]
     perimeter=sum(distances)+sum(np.linalg.norm(a-b) for h in panel['holes_m'] for a,b in adjacent(np.array(h)))
     panel.update(origin_m=points([np.array(panel['origin_m'])+shift@axes])[0],
@@ -107,7 +109,7 @@ def finish(panel):
                  flat_vertices_m=points(uv@rot-shift),flat_holes_m=holes,
                  length_m=value(dims[0]),width_m=value(dims[1]),
                  edge_lengths_m=[value(x) for x in distances],cut_perimeter_m=value(perimeter),
-                 bare_steel_lb=value(panel['net_area_m2']*STEEL),
+                 bare_steel_lb=value(panel['net_area_m2'] / SQFT * rate),
                  tip_span_m=value(max(np.linalg.norm(a-b) for a,b in itertools.combinations(xyz,2))))
     perimeter_ft=perimeter/.3048
     panel['handling_half_lb']=value(panel['bare_steel_lb']+.5*perimeter_ft+2)
@@ -236,9 +238,13 @@ def regenerated(refit=False):
             removed+=panel['net_area_m2']-sum(area(flat(panel,np.asarray(loop))) for loop in loops)
     values={'area':f'{total:,.2f} m² ({total/SQFT:,.2f} ft²)',
             'removed':f'{removed/SQFT:.2f} ft²','pieces':str(len(panels)),
-            'aluminum':f'{total*ALUMINUM:,.0f} lb','steel':f'{total*STEEL:,.0f} lb',
+            'aluminum':f'{total*ALUMINUM:,.0f} lb','steel':f'{sum(p["bare_steel_lb"] for p in panels):,.0f} lb',
             'heaviest':f"{max(p['bare_steel_lb'] for p in panels):.1f} lb",
             'span':f"{max(p['tip_span_m'] for p in panels)/INCH:.1f} in"}
+    hoof = SKIN['solidHooves']
+    values['hoofStock'] = (f"The six hoof plates use solid {hoof['gauge']}-gauge mild steel at "
+                          f"{solid_weight_lb_ft2(SKIN):.2f} lb/ft². "
+                          f"{hoof['alternateGauge']}-gauge solid steel is an alternate.")
     values.update(stockLong=f"{max(p['length_m'] for p in panels)/INCH:.2f} in",
                   stockShort=f"{max(p['width_m'] for p in panels)/INCH:.2f} in",
                   singleStock=str(sum(p['stock_piece_count']==1 for p in panels)),
