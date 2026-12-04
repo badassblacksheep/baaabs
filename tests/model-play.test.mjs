@@ -25,11 +25,12 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
   const part = name => ({...panel, name, pbrMetallicRoughness: {...panel.pbrMetallicRoughness}});
   const rail = part('Workshop_bus_Chassis_painted_steel');
   const bay = part('Workshop_bus_Bay_corrugated_floor');
+  const engine = part('Workshop_bus_Engine_core');
   const wheel = part('Workshop_bus_Wheel_tire');
   const skin = part('Workshop_bus_Shop_photographs');
-  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, rail, bay, wheel, skin]},
-    originalGltfJson: {scenes: [{extras: {cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
-  const elements = {'#earl': viewer, nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#entry': control(), '#driver': control(), '#rear': control(), '#underbody': control()};
+  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, rail, bay, wheel, engine, skin]},
+    originalGltfJson: {scenes: [{extras: {engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
+  const elements = {'#earl': viewer, nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#entry': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
   runInNewContext(read('model/view.mjs').replace(/^import .*;$/m, ''), {document: {querySelector: key => elements[key]}, location: {hash: '#rack'}, window: {}});
   viewer.load();
   assert.equal(viewer.cameraTarget, '-1m 2m 1.5m');
@@ -46,9 +47,13 @@ test('the rack deep link reveals the cradle, and Whole sheep restores the materi
     assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3], 0);
     assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3], 1);
   }
+  elements['#engine'].click();
+  assert.equal(viewer.cameraTarget,'3.7m 0.52m -0.2m');
+  assert.equal(engine.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#underbody'].click();
   assert.equal(viewer.cameraTarget,'-0.3m 0.7m 0m');
-  for (const part of [rail,bay,wheel]) assert.equal(part.pbrMetallicRoughness.baseColorFactor[3],1);
+  for (const part of [rail,bay,wheel,engine]) assert.equal(part.pbrMetallicRoughness.baseColorFactor[3],1);
   assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],0);
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#whole'].click();

@@ -16,6 +16,7 @@ from sub_rack import install_sub_rack
 from earl_photos import install_earl_photos
 from earl_chassis_rails import install_chassis_rails
 from earl_storage_bay import install_storage_bay
+from earl_engine_bay import install_engine_bay
 from earl_cabin_furniture import install_cabin_furniture
 from earl_openings import install_openings
 from earl_rear_joint import install_rear_joint
@@ -43,6 +44,7 @@ def install_underbody(model):
     install_chassis_rails(model, design['rail'])
     storage = install_storage_bay(model, design['bay'])
     scene = model.doc['scenes'][model.doc.get('scene', 0)]
+    scene['extras']['engine_bay'] = install_engine_bay(model)
     scene['extras']['storage_bay'] = dict(storage, source='survey-results/underbody.json')
 
     # The field-fitted wheels have independent meshes but share paint with the

@@ -1,4 +1,4 @@
-import {openingControls} from './openings.mjs?v=rev13-earl-cabin-1';
+import {openingControls} from './openings.mjs?v=rev13-earl-low-bay-1';
 
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
@@ -9,7 +9,8 @@ const views = {
   entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
   driver: {button: document.querySelector('#driver'), orbit: '153deg 58deg 1.78m', fov: '47deg', interior: true},
   rear: {button: document.querySelector('#rear'), orbit: '-104deg 75deg 2.5m', fov: '50deg', interior: true},
-  underbody: {button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
+  engine: {button: document.querySelector('#engine'), orbit: '89deg 111deg 2.2m', fov: '41deg', underside: true},
+  underbody: {underside: true, button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
 };
@@ -20,7 +21,7 @@ function selectView(id) {
   const view = views[id];
   for (const entry of materials) {
     let hide = false;
-    if (id === 'underbody') hide = !entry.underbody;
+    if (view.underside) hide = !entry.underbody;
     else if (id === 'earl' || id === 'entry' || view.interior) hide = !entry.donor;
     else if (id !== 'whole') hide = entry.sheet;
     if (hide === entry.hidden) continue;
@@ -46,6 +47,7 @@ function ready() {
   views.entry.target = data?.entry_door?.target_m;
   openings?.dispose();
   openings = data?.opening_clips && openingControls(viewer, document.querySelector('#openings'), data.opening_clips);
+  views.engine.target = data?.engine_bay?.target_m;
   views.underbody.target = data?.storage_bay?.target_m;
   views.rack.target = data?.sub_rack?.target_m;
   views.generator.target = data?.generator_hoist?.target_m;
@@ -55,7 +57,7 @@ function ready() {
   }
   materials = viewer.model.materials.filter(m => m.isLoaded).map(material => ({
     material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
-    underbody: /^Workshop_bus_(Chassis|Bay|Wheel)_/.test(material.name),
+    underbody: /^Workshop_bus_(Chassis|Bay|Wheel|Engine)_/.test(material.name),
     donor: material.name.startsWith('Workshop_bus_'), sheet: material.name.startsWith('Panel_'), hidden: false
   }));
   for (const [key, view] of Object.entries(views)) view.button.hidden = key !== 'whole' && !view.target;
