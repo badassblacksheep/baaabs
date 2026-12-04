@@ -9,7 +9,7 @@ from field10 import CONFIG, SURVEY, INCH, rail, reading, seams
 from survey_deck import mesh_bounds, set_matrix
 
 
-def new_mesh(model, name, vertices, triangles, material):
+def flat_primitive(model, vertices, triangles, material):
     # Duplicate face corners for crisp folds on the roof and channel edges.
     faces = np.asarray(vertices)[np.asarray(triangles)]
     normals = np.cross(faces[:,1]-faces[:,0], faces[:,2]-faces[:,0])
@@ -19,7 +19,11 @@ def new_mesh(model, name, vertices, triangles, material):
     attrs = {'POSITION':model.accessor(faces.reshape(-1,3).tolist(),3),
              'NORMAL':model.accessor(np.repeat(normals,3,axis=0).tolist(),3)}
     # The lightweight renderers also use the index accessor.
-    prim = {'attributes':attrs, 'indices':model.accessor(list(range(len(faces)*3)),1,True), 'material':material}
+    return {'attributes':attrs, 'indices':model.accessor(list(range(len(faces)*3)),1,True), 'material':material}
+
+
+def new_mesh(model, name, vertices, triangles, material):
+    prim = flat_primitive(model, vertices, triangles, material)
     meshes = model.doc['meshes']
     meshes.append({'name':name,'primitives':[prim]})
     return len(meshes)-1

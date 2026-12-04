@@ -1,4 +1,4 @@
-import {openingControls} from './openings.mjs?v=rev13-earl-openings-1';
+import {openingControls} from './openings.mjs?v=rev13-earl-cabin-1';
 
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
@@ -7,6 +7,8 @@ const views = {
   whole: {button: document.querySelector('#whole'), orbit: viewer.getAttribute('camera-orbit')},
   earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
   entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
+  driver: {button: document.querySelector('#driver'), orbit: '153deg 58deg 1.78m', fov: '47deg', interior: true},
+  rear: {button: document.querySelector('#rear'), orbit: '-104deg 75deg 2.5m', fov: '50deg', interior: true},
   underbody: {button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
@@ -19,7 +21,7 @@ function selectView(id) {
   for (const entry of materials) {
     let hide = false;
     if (id === 'underbody') hide = !entry.underbody;
-    else if (id === 'earl' || id === 'entry') hide = !entry.donor;
+    else if (id === 'earl' || id === 'entry' || view.interior) hide = !entry.donor;
     else if (id !== 'whole') hide = entry.sheet;
     if (hide === entry.hidden) continue;
     const {material, color, mode} = entry;
@@ -31,13 +33,16 @@ function selectView(id) {
   if (id === 'whole') window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
   viewer.cameraOrbit = view.orbit;
-  viewer.fieldOfView = 'auto';
+  viewer.fieldOfView = view.fov ?? 'auto';
+  if (view.interior) viewer.jumpCameraToGoal();
   for (const [key, {button}] of Object.entries(views)) button.setAttribute('aria-pressed', String(key === id));
 }
 
 function ready() {
   const gltf = viewer.originalGltfJson;
   const data = gltf.scenes[gltf.scene ?? 0].extras;
+  views.driver.target = data?.cabin_furniture?.driver_target_m;
+  views.rear.target = data?.cabin_furniture?.rear_target_m;
   views.entry.target = data?.entry_door?.target_m;
   openings?.dispose();
   openings = data?.opening_clips && openingControls(viewer, document.querySelector('#openings'), data.opening_clips);

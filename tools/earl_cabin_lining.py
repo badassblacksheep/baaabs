@@ -5,6 +5,7 @@ import numpy as np
 
 from dj_booth import add_material, read_accessor
 from earl_apertures import SURFACES
+from field10_assembly import flat_primitive
 
 
 # The auction interior photos (03, 13, 14) show a warm gray formed ceiling,
@@ -56,7 +57,8 @@ def install_cabin_lining(model):
     nodes = [doc['nodes'][i] for i in donor['children']]
     floor = next(n for n in nodes if n['name']=='Bus__Underside')
     floor_part = doc['meshes'][floor['mesh']]['primitives'][0]
-    floor_y = read_accessor(model,floor_part['attributes']['POSITION'])[:,1].max() + floor['translation'][1]
+    floor_points = read_accessor(model,floor_part['attributes']['POSITION']) + floor['translation']
+    floor_y = floor_points[:,1].max()
     glass = [n for n in nodes if n.get('extras',{}).get('windshield_role')=='fixed_glass']
     sill = min(read_accessor(model,p['attributes']['POSITION'])[:,1].min()+n.get('translation',[0,0,0])[1]
                for n in glass for p in doc['meshes'][n['mesh']]['primitives'])
@@ -93,6 +95,23 @@ def install_cabin_lining(model):
         slot = add_material(model, 'Workshop_bus_Cabin_'+finish.replace(' ','_'), color, .78)
         doc['materials'][slot]['doubleSided'] = False
         parts.append(cabin_primitive(model,np.concatenate(groups[finish]),slot))
+    # Close the strip between the flat subfloor and the curved inner sheets.
+    # Their cut lower edges already stop at the entrance and side door jambs.
+    lo, hi = floor_points.min(axis=0), floor_points.max(axis=0)
+    skirt = []
+    for finish in ('wall', 'lower cowl'):
+        triangles = np.concatenate(groups[finish])
+        bottom = np.isclose(triangles[:,:,1],floor_y,atol=1.e-7,rtol=0)
+        for face,mask in zip(triangles[bottom.sum(1)==2],bottom[bottom.sum(1)==2]):
+            a,b = face[mask,:3] - INSET_M*face[mask,3:6]
+            aa,bb = np.clip([a,b],lo,hi)
+            for tri in (np.array([a,b,bb]), np.array([a,bb,aa])):
+                tri[:,1] = floor_y
+                if np.cross(tri[1]-tri[0],tri[2]-tri[0])[1] < 0:
+                    tri = tri[::-1]
+                skirt.append(tri)
+    xyz = np.concatenate(skirt)
+    parts.append(flat_primitive(model,xyz,np.arange(len(xyz)).reshape(-1,3),floor_part['material']))
     name = 'Bus__Cabin inner sheet finishes'
     mesh = len(doc['meshes'])
     doc['meshes'].append({'name':name,'primitives':parts})

@@ -1,4 +1,4 @@
-import {slot} from '../assets/model-viewer-scene.mjs?v=rev13-earl-openings-1';
+import {slot} from '../assets/model-viewer-scene.mjs?v=rev13-earl-cabin-1';
 
 // Sample the GLB's authored tracks on their own clock. The eye animation can
 // keep looping (or be paused) in model-viewer's main mixer.
@@ -49,10 +49,10 @@ export function openingControls(viewer, panel, clipNames) {
 
   return {
     view(id) {
-      const donor = id === 'entry' || id === 'earl';
+      const focus = {entry: 'entry', rear: 'exits'}[id];
       for (const s of states) {
-        s.button.hidden = !donor || (id === 'entry' && s.group !== 'entry');
-        if (!donor && (s.to || s.progress)) move(s, false, true);
+        s.button.hidden = id !== 'earl' && s.group !== focus;
+        if (!focus && id !== 'earl' && (s.to || s.progress)) move(s, false, true);
       }
       panel.hidden = !states.some(s => !s.button.hidden);
     },

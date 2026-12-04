@@ -53,3 +53,34 @@ assert targets == motions.keys()
 verify_windshield(model)
 verify_windows(model)
 print('Verified 33 independent hinge and sash tracks in four glTF clips.')
+
+# Inspect world positions in the exported donor, including the existing translations.
+donor = next(n for n in doc['nodes'] if n['name']=='DONOR_BUS')
+fixtures = {doc['nodes'][i]['name']:doc['nodes'][i] for i in donor['children']}
+def points(label):
+    n = fixtures['Bus__'+label]
+    return np.concatenate([read_accessor(model,p['attributes']['POSITION'])
+                           for p in doc['meshes'][n['mesh']]['primitives']]) + n.get('translation',[0,0,0])
+
+floor = points('Underside')[:,1].max()
+seat, pedals = points('Driver seat cushion'), points('Driver pedals')
+wheel, cluster = points('Driver steering wheel and column'), points('Driver instrument cluster')
+switches = points('Driver side switch console')
+assert min(seat[:,2]) > 0 and max(pedals[:,0]) < min(seat[:,0])
+assert max(cluster[:,0]) < np.median(wheel[:,0]) < np.median(seat[:,0])
+assert min(switches[:,2]) > max(seat[:,2]) and min(seat[:,1]) > floor
+np.testing.assert_allclose(points('Driver seat tracks')[:,1].min(),floor,atol=1e-6)
+bench, shelf = points('Rear bench seat and backrest'), points('Rear emergency exit sill')
+cover, jamb = points('Rear engine compartment cover'), points('Rear emergency window jamb')
+assert bench[:,2].min() < -.9 and bench[:,2].max() > .9
+assert bench[:,0].mean() < shelf[:,0].mean() < jamb[:,0].min()
+assert cover[:,1].max() <= shelf[:,1].max() < jamb[:,1].min()
+assert bench[:,1].max() < jamb[:,1].min()
+np.testing.assert_allclose(cover[:,1].min(),floor,atol=1e-6)
+leaf = fixtures['Bus__Rear emergency window']
+origin = np.array(leaf['translation'])
+relative = points('Rear emergency window')-origin
+for angle in np.linspace(0.,leaf['extras']['earlMotion']['angle'],31):
+    bottom = origin[1]+(relative[:,0]*math.sin(angle)+relative[:,1]*math.cos(angle)).min()
+    assert bottom > max(bench[:,1].max(),shelf[:,1].max())
+print('Verified cabin floor bearings, driver controls and rear exit swing above the bench and sill.')
