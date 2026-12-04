@@ -8,6 +8,8 @@ const donorControls = document.querySelector('#openings');
 const viewer = document.querySelector('#earl');
 const controls = document.querySelector('nav');
 const status = document.querySelector('#status');
+const morePanel = document.querySelector('#more-panel');
+const moreToggle = document.querySelector('#more-toggle');
 const views = {
   whole: {button: document.querySelector('#whole'), orbit: viewer.getAttribute('camera-orbit')},
   earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
@@ -70,6 +72,8 @@ function selectView(id) {
   viewer.fieldOfView = view.fov ?? 'auto';
   if (view.interior) viewer.jumpCameraToGoal();
   for (const [key, {button}] of Object.entries(views)) button.setAttribute('aria-pressed', String(key === id));
+  moreToggle.setAttribute('data-detail', String(id !== 'whole' && id !== 'earl'));
+  morePanel.hidePopover();
 }
 
 function resetPaint() {
@@ -122,6 +126,7 @@ viewer.addEventListener('error', () => {
   resetPaint();
   openings?.dispose();
   document.querySelector('#openings').hidden = true;
+  morePanel.hidePopover();
   controls.hidden = true;
   status.hidden = false;
   const retry = document.createElement('a');
