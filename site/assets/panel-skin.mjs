@@ -23,8 +23,7 @@ export async function loadPanelSkin(gl, program, current = () => true) {
   gl.useProgram(program);
   gl.uniform4f(gl.getUniformLocation(program, 'panelPunch'), pitch, rowStep, radius, firstCenter);
   gl.uniform1f(gl.getUniformLocation(program, 'panelLastRow'), lastRow);
-  gl.uniform2f(gl.getUniformLocation(program, 'panelViewRange'),
-               spec.viewHeightMeters.fullPerforations, spec.viewHeightMeters.opaquePanels);
+  gl.uniform1f(gl.getUniformLocation(program, 'minimumPitchPixels'), spec.minimumDisplayPitchPixels);
   gl.uniform3fv(gl.getUniformLocation(program, 'panelBaseColor'), spec.baseColorFactor.slice(0, 3));
   return spec.viewHeightMeters;
 }
@@ -38,28 +37,46 @@ export function panelShader(gl, source) {
 export const stockCutout = `
 uniform vec4 panelPunch;
 uniform float panelLastRow;
-uniform vec2 panelViewRange;
+uniform float minimumPitchPixels;
+#ifndef STOCK_DERIVATIVES
+uniform vec2 viewport;
+#endif
 
-float panelBayer2(vec2 p) {
-  vec2 bit = mod(floor(p), 2.);
-  return 2. * mod(bit.x + bit.y, 2.) + bit.y;
+// Sample a staggered lattice in blank coordinates. A scale of one is the
+// catalog pattern. Wider representations keep complete rows centered on the blank.
+float punchCoverage(vec2 stock, float scale, float pixelSpan) {
+  float pitch = panelPunch.x * scale, stepY = panelPunch.y * scale;
+  float last = floor(panelLastRow / scale);
+  float first = panelPunch.w + .5 * (panelLastRow - scale * last) * panelPunch.y;
+  float row = clamp(floor((stock.y - first) / stepY + .5), 0., last);
+  float y = stock.y - (first + row * stepY);
+  float x = (fract(stock.x / pitch - .5 * mod(row, 2.) + .5) - .5) * pitch;
+  // Retain more black web around the representative holes in the whole-sheep view.
+  float radius = panelPunch.z * scale * mix(.68, 1., 1. / scale);
+  float width = min(.5 * pixelSpan, .45 * radius);
+  return 1. - smoothstep(radius - width, radius + width, length(vec2(x,y)));
 }
 
-bool inStockHole(vec2 stock, float viewHeight) {
-  float pitch = panelPunch.x, rowStep = panelPunch.y, radius = panelPunch.z;
-  float detail = 1. - smoothstep(panelViewRange.x, panelViewRange.y, viewHeight);
+float stockWeb(vec2 stock, float viewHeight) {
 #ifdef STOCK_DERIVATIVES
-  // Edge-on panels can be subpixel even at the full-detail camera distance.
-  float span = max(length(dFdx(stock)), length(dFdy(stock)));
-  detail *= 1. - smoothstep(radius, 2. * radius, span);
+  vec2 dx = dFdx(stock), dy = dFdy(stock);
+  float pixelSpan = sqrt(abs(dx.x * dy.y - dx.y * dy.x));
+#else
+  float pixelSpan = viewHeight / max(1., viewport.y);
 #endif
-  // Fade subpixel coverage without changing the dimensions of a visible punch.
-  float threshold = (4. * panelBayer2(gl_FragCoord.xy) + panelBayer2(.5 * gl_FragCoord.xy) + .5) / 16.;
-  if (detail < threshold) return false;
-  float row = clamp(floor((stock.y - panelPunch.w) / rowStep + .5), 0., panelLastRow);
-  float y = stock.y - (panelPunch.w + row * rowStep);
-  float x = (fract(stock.x / pitch - .5 * mod(row, 2.) + .5) - .5) * pitch;
-  return x*x + y*y < radius*radius;
+  pixelSpan = max(pixelSpan, .000001);
+  // Crossfade between two fixed sheet-space grids. Scaling the UVs continuously
+  // would make rows slide across the sheet as the camera moves.
+  float level = log2(max(1., minimumPitchPixels * pixelSpan / panelPunch.x));
+  float scale = exp2(floor(level));
+  float coverage = punchCoverage(stock, scale, pixelSpan);
+  coverage = mix(coverage, punchCoverage(stock, scale * 2., pixelSpan),
+                 smoothstep(0., 1., fract(level)));
+  float width = 2. * panelPunch.w + panelLastRow * panelPunch.y;
+  float margin = panelPunch.w - panelPunch.z;
+  coverage *= smoothstep(margin, margin + pixelSpan, min(stock.y, width - stock.y));
+  if (coverage > .5) discard;
+  return 1. - coverage * 1.6;
 }`;
 
 export const panelFragment = `
@@ -67,6 +84,5 @@ ${stockCutout}
 uniform vec3 panelBaseColor;
 varying float panelViewHeight;
 vec3 steelColor(vec2 stock, vec3 light) {
-  if (inStockHole(stock, panelViewHeight)) discard;
-  return pow(panelBaseColor * light, vec3(1./2.2));
+  return pow(panelBaseColor * light * stockWeb(stock, panelViewHeight), vec3(1./2.2));
 }`;

@@ -25,9 +25,9 @@
   ],
   "metallic": 0,
   "roughness": 0.89,
+  "minimumDisplayPitchPixels": 7,
   "viewHeightMeters": {
-    "fullPerforations": 1.4,
-    "opaquePanels": 3.5
+    "fullPerforations": 1.4
   },
   "bareSteel": {
     "metallic": 0.34,

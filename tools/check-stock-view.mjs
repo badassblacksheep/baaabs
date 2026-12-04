@@ -88,7 +88,7 @@ try {
   await cdp('Runtime.enable');
   await cdp('Page.navigate', {url:'http://127.0.0.1:'+server.address().port+'/model/'});
   async function evaluate(expression) {
-    const result = await cdp('Runtime.evaluate', {expression, returnByValue:true});
+    const result = await cdp('Runtime.evaluate', {expression, returnByValue:true, awaitPromise:true});
     if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
     return result.result.value;
   }
@@ -113,15 +113,44 @@ try {
     const scene=slot(v,'scene'), renderer=slot(v,'renderer').threeRenderer;
     const originals=[];
     scene.model.traverse(n=>{if(n.isMesh && n.geometry.attributes.uv && /^Panel_/.test(n.material?.name)) originals.push(n)});
+    v.pause(); v.shadowIntensity=0; v.jumpCameraToGoal();
+    window.inspection={v,scene,renderer,originals,cuts:()=>originals.filter(n=>n.layers.mask===0)};
+    return originals.length;
+  })()`);
+  assert.equal(count, 206, 'registered proxy materials');
+  const changedPixels = await evaluate(`(async () => {
+    const {v,scene,originals}=inspection;
+    async function frame() {
+      scene.queueRender();
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const bitmap=await createImageBitmap(await v.toBlob());
+      const ctx=new OffscreenCanvas(bitmap.width,bitmap.height).getContext('2d');
+      ctx.drawImage(bitmap,0,0);
+      bitmap.close();
+      return ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data;
+    }
+    const punched=await frame();
+    const painted=originals.map(mesh=>mesh.material);
+    // Three clones the paint parameters but leaves the custom punch shader behind.
+    for(const mesh of originals) mesh.material=mesh.material.clone();
+    const solid=await frame();
+    originals.forEach((mesh,i)=>{mesh.material.dispose();mesh.material=painted[i]});
+    let changed=0;
+    for(let i=0;i<solid.length;i+=4) {
+      if(Math.abs(solid[i]-punched[i])+Math.abs(solid[i+1]-punched[i+1])+Math.abs(solid[i+2]-punched[i+2])>30) changed++;
+    }
+    return changed;
+  })()`);
+  assert.ok(changedPixels > 250, 'Perforations should visibly change the default whole-sheep frame: '+changedPixels);
+  console.log('Whole-sheep perforations changed '+changedPixels+' pixels versus solid steel.');
+  await evaluate(`(() => {
+    const {v,scene,originals}=inspection;
     const selected=originals.find(n=>n.material.name.startsWith('Panel_B-D-033_'));
     selected.geometry.computeBoundingSphere();
     const at=scene.model.worldToLocal(selected.localToWorld(selected.geometry.boundingSphere.center.clone()));
     v.pause(); v.shadowIntensity=0; v.cameraTarget=at.toArray().map(m=>m+'m').join(' ');
     v.cameraOrbit='0deg 85deg 1.6m'; v.fieldOfView='25deg'; v.jumpCameraToGoal();
-    window.inspection={v,scene,renderer,originals,cuts:()=>originals.filter(n=>n.layers.mask===0)};
-    return originals.length;
   })()`);
-  assert.equal(count, 206, 'registered proxy materials');
   await until('inspection.cuts().length > 0', 'physical panel streaming', 45);
   const detail = await evaluate(`(() => {
     const {v,scene,renderer,cuts}=inspection;

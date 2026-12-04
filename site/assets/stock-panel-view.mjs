@@ -1,8 +1,8 @@
 // model-viewer 4.1 owns Three's scene and renderer. Keep this adapter on its pinned
 // copy of Three, including the glTF loader that supports EXT_mesh_gpu_instancing.
-import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev13-ground-clearance-1';
+import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev13-visible-perforations-1';
 
-import {slot} from './model-viewer-scene.mjs?v=rev13-ground-clearance-1';
+import {slot} from './model-viewer-scene.mjs?v=rev13-visible-perforations-1';
 
 const punchedMaterials = new WeakSet();
 
@@ -10,7 +10,6 @@ function punchProxy(material, spec) {
   if (punchedMaterials.has(material)) return;
   punchedMaterials.add(material);
   const {pitch, rowStep, radius, firstCenter, lastRow} = panelPunchDimensions(spec);
-  const {fullPerforations, opaquePanels} = spec.viewHeightMeters;
   const originalCompile = material.onBeforeCompile;
   const originalCacheKey = material.customProgramCacheKey();
   // Cut-mesh GLBs have no UV attribute. Their drilled sidewalls and openings
@@ -22,7 +21,7 @@ function punchProxy(material, spec) {
     Object.assign(shader.uniforms, {
       panelPunch: {value: [pitch, rowStep, radius, firstCenter]},
       panelLastRow: {value: lastRow},
-      panelViewRange: {value: [fullPerforations, opaquePanels]}
+      minimumPitchPixels: {value: spec.minimumDisplayPitchPixels}
     });
     const varyings = '\nvarying vec2 stockUV;\nvarying float stockViewHeight;\n';
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>' + varyings)
@@ -31,7 +30,7 @@ function punchProxy(material, spec) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>' +
       varyings + '\n#define STOCK_DERIVATIVES\n' + stockCutout)
       .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n' +
-        'if (stockUV.y >= 0.0 && inStockHole(stockUV, stockViewHeight)) discard;');
+        'if (stockUV.y >= 0.0) diffuseColor.rgb *= stockWeb(stockUV, stockViewHeight);');
   };
   material.customProgramCacheKey = () => originalCacheKey + '/mcnichols-stock';
   material.needsUpdate = true;

@@ -1,5 +1,5 @@
-import {loadDonorPhoto} from '../assets/donor-photo.mjs?v=rev13-ground-clearance-1';
-import {loadPanelSkin,panelFragment,panelShader} from '../assets/panel-skin.mjs?v=rev13-ground-clearance-1';
+import {loadDonorPhoto} from '../assets/donor-photo.mjs?v=rev13-visible-perforations-1';
+import {loadPanelSkin,panelFragment,panelShader} from '../assets/panel-skin.mjs?v=rev13-visible-perforations-1';
 import {robotHeart} from '../assets/models/playa/robot-heart.js';
 import {lordSnort} from '../assets/models/playa/lord-snort.js';
 import {buildCity} from './city-clock.js';
@@ -9,7 +9,7 @@ import {buildMan} from '../assets/models/playa/man-2014.js';
 import {buildHeadMaze} from '../assets/models/playa/head-maze.js';
 import {eventHorizon,pivotHeight,gimbalPose,identity} from '../assets/models/playa/event-horizon.js?v=rainbow';
 async function loadVehicle(){
-  const response=await fetch('./drive-model.mesh?v=rev13-ground-clearance-1');
+  const response=await fetch('./drive-model.mesh?v=rev13-visible-perforations-1');
   if(!response.ok)throw Error('Model download failed');
   const packed=response.body.pipeThrough(new DecompressionStream('gzip'));
   const data=new Float32Array(await new Response(packed).arrayBuffer());
@@ -141,7 +141,7 @@ export async function createRenderer(canvas){
   const jet=buffer(flame), shadowGeo=new Geometry();
   for(let i=0;i<32;i++){const pt=j=>[7.8*Math.cos(j*Math.PI/16),.01,2*Math.sin(j*Math.PI/16)];shadowGeo.tri([0,.01,0],pt(i),pt(i+1),rgb(0x55424c),false);}
   const shadow=buffer(shadowGeo), locations=new Map();
-  for(const p of [solid,ground])locations.set(p,Object.fromEntries(['eye','side','up','look','origin','angle','aspect','focal','shift','scale','pose','lightPhase','eyeTime'].map(k=>[k,gl.getUniformLocation(p,k)])));
+  for(const p of [solid,ground])locations.set(p,Object.fromEntries(['eye','side','up','look','origin','angle','aspect','focal','shift','scale','pose','lightPhase','eyeTime','viewport'].map(k=>[k,gl.getUniformLocation(p,k)])));
   function drawMesh(p,mesh){
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh.b);for(const [name,offset] of [['pos',0],['col',12]]){
       const a=gl.getAttribLocation(p,name);if(a<0)continue;gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset);
@@ -159,7 +159,7 @@ export async function createRenderer(canvas){
     const target=[state.x,intro?(portrait?8:3.6):3.8,state.z];
     const look=unit(sub(target,eye)),side=unit(cross(look,[0,1,0])),up=cross(side,look);
     function camera(p){
-      gl.useProgram(p);const l=locations.get(p);for(const [k,v] of Object.entries({eye,side,up,look}))gl.uniform3fv(l[k],v);
+      gl.useProgram(p);const l=locations.get(p);gl.uniform2f(l.viewport,w,h);for(const [k,v] of Object.entries({eye,side,up,look}))gl.uniform3fv(l[k],v);
       gl.uniform1f(l.focal,2.25);gl.uniform1f(l.aspect,w/h);gl.uniform1f(l.shift,intro&&!portrait?.38:0);
     }
     gl.disable(gl.DEPTH_TEST);camera(ground);drawMesh(ground,skyBuf);

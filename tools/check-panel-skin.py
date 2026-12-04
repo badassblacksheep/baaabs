@@ -18,7 +18,7 @@ spec = json.loads(CONFIG.read_text())
 assert model.doc['asset']['extras']['panelStock'] == spec
 visibility = model.doc['asset']['extras']['panelVisibility']
 assert visibility == {**spec['viewHeightMeters'], 'stockCut': True}
-assert 0 < visibility['fullPerforations'] < visibility['opaquePanels']
+assert visibility['fullPerforations'] > 0 and spec['minimumDisplayPitchPixels'] > 0
 panels = sheet_sources(model)
 layout = json.loads((ASSETS / 'earl-panel-layout.json').read_text())
 assert set(panels) == {p['id'] for p in layout['pieces']}
