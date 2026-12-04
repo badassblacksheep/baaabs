@@ -4,7 +4,7 @@ import json
 import numpy as np
 
 from dj_booth import add_material, read_accessor
-from dj_panel_layout import node_matrix, transform_points
+from dj_panel_layout import node_matrix, sheet_sources, transform_points
 from earl_cockpit_stereo import Camera, cameras, fit
 from earl_service_openings import rounded
 from earl_warning_lamps import Surface, unit
@@ -59,8 +59,8 @@ def mirror_head(face, sign):
         center = np.mean(outline, axis=0)
         # The black nose narrows in two directions. Its rear ends at a wide,
         # nearly flat face with enough reveal to surround each glass pane.
-        profiles = [(.16,.79,-.136), (.62,.91,-.119), (.92,.98,-.081),
-                    (1.,1.,-.036), (1.,1.,-.007), (.97,.99,0.)]
+        profiles = [(.16,.79,-.104), (.62,.91,-.091), (.92,.98,-.062),
+                    (1.,1.,-.028), (1.,1.,-.007), (.97,.99,0.)]
         rings = [world(center+(outline-center)*[w,h], d, tilt) for w,h,d in profiles]
         lid(body, rings[0][::-1])
         loft(body, rings)
@@ -156,13 +156,18 @@ def exterior_cameras(vertices):
     return result
 
 
-def head_position(sign, exterior, body, glass):
+def head_position(sign, exterior, body, glass, sheet):
     """Fit the glass in the driver's photo and the pod silhouette in the obliques."""
     side = 'driver' if sign==1 else 'curb'
     case = np.asarray(body.vertices)
     lens = np.asarray(glass.vertices)
     lower = lens[lens[:,1] < -16.*INCH]
     station = cameras()[1]
+    # The photo fit is least certain along the viewing rays. Use that freedom
+    # to clear the installed sheet while preserving the observed lens position.
+    normal = np.linalg.svd(sheet-sheet.mean(0),full_matrices=False)[2][-1]
+    normal *= -np.sign(normal[0])  # toward the front of the bus
+    support = max(case @ normal) - sheet[0] @ normal
 
     def bounds(camera, vertices):
         uv = camera.project(vertices)
@@ -175,7 +180,8 @@ def head_position(sign, exterior, body, glass):
             other = (bounds(station,lower+face)-MARKS['station']['lowerGlassBoundsPx'])/2.5
         else:
             other = (bounds(exterior[1],case+face)-MARKS['curbOblique']['curbHousingPx'])/3.
-        return np.r_[oblique,other]
+        intrusion = max(0., support + face @ normal + .006)
+        return np.r_[oblique,other,intrusion/.0001]
 
     return fit(residual, [-.2,1.4,sign*1.4])
 
@@ -207,14 +213,18 @@ def install_mirrors(model):
         node['mesh'] = len(doc['meshes'])
         doc['meshes'].append({'name':node['name'], 'primitives':primitives})
 
-    for number in (-1,1):
+    sheets = sheet_sources(model)
+    for number, panel in [(-1,'B-D-007'), (1,'B-P-003')]:
         name = f'Bus__Mirror {number} '
         housing, arm = parts[name+'housing'], parts[name+'arm']
         sign = -number  # +Z is Earl's driver side.
         datum = np.array(housing['translation'])
         mount = datum + [.082,.416,-sign*.345]
         body, lenses, neck = mirror_head(np.zeros(3), sign)
-        face = origin + head_position(sign, exterior, body, lenses)
+        sheet = sheets[panel]
+        vertices = read_accessor(model,sheet['prim']['attributes']['POSITION'])
+        sheet_xyz = transform_points(vertices,sheet['world']) - origin
+        face = origin + head_position(sign, exterior, body, lenses, sheet_xyz)
         body.vertices = np.asarray(body.vertices)+face
         lenses.vertices = np.asarray(lenses.vertices)+face
         replace(housing, [(body,plastic), (lenses,glass)])

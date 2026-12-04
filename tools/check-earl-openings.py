@@ -10,7 +10,7 @@ import numpy as np
 from dj_booth import read_accessor
 from earl_windshield import verify as verify_windshield
 from earl_windows import verify_windows
-from survey_fit import ROOT
+from survey_fit import ROOT, donor_datums
 
 Model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model']
 model = Model(Path(sys.argv[1]))
@@ -118,6 +118,7 @@ print('Verified walking thresholds at both side exits through the full outward s
 # every interior point of every triangle, including both curved windshield panes.
 from earl_cockpit_photos import CockpitPhotos, SOURCE as panel_marks
 from earl_cockpit_stereo import cameras, reconstruct, SOURCE as stereo_marks
+from earl_mirrors import MARKS as mirror_marks
 
 glazing = np.vstack([points(n.removeprefix('Bus__')) for n in fixtures
                      if n.startswith('Bus__Windshield') and 'wiper' not in n])
@@ -157,4 +158,10 @@ for side in (-1,1):
     normals = read_accessor(model,glass['attributes']['NORMAL'])
     assert normals[:,0].mean() > .6 and np.sign(normals[:,2].mean())==side
     assert doc['materials'][case['material']]['name'].endswith('molded housing')
+    if side == -1:
+        lens = read_accessor(model,glass['attributes']['POSITION']) + housing['translation']
+        lower = lens[lens[:,1] < lens[:,1].max()-.397]
+        camera_frame = np.array([donor_datums(doc)[0],floor,0.])
+        uv = station.project(lower-camera_frame)
+        np.testing.assert_allclose(np.r_[uv.min(0),uv.max(0)],mirror_marks['station']['lowerGlassBoundsPx'],atol=7)
 print(f'Cockpit photo registration, controls and mirror faces verified. Dash/trim clears windshield envelope by at least {separation*1000:.1f} mm.')
