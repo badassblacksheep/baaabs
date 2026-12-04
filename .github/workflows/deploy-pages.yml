@@ -91,7 +91,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_dj_booth.py'
           python3 -m unittest discover -s tests -p 'test_panel_coverage.py'
           python3 tools/build-dj-register.py --check
-          node --test tests/model-play.test.mjs tests/dj-workshop.test.mjs tests/home-dj.test.mjs tests/floor09.test.mjs
+          node --test tests/model-play.test.mjs tests/dj-workshop.test.mjs tests/floor09.test.mjs
       - name: Check structural report and workshop revision
         run: node --test tests/structural-report.test.mjs tests/structural05.test.mjs tests/structural05a.test.mjs tests/structural06.test.mjs
       - name: Build workshop and six-shore models
@@ -105,6 +105,11 @@ jobs:
           python3 tools/build-survey-assembly.py --corners12 "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$CORNERS_GLB"
           python3 tools/build-survey-assembly.py "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           python3 tools/build-perforated-models.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" "$MODEL_BUILD_DIR"
+      - name: Bake homepage and driving geometry from the release GLB
+        run: |
+          python3 tools/build-home-model.py --geometry-only "$MODEL_BUILD_DIR/$SURVEY_MODEL"
+          node tools/bake-drive-model.mjs "$MODEL_BUILD_DIR/$SURVEY_MODEL"
+          node --test tests/home-dj.test.mjs
       - name: Verify installed deck, access and test-drive geometry
         run: |
           python3 -m unittest discover -s tests -p 'test_*stock*.py'

@@ -1,4 +1,5 @@
 """Bake homepage WebGL buffers and the Ovine Sauron atlas from the current vehicle assembly."""
+import argparse
 import gzip
 import json
 from pathlib import Path
@@ -44,8 +45,8 @@ def transform(n):
     return matrix
 
 
-def build():
-    data = SOURCE.read_bytes()
+def build(source=SOURCE, geometry_only=False):
+    data = source.read_bytes()
     size = struct.unpack_from('<I',data,12)[0]
     doc = json.loads(data[20:20+size])
     raw = memoryview(data)[28+size:]
@@ -63,16 +64,17 @@ def build():
 
     bus_image = next(i for i, image in enumerate(doc['images']) if image.get('name') == 'Earl-atlas')
     assert doc['images'][bus_image]['mimeType'] == 'image/jpeg'
-    (DEST / 'earl-photo.jpg').write_bytes(view(doc['images'][bus_image]['bufferView']))
     shop_image = next(i for i, image in enumerate(doc['images']) if image.get('name') == 'earl-shop.jpg')
-    atlas = []
-    for i in range(0,384,STEP):
-        img = next(im for im in doc['images'] if im.get('name') == f'Ovine_fire_{i:03d}')
-        atlas.append(texture_tile(view(img['bufferView'])))
-    pixels = np.array(atlas).reshape(12,16,32,32,3).transpose(0,2,1,3,4).copy()
-    subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','512x384',
-                    '-i','pipe:0','-frames:v','1','-q:v','2',str(DEST/'ovine.jpg')],
-                   input=pixels.tobytes(),check=True)
+    if not geometry_only:
+        (DEST / 'earl-photo.jpg').write_bytes(view(doc['images'][bus_image]['bufferView']))
+        atlas = []
+        for i in range(0,384,STEP):
+            img = next(im for im in doc['images'] if im.get('name') == f'Ovine_fire_{i:03d}')
+            atlas.append(texture_tile(view(img['bufferView'])))
+        pixels = np.array(atlas).reshape(12,16,32,32,3).transpose(0,2,1,3,4).copy()
+        subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','512x384',
+                        '-i','pipe:0','-frames:v','1','-q:v','2',str(DEST/'ovine.jpg')],
+                       input=pixels.tobytes(),check=True)
 
     layout = json.loads((DEST.parent / 'earl-panel-layout.json').read_text())
     special = {item['component'] for item in layout['special_items']}
@@ -174,4 +176,8 @@ def build():
 
 
 if __name__ == '__main__':
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path, nargs='?', default=SOURCE)
+    parser.add_argument('--geometry-only', action='store_true', help='Retain the existing photo and eye atlases.')
+    args = parser.parse_args()
+    build(args.source, args.geometry_only)

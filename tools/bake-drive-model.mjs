@@ -71,8 +71,8 @@ function bakeVehicle(data){
 
 const check = process.argv[2] === '--check';
 const release = JSON.parse(readFileSync(new URL('../site/assets/vehicle-release.json',import.meta.url)));
-const source = readFileSync(check && process.argv[3] ? process.argv[3] :
-  new URL('../site/assets/models/'+release.glb,import.meta.url));
+const sourcePath = process.argv[check ? 3 : 2] ?? new URL('../site/assets/models/'+release.glb,import.meta.url);
+const source = readFileSync(sourcePath);
 const {model,outlets}=bakeVehicle(source.buffer.slice(source.byteOffset,source.byteOffset+source.byteLength));
 if(outlets.length!==2)throw Error('Expected two mast outlets');
 const vertices=Float32Array.from([...outlets.flat(),...model.vertices],v=>Math.round(v*10000)/10000);
