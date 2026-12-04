@@ -23,6 +23,7 @@ roof,world = next((n,w) for n,w in live if n['name']=='Bus__Rolled roof')
 skin = np.vstack([tri for _,tri in surfaces(model,roof,world)])
 close = np.testing.assert_allclose
 lower, webs, chords, bearers, feet = {}, [], [], {}, {}
+solid_volume = 0.
 roles = Counter()
 for n,w in live:
     meta = n.get('extras',{})
@@ -45,6 +46,8 @@ for n,w in live:
         (webs if role=='diagonal web' else chords).append((side,*ends))
         continue
     _,tri = next(surfaces(model,n,w))
+    local = tri-tri.mean(axis=(0,1))
+    solid_volume += abs(np.einsum('ij,ij->i',local[:,0],np.cross(local[:,1],local[:,2])).sum()/6)
     pts = np.unique(tri.reshape(-1,3),axis=0)
     lo,hi = pts.min(0),pts.max(0)
     x,_,z = (lo+hi)/2
@@ -86,8 +89,8 @@ for side in bearers:
 
 # Compare longitudinal support spacing under identical end-portal assumptions.
 bumper = scene['survey_stations_world_x_m'][0]
-old = sorted({p['points'][0][0]+bumper for p in floor_recipe(True,bumper,False)['parts']
-              if p['label'].startswith('Body shore ')})
+prior = [p for p in floor_recipe(True,bumper,False)['parts'] if p['layer']=='shores']
+old = sorted({p['points'][0][0]+bumper for p in prior if p['kind']=='line'})
 assert len(old)==5
 def gaps(xs):
     ends = scene['portal_x_world_m']
@@ -99,3 +102,23 @@ new_gaps = gaps(sorted(x for (s,_),x in feet.items() if s=='Driver'))
 print('Longest support gap (all seated / any one intermediate seat inactive): '
       f'{old_gaps[0]:.1f} / {old_gaps[1]:.1f} in before, {new_gaps[0]:.1f} / {new_gaps[1]:.1f} in after.')
 print('Verified 16 roof-contact footprints, 14 lower-chord segments and 32 webs to the two upper chords.')
+
+# Bare-steel sensitivity only. Use the same nominal wall convention as the
+# five-pair study and the existing square web section for the trial trusses.
+materials = json.loads((ROOT/'site/structural/iteration-06-materials.json').read_text())
+frame = json.loads((ROOT/'site/assets/earl-deck-model.json').read_text())['candidate']
+def tube_area(width,wall):
+    return width**2-(width-2*wall)**2
+shore = frame['shoreGeometry']
+old_area = tube_area(shore['tubeWidthM'],shore['tubeWallM'])
+prior_volume = 0.
+for part in prior:
+    a,b = np.asarray(part['points'])
+    prior_volume += np.linalg.norm(b-a)*old_area if part['kind']=='line' else np.prod(abs(b-a))
+web = next(m for m in frame['members'] if m['name']=='Truss vertical driver 1')
+wall = web['wall']/materials['designWallFactor']
+run = sum(np.linalg.norm(b-a) for _,a,b in webs+chords)
+new_volume = solid_volume+run*tube_area(config['tubeEnvelopeIn']*INCH,wall)
+weights = np.array([prior_volume,new_volume])*materials['densityKgM3']/.45359237
+print(f'Changed steel only, assuming {wall/INCH:g} in tube walls: '
+      f'{weights[0]:.0f} lb in five shore pairs and plates, {weights[1]:.0f} lb in trusses and feet.')
