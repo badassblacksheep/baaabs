@@ -9,7 +9,7 @@ https://docs.google.com/spreadsheets/d/1WTzo6wRm4YWE5p0yUoUo3GgoDcI8kljbQF684JBV
 - The owner's explicit mailing confirmation is authoritative for fulfillment.
 - Never infer a shipment from a successful payment.
 - Never treat a webhook alone as proof of delivery.
-- Preserve the two manually confirmed shipments (Thilo: 1; Ashley: 5) as unmatched until linked to Stripe.
+- Keep manually confirmed shipments unmatched until their Stripe IDs are verified.
 - Idempotency key: Stripe Checkout Session ID; additionally persist event IDs for auditing.
 - Reconciliation must retrieve paid Checkout Sessions from Stripe and identify missed events.
 
@@ -51,8 +51,7 @@ signing secret, restricted test key, and a test ledger with matching headers.
 Set `STRIPE_MODE=test`, `LEDGER_ID`, `ORDERS_SHEET_ID`, `PATCH_LINK_ID`, and
 `PATCH_PRICE_ID` for that deployment. Test mode rejects the production ledger.
 Run `node --test tests/stripe-fulfillment.test.mjs` from the repository root.
-Gmail handles notifications. Scheduled reconciliation and refund review are
-separate cutover tasks.
+See the live alert and reconciliation flow below.
 
 ## Ledger schema
 
@@ -60,13 +59,27 @@ separate cutover tasks.
 
 `Operating Rules` documents the source-of-truth policy.
 
-## Cutover checklist
+## Live order alerts and recovery
 
-- [ ] Configure secure runtime and Google Sheets credentials.
-- [ ] Implement/test webhook signature verification, paid-only processing and idempotent upsert.
-- [ ] Test duplicate, out-of-order and delayed payment events.
-- [ ] Test quantity > 1, missing shipping details, failed payments and refunds.
-- [ ] Verify one real/test Stripe payment creates exactly one ledger row.
-- [ ] Verify mailing confirmation updates fulfillment only.
-- [ ] Enable notification and reconciliation.
-- [ ] Retire Gmail polling only after production webhook delivery is verified.
+The signed Stripe webhook writes paid orders to **Orders & Fulfillment**. A separately scheduled hourly ChatGPT task reads live Stripe Checkout Sessions and their line items, checks the ledger and repairs missing orders. Both writers use the same session marker. Reconciliation checks the Payment Intent as a second identity and preserves mailing fields. At checkout volume beyond a complete paginated scan per run, introduce a stored cursor and retain a periodic full audit.
+
+**Order Alerts** derives a row from each paid order. Each alert channel has its own state. **Alert Receipts** records the Checkout Session, channel, outcome, UTC time and supporting reference. An attempt leaves the order pending. A later observed ChatGPT result or a verified inbox message can close the corresponding channel. A known historical order can be explicitly baselined during installation without claiming an old alert was delivered. Keep both tabs private.
+
+**Scan health** shows the last completed Stripe comparison in UTC. A separate three-hour check raises an incident for a stale primary scan or an overdue order alert. During a Sheets outage the order monitor can alert from Stripe, then repair the spreadsheet and receipts when it returns. During a ChatGPT outage the webhook and Sheet queue continue accepting orders. ChatGPT publication and device push receipt are distinct; an uncertain send can be repeated with the same payment reference.
+
+### Recovery requests
+
+`alert-ledger.mjs` builds native Sheets requests. Supply private input via stdin, inspect the batch and submit it through an authorized Sheets client. The helper does not store credentials or send alerts. For an install on a fresh ledger use unused sheet IDs and an explicitly reviewed list of historical session IDs. A current ledger already containing the alert tabs needs no installation.
+
+```sh
+node integrations/stripe-fulfillment/alert-ledger.mjs < private-input.json
+node --test tests/stripe-fulfillment.test.mjs tests/patch-order-recovery.test.mjs
+```
+
+| Action | Arguments in the JSON `args` array |
+| --- | --- |
+| `install` | One object containing `queueId`, `receiptId`, optional `historicalIds`, ISO UTC `utc` and optional `emailEnabled`. Enable email only after configuring an authorized sender and recipient. |
+| `repair` | Orders tab ID, header values, existing unformatted rows, verified patch order. The order contains `session`, `intent`, `paymentStatus`, `currency`, `quantity`, `amountCents`, `customer`, `address` and `notes`. Verify live mode, eligible price and link, refund status and physical quantity in Stripe before passing the order. |
+| `receipt` | Receipts tab ID, session ID, channel, outcome, UTC time, evidence. Use `ChatGPT / Published` for an observed chat result, `Email / Inbox verified` for a destination inbox message, and `Cutover / Known at cutover` for an explicit historical baseline. |
+
+The envelope is `{"action":"repair","args":[...]}`. Re-read both Stripe identifiers after an ambiguous write. An identical replay returns an empty request list. A conflicting identity or amount requires review. Stop if a named marker exists but the expected row is missing. Investigate the ledger history before removing any marker.
