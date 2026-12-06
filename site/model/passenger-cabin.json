@@ -1,0 +1,11 @@
+{
+  "source": "Earl interior photographs, December 6, 2026. Seat spacing, upholstery profiles, and wheelhouse sizes are visual estimates. Axle stations, cabin width, entrance and exit jambs come from the fitted donor.",
+  "seatWidthM": 0.86,
+  "frontWheelhouse": {"halfLengthM": 0.265, "riseM": 0.17, "depthM": 0.35},
+  "rearWheelhouse": {"halfLengthM": 0.397, "riseM": 0.205, "depthM": 0.47},
+  "frontSeatCenterToAxleM": [-0.602, 0.65],
+  "partitionBehindEntranceJambM": 0.037,
+  "loungeEndBeforeCurbExitM": 0.045,
+  "loungeCushionGapM": 0.014,
+  "runnerWidthM": 0.30
+}

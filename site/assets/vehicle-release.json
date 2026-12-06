@@ -1,6 +1,6 @@
 {
   "revision": "14",
-  "assetVersion": "rev14-setback-1",
+  "assetVersion": "rev14-cabin-1",
   "glb": "baaabs-earl-iteration14.glb",
   "blend": "baaabs-earl-iteration14.blend",
   "survey": "survey-results/measurements.json",
@@ -8,5 +8,6 @@
   "floor": "structural/corners-12/design.json",
   "body": "structural/skirt-13/design.json",
   "frame": "structural/seam-truss/design.json",
+  "passengerCabin": "model/passenger-cabin.json",
   "frontPortal": "structural/front-14/design.json"
 }

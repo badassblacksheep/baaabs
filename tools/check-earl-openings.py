@@ -165,3 +165,41 @@ for side in (-1,1):
         uv = station.project(lower-camera_frame)
         np.testing.assert_allclose(np.r_[uv.min(0),uv.max(0)],mirror_marks['station']['lowerGlassBoundsPx'],atol=7)
 print(f'Cockpit photo registration, controls and mirror faces verified. Dash/trim clears windshield envelope by at least {separation*1000:.1f} mm.')
+
+if 'lounge_target_m' in scene['extras']['cabin_furniture']:
+    _, front_axle, rear_axle, _ = donor_datums(doc)
+    lounge_points = {}
+    for side, sign in [('Driver', 1), ('Curb', -1)]:
+        first, third = (points(f'{side} row {row} seat') for row in (1, 3))
+        partition = points(side+' front partition')
+        front_hump, rear_hump = (points(f'{side} {end} wheelhouse') for end in ('front','rear'))
+        for hump, axle in [(front_hump,front_axle), (rear_hump,rear_axle)]:
+            np.testing.assert_allclose((hump[:,0].min()+hump[:,0].max())/2, axle, atol=1e-5)
+            np.testing.assert_allclose(hump[:,1].min(),floor,atol=1e-6)
+        assert partition[:,0].min() > points('Entrance fixed jamb and stops')[:,0].max()-.03
+        assert partition[:,0].max() < first[:,0].max() < front_hump[:,0].min()
+        assert front_hump[:,0].max() < third[:,0].min()
+        for row in (first, third):
+            assert np.mean(row[row[:,1]>floor+.85,0]) > np.mean(row[row[:,1]<floor+.45,0])
+        fore, aft = (points(f'{side} lounge {end} seat') for end in ('forward','aft'))
+        assert fore[:,0].max() < aft[:,0].min() < rear_axle < aft[:,0].max()
+        for cushion in (fore, aft):
+            assert np.mean(sign*cushion[cushion[:,1]>floor+.85,2]) > np.mean(sign*cushion[cushion[:,1]<floor+.45,2])
+            assert cushion[:,1].min() > rear_hump[:,1].max()
+        frame = points(side+' lounge frame')
+        legs = frame[frame[:,1] < rear_hump[:,1].max()]
+        assert np.all((legs[:,0] < rear_hump[:,0].min()) | (legs[:,0] > rear_hump[:,0].max()))
+        assert fore[:,0].min() > points('Driver emergency exit jamb')[:,0].max()
+        assert aft[:,0].max() < points('Curb emergency exit jamb')[:,0].min()
+        for part in (partition,first,third,front_hump,rear_hump,fore,aft,frame):
+            assert (sign*part[:,2]).min() > .15
+        lounge_points[side] = np.vstack((fore,aft,frame))*[1,1,sign]
+    def bounds(points):
+        return np.array([points.min(0),points.max(0)])
+    np.testing.assert_allclose(bounds(lounge_points['Driver']),bounds(lounge_points['Curb']),atol=1e-6)
+    for label in ('DJ lounge / couch','DJ booth / console'):
+        node, = [n for n in doc['nodes'] if n['name'] == label]
+        aft_edge = max(doc['accessors'][p['attributes']['POSITION']]['max'][0]
+                       for p in doc['meshes'][node['mesh']]['primitives']) + node.get('translation',[0,0,0])[0]
+        assert aft_edge < lounge_points['Driver'][:,0].min()
+    print('Verified both passenger rows, partitions, axle-centered wheelhouses, mirrored lounge seats and side-exit openings.')
