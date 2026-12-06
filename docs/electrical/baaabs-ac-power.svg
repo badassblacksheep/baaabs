@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 312" width="1020" height="936" role="img" aria-labelledby="title desc">
+<title id="title">BAAABS auxiliary AC power — conceptual architecture</title>
+<desc id="desc">Shore power and generator feed a transfer switch and AC distribution panel. Concept only, not an installation schematic.</desc>
+<rect width="340" height="312" rx="8" fill="#fff"/>
+<g font-family="system-ui,sans-serif" fill="#172033" text-anchor="middle">
+<text x="170" y="17" font-size="11" font-weight="700">BAAABS / AUXILIARY AC POWER</text>
+<g transform="translate(0 19)">
+<rect x="10" y="7" width="145" height="43" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+<text x="82" y="24" font-size="12" font-weight="600">Shore power</text><text x="82" y="39" font-size="10">Mad Dragon Fire shop</text>
+<rect x="185" y="7" width="145" height="43" rx="6" fill="#fefce8" stroke="#ca8a04"/>
+<text x="257" y="24" font-size="12" font-weight="600">Onboard generator</text><text x="257" y="39" font-size="10">Playa operation</text>
+<g stroke="#475569" stroke-width="1.5" fill="none">
+<path d="M82 50 V64 H145 V77 M257 50 V64 H195 V77 M170 109 V127"/>
+<path d="M170 170 V183 H58 V194 M170 183 H282 V194 M170 183 V194"/>
+<path d="M87 149 H3 V232 H282 V243 M58 232 V243 M170 232 V243"/>
+</g>
+<rect x="96" y="77" width="148" height="32" rx="5" stroke="#64748b" fill="#fff"/><text x="170" y="97" font-size="12">Transfer switch</text>
+<rect x="87" y="127" width="166" height="43" rx="6" fill="#fce7f3" stroke="#ec4899"/>
+<text x="170" y="144" font-size="13" font-weight="700">BAAABS AC panel</text><text x="170" y="159" font-size="10">Main disconnect + breakers</text>
+<rect x="7" y="194" width="102" height="32" rx="4" fill="#f8fafc" stroke="#94a3b8"/><text x="58" y="207" font-size="10.5">Audio</text><text x="58" y="219" font-size="10.5">system</text>
+<rect x="119" y="194" width="102" height="32" rx="4" fill="#f8fafc" stroke="#94a3b8"/><text x="170" y="207" font-size="10.5">Lighting</text><text x="170" y="219" font-size="10.5">&amp; eyes</text>
+<rect x="231" y="194" width="102" height="32" rx="4" fill="#f8fafc" stroke="#94a3b8"/><text x="282" y="207" font-size="10.5">Control systems</text><text x="282" y="219" font-size="10.5">&amp; Starlink</text>
+<rect x="7" y="243" width="102" height="32" rx="4" fill="#f8fafc" stroke="#94a3b8"/><text x="58" y="256" font-size="10.5">Interior</text><text x="58" y="268" font-size="10.5">outlets</text>
+<rect x="119" y="243" width="102" height="32" rx="4" fill="#f8fafc" stroke="#94a3b8"/><text x="170" y="256" font-size="10.5">Battery</text><text x="170" y="268" font-size="10.5">charging</text>
+<rect x="231" y="243" width="102" height="32" rx="4" fill="#f8fafc" stroke="#94a3b8"/><text x="282" y="256" font-size="10.5">Auxiliary</text><text x="282" y="268" font-size="10.5">equipment</text>
+</g><text x="170" y="306" font-size="8.5" fill="#64748b">CONCEPT ONLY · ratings and protection pending electrician review</text>
+</g></svg>
