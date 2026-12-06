@@ -81,4 +81,13 @@ print(f'From front bumper: station {(station-bumper)/INCH:.2f} in; overhang {L:.
       f'local truss lever arm {depth:.2f} in.')
 print(f'Longitudinal post gaps: mirror {(first-aft_mirror)/INCH:.2f}, door {(first-jamb)/INCH:.2f}, '
       f'wheelhouse {(arch-last)/INCH:.2f} in. Width {np.ptp(sill[:,2])/INCH:.2f}, static ground {sill[0,1]/INCH:.2f} in.')
+# Free body of the transverse sill only, for a unit load on one post.
+caps = sorted(b[:,2].mean() for b in roles['trial rail cap'])
+post_z = max(b[:,2].mean() for b in roles['post'])
+near = (post_z-caps[0])/(caps[1]-caps[0])
+far = 1-near
+assert near>1 and far<0
+close(near*caps[1]+far*caps[0],post_z)
+print(f'Sill only, one post loaded: near rail {near:+.3f} P, far rail {far:+.3f} P; '
+      f'outboard arm {(post_z-caps[1])/INCH:.2f} in.')
 print('Steel envelopes and fitted static donor checked. Hanger hardware, suspension travel and actual underbody fit remain open.')
