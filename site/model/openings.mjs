@@ -1,4 +1,4 @@
-import {slot} from '../assets/model-viewer-scene.mjs?v=rev14-cabin-1';
+import {slot} from '../assets/model-viewer-scene.mjs?v=rev14-cabin-2';
 
 // Sample the GLB's authored tracks on their own clock. The eye animation can
 // keep looping (or be paused) in model-viewer's main mixer.
@@ -51,8 +51,9 @@ export function openingControls(viewer, panel, clipNames) {
     view(id) {
       const focus = {entry: 'entry', 'front-portal': 'entry', rear: 'exits'}[id];
       for (const s of states) {
-        s.button.hidden = id !== 'earl' && s.group !== focus;
-        if (!focus && id !== 'earl' && (s.to || s.progress)) move(s, false, true);
+        const shared = s.group === 'windows' || s.group === 'bays';
+        s.button.hidden = !shared && id !== 'earl' && s.group !== focus;
+        if (!shared && !focus && id !== 'earl' && (s.to || s.progress)) move(s, false, true);
       }
       panel.hidden = !states.some(s => !s.button.hidden);
     },

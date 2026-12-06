@@ -13,6 +13,7 @@ from dj_booth import add_material, block, read_accessor
 from earl_cockpit_stereo import cameras, cockpit_landmarks
 from earl_cockpit_photos import CockpitPhotos, REFERENCE, SOURCE as PHOTO_MARKS, project
 from earl_entry_door import tube
+from earl_cabin_lining import INSET_M
 from earl_service_openings import rounded
 from field10 import INCH, reading
 from field10_assembly import flat_primitive
@@ -530,13 +531,15 @@ def bus_seat(width):
     return cushion + back
 
 
-def seat_base(half_span):
-    # Continuous fore and aft tubes carry both cushions on the lounge bench.
-    # Put the floor legs at the ends so they straddle the rear wheelhouse.
+def seat_base(half_span, wall_mount=None):
     frame = []
-    for x in (-.113, .148):
-        frame += tube([(x, .360, -half_span), (x, .360, half_span)], .014)
-    for z in (-half_span, half_span):
+    aisle_ends = (-half_span, half_span) if wall_mount is None else (-np.sign(wall_mount)*half_span,)
+    across = (-half_span, half_span) if wall_mount is None else (aisle_ends[0], wall_mount)
+    for x in (-.113, .148 if wall_mount is None else .080):
+        frame += tube([(x, .360, across[0]), (x, .360, across[1])], .014)
+        if wall_mount is not None:
+            frame += block(x-.026, x+.026, .329, .38, wall_mount-.003, wall_mount+.003)
+    for z in aisle_ends:
         frame += tube([(-.113, .007, z), (-.113, .323, z), (-.100, .352, z),
                        (.132, .352, z), (.148, .326, z), (.148, .007, z)], .013)
         frame += tube([(-.113, .217, z), (-.071, .349, z)], .011)
@@ -545,28 +548,48 @@ def seat_base(half_span):
     return frame
 
 
-def wheelhouse(spec, wall, sign):
-    span, rise, depth = (spec[k] for k in ('halfLengthM', 'riseM', 'depthM'))
-    radius = (span**2 + rise**2)/(2*rise)
-    angle = np.arcsin(span/radius)
-    theta = np.linspace(angle, -angle, 25)
-    arc = np.column_stack((radius*np.sin(theta), .009+rise-radius*(1-np.cos(theta))))
-    inside = sign*(wall-depth)
-    z0, z1 = sorted((inside, sign*wall))
-    rings = [np.column_stack((arc, np.full(len(arc), z))) for z in (z0, z1)]
-    # Pale formed steel barrel with a black aisle-facing end, hem and floor flange.
-    shell = bridge(*rings)
-    caps = [rings[0][::-1], rings[1]]
-    flange_z = sorted((inside-sign*.032, sign*wall))
-    base = block(-span-.032, span+.032, 0., .009, *flange_z)
-    hem = np.column_stack((arc, np.full(len(arc), inside)))
-    return {'wheelhouse enamel': shell, 'molded black': caps+base,
-            'dash trim': tube(hem, .005)}
+def wheelhouse_trim(tub, axle, floor):
+    # Apply the photographed finish directly over the inboard liner. Only the
+    # three perimeter flanges lie on the floor; the wheel cavity stays open below.
+    arc = tub.section - [axle, floor]
+    sign = np.sign(tub.wall_z)
+    inner = tub.inner_z - sign*.002
+    arc[:, 1] += .003
+    def strip(z):
+        return np.column_stack((arc, np.full(len(arc), z)))
+    outer_ring, inner_ring = strip(tub.wall_z), strip(inner)
+    shell = [[a,b,c,d] for a,b,c,d in zip(inner_ring[:-1],inner_ring[1:],outer_ring[1:],outer_ring[:-1])]
+    cap = [*inner_ring, [arc[-1,0], 0., inner], [arc[0,0], 0., inner]]
+    if sign == 1:
+        shell = [face[::-1] for face in shell]
+    else:
+        cap.reverse()
+    z0,z1 = sorted((inner-sign*.028, inner))
+    x0,x1 = arc[[0,-1],0]
+    flange = block(x0-.028, x1+.028, 0., .006, z0,z1)
+    for a,b in [(x0-.028,x0), (x1,x1+.028)]:
+        flange += block(a,b,0.,.006,*sorted((inner,tub.wall_z)))
+    return {'wheelhouse enamel':shell, 'molded black':[cap]+flange, 'dash trim':tube(inner_ring,.004)}
 
 
-def passenger_cabin(add, fit, floor, wall, front_axle, rear_axle, entry_end, exit_start, bench_start):
+def longitudinal_section(faces, height):
+    """Longitudinal extent of the upholstery where it crosses the hip-height plane."""
+    hits = []
+    for face in faces:
+        a = np.asarray(face)
+        b = np.roll(a, -1, axis=0)
+        use = (a[:,1] <= height) != (b[:,1] <= height)
+        a, b = a[use], b[use]
+        hits.extend(a[:,0]+(height-a[:,1])*(b[:,0]-a[:,0])/(b[:,1]-a[:,1]))
+    return min(hits), max(hits)
+
+
+def passenger_cabin(add, fit, tubs, floor, wall, front_axle, rear_axle, entry_end, exit_start, bench_start):
     width = fit['seatWidthM']
     seat = bus_seat(width)
+    spacing = fit['seating']
+    hip_height = spacing['referenceHeightIn']*INCH
+    seat_face = longitudinal_section(seat, hip_height)[0]
     partition_x = entry_end + fit['partitionBehindEntranceJambM']
     gap = fit['loungeCushionGapM']
     lounge_end = exit_start - fit['loungeEndBeforeCurbExitM']
@@ -575,11 +598,8 @@ def passenger_cabin(add, fit, floor, wall, front_axle, rear_axle, entry_end, exi
     for side, sign in [('Driver', 1), ('Curb', -1)]:
         z = sign*(wall-width/2)
         for name, axle in [('Front', front_axle), ('Rear', rear_axle)]:
-            add(side+' '+name.lower()+' wheelhouse', wheelhouse(fit[name.lower()+'Wheelhouse'], wall, sign),
-                [axle, floor, 0.])
-        for row, dx in zip((1, 3), fit['frontSeatCenterToAxleM'], strict=True):
-            add(f'{side} row {row} seat', {'passenger vinyl': seat, 'molded black': seat_base(width/2-.048)},
-                [front_axle+dx, floor, z])
+            trim = wheelhouse_trim(tubs[side, name], axle, floor)
+            add(side+' '+name.lower()+' wheelhouse', trim, [axle, floor, 0.])
 
         # Freestanding padded barriers ahead of row one, with a clear central
         # passage. The driver's top sits higher in the forward-facing photos.
@@ -606,6 +626,14 @@ def passenger_cabin(add, fit, floor, wall, front_axle, rear_axle, entry_end, exi
             feet += block(-.029, .029, 0., .009, zz-.023, zz+.023)
         add(side+' front partition', {'passenger vinyl': barrier, 'molded black': feet}, [partition_x, floor, z])
 
+        barrier_face = longitudinal_section(barrier, hip_height)[1]
+        first_x = partition_x + barrier_face + spacing['barrierToBackrestIn']*INCH - seat_face
+        pitch = spacing['pitchIn'][side]*INCH
+        wall_mount = tubs[side, 'Front'].outer_z - sign*INSET_M - z
+        for row in (1, 3):
+            add(f'{side} row {row} seat', {'passenger vinyl': seat, 'molded black': seat_base(width/2-.048, wall_mount)},
+                [first_x + (row-1)*pitch, floor, z])
+
         def turn(faces):
             # Local +X points toward the backrest. After rotation it points
             # toward the side wall, preserving face winding on both sides.
@@ -614,7 +642,7 @@ def passenger_cabin(add, fit, floor, wall, front_axle, rear_axle, entry_end, exi
         for label, direction in [('forward', -1), ('aft', 1)]:
             station = lounge_mid + direction*(width+gap)/2
             add(side+' lounge '+label+' seat', {'passenger vinyl': turn(seat)}, [station, floor, lounge_z])
-        add(side+' lounge frame', {'molded black': turn(seat_base(width+gap/2-.048))},
+        add(side+' lounge frame', {'molded black': turn(seat_base(width+gap/2-.024))},
             [lounge_mid, floor, lounge_z])
 
     # The photographed ribbed runner stops at the rear bench and lies between
@@ -625,16 +653,25 @@ def passenger_cabin(add, fit, floor, wall, front_axle, rear_axle, entry_end, exi
     for z in np.arange(-runner+.005, runner, .012):
         ribs += block(partition_x, bench_start, .004, .0055, z, z+.003)
     sides = []
-    for a, b in [(-wall, -runner), (runner, wall)]:
-        sides.append([[partition_x,.001,b], [bench_start,.001,b], [bench_start,.001,a], [partition_x,.001,a]])
+    for side, sign in [('Driver', 1), ('Curb', -1)]:
+        last_x = partition_x
+        for end in ('Front', 'Rear'):
+            tub = tubs[side, end]
+            x0,x1 = tub.section[[0,-1], 0]
+            for a,b,edge in [(last_x,x0,wall), (x0,x1,abs(tub.inner_z))]:
+                z0,z1 = sorted((sign*runner, sign*edge))
+                sides.append([[a,.001,z1], [b,.001,z1], [b,.001,z0], [a,.001,z0]])
+            last_x = x1
+        z0,z1 = sorted((sign*runner, sign*wall))
+        sides.append([[last_x,.001,z1],[bench_start,.001,z1],[bench_start,.001,z0],[last_x,.001,z0]])
     add('Passenger aisle and floor finish', {'floor covering': sides, 'sill rubber': walk, 'dash trim': ribs},
         [0., floor, 0.])
-    return {'front_rows_target_m': [front_axle-.12, floor+.59, 0.],
-            'front_wheelhouse_target_m': [front_axle, floor+.20, wall-fit['frontWheelhouse']['depthM']],
+    return {'front_rows_target_m': [partition_x+.43, floor+.48, .63],
+            'front_wheelhouse_target_m': [front_axle, floor+.15, tubs['Driver','Front'].inner_z],
             'lounge_target_m': [lounge_mid+.10, floor+.52, 0.], 'passenger_fit': fit['source']}
 
 
-def install_cabin_furniture(model, passenger_fit=None):
+def install_cabin_furniture(model, passenger_fit=None, tubs=None):
     doc = model.doc
     donor = next(n for n in doc['nodes'] if n['name']=='DONOR_BUS')
     donor_nodes = {doc['nodes'][i]['name']:doc['nodes'][i] for i in donor['children']}
@@ -706,6 +743,6 @@ def install_cabin_furniture(model, passenger_fit=None):
         'source':'Morton 4108380 photos 02–04, 09, 10, 13, 14; Earl field reading INT-002.',
         'fit':'Sparse two-view driver landmarks and rectified instrument layouts; scale tied to modeled glazing and entrance. Rear furniture is a visual fit.'}
     if passenger_fit:
-        cabin.update(passenger_cabin(add, passenger_fit, floor, half, front_axle, rear_axle,
+        cabin.update(passenger_cabin(add, passenger_fit, tubs, floor, half, front_axle, rear_axle,
                      extent('Entrance fixed jamb and stops',0,'max'), extent('Curb emergency exit jamb',0,'min'),
                      extent('Rear engine compartment cover',0,'min')))

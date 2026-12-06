@@ -20,6 +20,7 @@ from earl_engine_bay import install_engine_bay
 from earl_cabin_furniture import install_cabin_furniture
 from earl_exterior import install_exterior
 from earl_mirrors import install_mirrors
+from earl_wheelhouses import install_wheel_tubs
 from earl_openings import install_openings
 from earl_rear_joint import install_rear_joint
 from earl_warning_lamps import install_warning_lamps
@@ -27,7 +28,7 @@ from generator_hoist import install_generator_hoist
 from skirt_fit import DESIGN as BODY
 from shell_clearance import fit_visual_outlet
 from aft_corners import ARCHIVE as OLD_LAYOUT, DESIGN as DESIGN_FLOOR
-from field10 import CONFIG as FIELD10
+from field10 import CONFIG as FIELD10, INCH
 from panel_skin import CONFIG as ACTIVE_SKIN
 from shell_refinement import register_totes
 from field10_assembly import install_field_fit
@@ -241,11 +242,14 @@ if __name__ == '__main__':
         install_warning_lamps(model)
         underbody = json.loads((ROOT/'site/survey-results/underbody.json').read_text())
         install_underbody(model, underbody)
-        install_openings(model, underbody['cabin'])
+        cabin = underbody['cabin']
+        cabin_path = release.get('passengerCabin')
+        passenger_fit = json.loads((ROOT/'site'/cabin_path).read_text()) if cabin_path else None
+        tubs = install_wheel_tubs(model, cabin['finishedFloorAboveGroundIn'] * INCH, passenger_fit['wheelTubs']) if passenger_fit else {}
+        install_openings(model, cabin, [t.floor_cut() for t in tubs.values()])
         install_exterior(model)
         install_mirrors(model)
-        passenger_fit = release.get('passengerCabin')
-        install_cabin_furniture(model, json.loads((ROOT/'site'/passenger_fit).read_text()) if passenger_fit else None)
+        install_cabin_furniture(model, passenger_fit, tubs)
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         install_seam_trusses(model, release['frame'])

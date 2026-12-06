@@ -1,11 +1,24 @@
 {
-  "source": "Earl interior photographs, December 6, 2026. Seat spacing, upholstery profiles, and wheelhouse sizes are visual estimates. Axle stations, cabin width, entrance and exit jambs come from the fitted donor.",
+  "source": "Earl's November 2005 plate identifies a 75-passenger 130YS. Thomas drawing 220732 supplies comparison pitches for this body and capacity on another order. The Thomas HDX operator manual supplies the recommended knee room and a representative H-point height. Earl's VIN-specific seat installation drawing remains unverified.",
   "seatWidthM": 0.86,
-  "frontWheelhouse": {"halfLengthM": 0.265, "riseM": 0.17, "depthM": 0.35},
-  "rearWheelhouse": {"halfLengthM": 0.397, "riseM": 0.205, "depthM": 0.47},
-  "frontSeatCenterToAxleM": [-0.602, 0.65],
   "partitionBehindEntranceJambM": 0.037,
   "loungeEndBeforeCurbExitM": 0.045,
   "loungeCushionGapM": 0.014,
-  "runnerWidthM": 0.30
+  "runnerWidthM": 0.3,
+  "seating": {
+    "barrierToBackrestIn": 24,
+    "referenceHeightIn": 19,
+    "pitchIn": {
+      "Driver": 28.2,
+      "Curb": 26.7
+    }
+  },
+  "wheelTubs": {
+    "crownAboveFloorIn": {
+      "front": 6.5,
+      "rear": 8
+    },
+    "rearDualSideClearanceIn": 1,
+    "basis": "The exterior wheelhouse meshes supply each arch and station. The rear dual tire sets the minimum tub width. Crown heights and rear tire side clearance are visual estimates from the interior photographs."
+  }
 }

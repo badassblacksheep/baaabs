@@ -23,16 +23,16 @@
   <meta name="twitter:image:alt" content="Front three-quarter view of the black geodesic sheep, with glowing amber eyes, a rooftop dance floor and twin exhaust masts.">
   <link rel="canonical" href="https://baaabs.org/model/">
   <link rel="stylesheet" href="/assets/typography.css">
-  <link rel="stylesheet" href="model.css?v=rev14-cabin-1&amp;loading-wordmark">
+  <link rel="stylesheet" href="model.css?v=rev14-cabin-2&amp;loading-wordmark">
   <script type="module" src="/assets/vendor/model-viewer-4.1.0.min.js"></script>
-  <script defer src="/assets/panel-view-detail.js?v=rev14-cabin-1"></script>
+  <script defer src="/assets/panel-view-detail.js?v=rev14-cabin-2"></script>
   <script defer src="/assets/animated-eyes.js?v=5.1"></script>
-  <script type="module" src="view.mjs?v=rev14-cabin-1&amp;compact-dock-1"></script>
+  <script type="module" src="view.mjs?v=rev14-cabin-2&amp;compact-dock-1"></script>
 </head>
 <body>
   <main aria-label="Interactive BAAABS model">
     <model-viewer id="earl" data-animated-eyes camera-controls touch-action="none" loading="eager"
-      src="/assets/models/baaabs-earl-iteration14.glb?v=rev14-cabin-1"
+      src="/assets/models/baaabs-earl-iteration14.glb?v=rev14-cabin-2"
       camera-orbit="-28deg 76deg auto" min-camera-orbit="auto 0deg 0.2m" max-camera-orbit="auto 180deg auto"
       max-field-of-view="65deg" exposure="1.25" shadow-intensity="0.45" shadow-softness="0.9" interaction-prompt="none"
       alt="BAAABS on Earl. Drag to orbit, scroll or pinch to zoom, and shift-drag or use two fingers to pan."></model-viewer>
@@ -46,6 +46,14 @@
           <div class="more-heading">
             <span>Explore the model</span>
             <button type="button" class="more-close" popovertarget="more-panel" popovertargetaction="hide" aria-label="Close more views">×</button>
+          </div>
+          <div id="openings" role="group" aria-label="Earl controls" hidden>
+            <h2>Earl controls</h2>
+            <button type="button" id="paint-black" aria-pressed="false" title="Toggle Earl’s glossy black paint and play the intro" hidden>Paint it Black</button>
+            <button type="button" data-group="entry" data-open="Open entrance" data-close="Close entrance">Open entrance</button>
+            <button type="button" data-group="windows" data-open="Open windows" data-close="Close windows">Open windows</button>
+            <button type="button" data-group="exits" data-open="Open exits" data-close="Close exits">Open exits</button>
+            <button type="button" data-group="bays" data-open="Open storage bays" data-close="Close storage bays">Open storage bays</button>
           </div>
           <div class="view-groups">
           <section class="view-group" aria-label="Exterior">
@@ -79,14 +87,6 @@
             <button type="button" id="dancefloor" aria-pressed="false">Dancefloor trusses</button>
             <button type="button" id="generator" aria-pressed="false">Generator</button>
           </section>
-          </div>
-          <div id="openings" role="group" aria-label="Earl controls" hidden>
-            <h2>Earl controls</h2>
-            <button type="button" id="paint-black" aria-pressed="false" title="Toggle Earl’s glossy black paint and play the intro" hidden>Paint it Black</button>
-            <button type="button" data-group="entry" data-open="Open entrance" data-close="Close entrance">Open entrance</button>
-            <button type="button" data-group="windows" data-open="Open windows" data-close="Close windows">Open windows</button>
-            <button type="button" data-group="exits" data-open="Open exits" data-close="Close exits">Open exits</button>
-            <button type="button" data-group="bays" data-open="Open luggage bays" data-close="Close luggage bays">Open luggage bays</button>
           </div>
         </div>
       </nav>

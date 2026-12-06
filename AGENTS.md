@@ -36,6 +36,8 @@ Iteration 03 answers the owner’s conceptual headcount comparison, expressly su
 
 Present a broad-audience interactive summary and findings first, followed by the full equations, input tables, governing cases, sensitivity, scoring rules and reproducible source. Green/yellow/red describes stress-screen reserve only; the score compares stress reserve and frame/plywood weight. It is not a probability of safety. Only recommend a conceptual option as clearing the stress screen when its demand meets the criterion. The original 01 and 02 reports, JSON datasets and solver archives must remain available.
 
+For donor dimensions, use Thomas literature that covers Earl’s exact model, submodel and fitted configuration ahead of photo estimates or drawings for other orders. Track VIN-specific dimensions separately from comparable-body dimensions, and reconcile any conflict with a direct measurement on Earl.
+
 ## Asset locations
 
 Use the [site asset directory](site/assets/README.md) to locate or add media, fonts and downloads. Update source templates, generated pages, render scripts and social preview URLs when moving an asset. Preserve previously published URLs in `tools/legacy-asset-urls.json` and keep the staging exclusions for retired assets.

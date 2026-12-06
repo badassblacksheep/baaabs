@@ -1,6 +1,7 @@
 """Check that Earl's downloadable glTF carries the same working joints as the viewer."""
 from collections import Counter
 import math
+import json
 from pathlib import Path
 import runpy
 import sys
@@ -10,7 +11,7 @@ import numpy as np
 from dj_booth import read_accessor
 from earl_windshield import verify as verify_windshield
 from earl_windows import verify_windows
-from survey_fit import ROOT, donor_datums
+from survey_fit import INCH, ROOT, donor_datums
 
 Model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model']
 model = Model(Path(sys.argv[1]))
@@ -168,6 +169,24 @@ print(f'Cockpit photo registration, controls and mirror faces verified. Dash/tri
 
 if 'lounge_target_m' in scene['extras']['cabin_furniture']:
     _, front_axle, rear_axle, _ = donor_datums(doc)
+    release = json.loads((ROOT/'site/assets/vehicle-release.json').read_text())
+    fit = json.loads((ROOT/'site'/release['passengerCabin']).read_text())
+    seating = fit['seating']
+    hip_y = floor + seating['referenceHeightIn']*INCH
+
+    def upholstered_section(label, height):
+        node = fixtures['Bus__'+label]
+        part, = [p for p in doc['meshes'][node['mesh']]['primitives']
+                 if doc['materials'][p['material']]['name'].endswith('passenger_vinyl')]
+        vertices = read_accessor(model, part['attributes']['POSITION']) + node['translation']
+        tris = vertices[read_accessor(model, part['indices']).reshape(-1, 3)]
+        a = tris.reshape(-1,3)
+        b = np.roll(tris, -1, axis=1).reshape(-1,3)
+        use = (a[:,1] <= height) != (b[:,1] <= height)
+        a,b = a[use],b[use]
+        hits = a[:,0]+(height-a[:,1])*(b[:,0]-a[:,0])/(b[:,1]-a[:,1])
+        return hits.min(),hits.max()
+
     lounge_points = {}
     for side, sign in [('Driver', 1), ('Curb', -1)]:
         first, third = (points(f'{side} row {row} seat') for row in (1, 3))
@@ -177,8 +196,31 @@ if 'lounge_target_m' in scene['extras']['cabin_furniture']:
             np.testing.assert_allclose((hump[:,0].min()+hump[:,0].max())/2, axle, atol=1e-5)
             np.testing.assert_allclose(hump[:,1].min(),floor,atol=1e-6)
         assert partition[:,0].min() > points('Entrance fixed jamb and stops')[:,0].max()-.03
-        assert partition[:,0].max() < first[:,0].max() < front_hump[:,0].min()
+        barrier = upholstered_section(side+' front partition', hip_y)[1]
+        row1, row3 = (upholstered_section(f'{side} row {row} seat', hip_y)[0] for row in (1,3))
+        np.testing.assert_allclose((row1-barrier)/INCH, seating['barrierToBackrestIn'], atol=.001)
+        np.testing.assert_allclose((row3-row1)/INCH, 2*seating['pitchIn'][side], atol=.001)
+        nose_y = floor+.405
+        nose_gap = (upholstered_section(side+' row 1 seat',nose_y)[0] -
+                    upholstered_section(side+' front partition',nose_y)[1])/INCH
+        assert partition[:,0].max() < first[:,0].min() < front_axle < third[:,0].min()
         assert front_hump[:,0].max() < third[:,0].min()
+        print(f'{side}: row 1 knee room {(row1-barrier)/INCH:.2f} in, cushion clearance {nose_gap:.2f} in, row 1 to 3 {(row3-row1)/INCH:.2f} in.')
+        for end in ('Front', 'Rear'):
+            outside = points(f'{end} wheelhouse {-sign}')
+            inside = points(f'{side} {end.lower()} wheelhouse')
+            rim = outside[np.isclose(sign*outside[:,2],max(sign*outside[:,2]))]
+            assert rim[:,1].max() < floor < outside[:,1].max()
+            np.testing.assert_allclose((outside[:,1].max()-floor)/INCH,
+                                       fit['wheelTubs']['crownAboveFloorIn'][end.lower()],atol=.001)
+            np.testing.assert_allclose(inside[:,1].max(),outside[:,1].max(),atol=.009)
+            assert (inside[:,0].min() > rim[:,0].min() and inside[:,0].max() < rim[:,0].max())
+            assert (min(sign*outside[:,2]) < min(sign*points(f'{end} {"inner" if end=="Rear" else "tire"} {-sign}')[:,2]))
+            if end == 'Front':
+                for row in (first,third):
+                    feet = row[row[:,1] < inside[:,1].max()]
+                    assert np.all((sign*feet[:,2] < (sign*inside[:,2]).min()) |
+                                  (feet[:,0] < inside[:,0].min()) | (feet[:,0] > inside[:,0].max()))
         for row in (first, third):
             assert np.mean(row[row[:,1]>floor+.85,0]) > np.mean(row[row[:,1]<floor+.45,0])
         fore, aft = (points(f'{side} lounge {end} seat') for end in ('forward','aft'))

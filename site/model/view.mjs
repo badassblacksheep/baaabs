@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev14-cabin-1';
+import {openingControls} from './openings.mjs?v=rev14-cabin-2';
 
-import {earlFinish} from './paint/finish.mjs?v=rev14-cabin-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev14-cabin-1';
+import {earlFinish} from './paint/finish.mjs?v=rev14-cabin-2';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev14-cabin-2';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -21,7 +21,7 @@ const views = {
   entry: {button: document.querySelector('#entry'), orbit: '-166deg 82deg 5.4m'},
   stepwell: {button: document.querySelector('#stepwell'), orbit: '-94deg 90deg 2.8m', fov: '34deg'},
   driver: {button: document.querySelector('#driver'), orbit: '136deg 46deg 1.42m', fov: '49deg', interior: true},
-  'front-rows': {button: document.querySelector('#front-rows'), orbit: '88deg 75deg 2.45m', fov: '57deg', interior: true},
+  'front-rows': {button: document.querySelector('#front-rows'), orbit: '165deg 53deg 1.52m', fov: '63deg', interior: true},
   wheelhouse: {button: document.querySelector('#wheelhouse'), orbit: '173deg 64deg 1.05m', fov: '59deg', interior: true},
   lounge: {button: document.querySelector('#lounge'), orbit: '-90deg 77deg 2.20m', fov: '60deg', interior: true},
   rear: {button: document.querySelector('#rear'), orbit: '-104deg 75deg 2.5m', fov: '50deg', interior: true},

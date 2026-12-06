@@ -142,3 +142,42 @@ test('the model dock keeps only two primary views and a native light-dismiss Mor
   for (const group of ['Exterior', 'Interior', 'Underside', 'Equipment']) assert.ok(nav.includes('<h2>'+group+'</h2>'));
   assert.ok(nav.indexOf('id="openings"') > nav.indexOf('id="more-panel"'));
 });
+
+test('More can open and close the windows and storage bays from the default and interior views', () => {
+  const buttons = ['entry', 'windows', 'exits', 'bays'].map(group => ({
+    dataset: {group, open: 'Open', close: 'Close'}
+  }));
+  const panel = {querySelectorAll: () => buttons};
+  const clips = new Map(buttons.map(({dataset: {group}}) => [group, {name: group, duration: 1}]));
+  const actions = new Map();
+  class Mixer {
+    clipAction(clip) {
+      const action = {play() {}, time: 0};
+      actions.set(clip.name, action);
+      return action;
+    }
+    update() {}
+    stopAllAction() {}
+  }
+  const scene = {mixer: new Mixer(), animationsByName: clips, queueShadowRender() {}, queueRender() {}};
+  const env = {slot: () => scene, matchMedia: () => ({matches: true}), performance, cancelAnimationFrame() {}};
+  const create = runInNewContext(read('model/openings.mjs').replace(/^import .*;$/m, '')
+    .replace('export function openingControls', 'function openingControls')+'\nopeningControls', env);
+  const controls = create({}, panel, Object.fromEntries([...clips.keys()].map(k => [k, k])));
+  const shared = buttons.filter(b => ['windows', 'bays'].includes(b.dataset.group));
+  controls.view('whole');
+  assert.equal(panel.hidden, false);
+  for (const button of shared) {
+    assert.equal(button.hidden, false);
+    button.onclick();
+    assert.equal(actions.get(button.dataset.group).time, 1);
+  }
+  controls.view('lounge');
+  for (const button of shared) {
+    assert.equal(button.hidden, false);
+    assert.equal(button.textContent, 'Close');
+    button.onclick();
+    assert.equal(actions.get(button.dataset.group).time, 0);
+  }
+  controls.dispose();
+});
