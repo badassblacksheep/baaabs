@@ -210,6 +210,13 @@ if 'lounge_target_m' in scene['extras']['cabin_furniture']:
             outside = points(f'{end} wheelhouse {-sign}')
             inside = points(f'{side} {end.lower()} wheelhouse')
             rim = outside[np.isclose(sign*outside[:,2],max(sign*outside[:,2]))]
+            well = fixtures[f'Bus__{end} wheelhouse {-sign}']
+            source, = doc['meshes'][well['extras']['exterior_source_mesh']]['primitives']
+            original = read_accessor(model, source['attributes']['POSITION']) + well['translation']
+            lip = original[np.isclose(sign*original[:,2], max(sign*original[:,2]))]
+            xs = np.unique(lip[:,0])
+            ys = [max(lip[lip[:,0] == x,1]) for x in xs]
+            np.testing.assert_allclose(rim[:,1], np.interp(rim[:,0],xs,ys), atol=2e-6)
             assert rim[:,1].max() < floor < outside[:,1].max()
             np.testing.assert_allclose((outside[:,1].max()-floor)/INCH,
                                        fit['wheelTubs']['crownAboveFloorIn'][end.lower()],atol=.001)

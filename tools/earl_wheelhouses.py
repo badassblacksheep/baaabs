@@ -75,6 +75,7 @@ def install_wheel_tubs(model, floor, fit):
             if sign == 1:
                 faces = [tri[::-1] for tri in faces]
             updated = flat_primitive(model, vertices-origin, faces, source['material'])
+            node.setdefault('extras', {})['exterior_source_mesh'] = node['mesh']
             node['mesh'] = len(doc['meshes'])
             doc['meshes'].append({'name':node['name'], 'primitives':[updated]})
             visible = inside[inside[:, 1] >= floor]
