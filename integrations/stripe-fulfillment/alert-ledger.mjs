@@ -91,7 +91,7 @@ export function setupAlerts({queueId, receiptId, historicalIds = [], utc, emailE
   }));
   return [
     sheet(queueId, QUEUE, 8, 4), sheet(receiptId, RECEIPTS, 5, 1),
-    at(queueId,0,0,[row("Last full scan (UTC)","Scan health","Paid orders checked","Open discrepancies","","Email backup")]),
+    at(queueId,0,0,[row("Last full scan (UTC)","Scan health","Orders checked","Open discrepancies","","Email backup")]),
     at(queueId,1,1,[{values: [formula('=IF(A2="","Never checked",IF(NOW()-A2>3/24,"Check overdue","Current"))')]}]),
     at(queueId,1,5,[row(emailEnabled ? "Enabled" : "Off")]),
     at(queueId,3,0,[row(...headers),{values: [
