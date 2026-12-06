@@ -1,0 +1,9 @@
+{
+  "stationRule": "midway between the back of the entrance jamb and the leading edge of either front wheelhouse",
+  "bodyStandOffIn": 1,
+  "sillAccessGapIn": 2,
+  "sillEnvelopeIn": [4, 6],
+  "hangerEnvelopeIn": [3, 0.5],
+  "railSideGapIn": 0.5,
+  "status": "Full-size envelope study. Front pickups, sections, joints, motion clearances and travel configuration await review."
+}

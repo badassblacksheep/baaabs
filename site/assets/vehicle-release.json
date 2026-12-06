@@ -1,11 +1,12 @@
 {
-  "revision": "13",
-  "assetVersion": "rev13-flush-driver-window-1",
-  "glb": "baaabs-earl-iteration13.glb",
-  "blend": "baaabs-earl-iteration13.blend",
+  "revision": "14",
+  "assetVersion": "rev14-setback-1",
+  "glb": "baaabs-earl-iteration14.glb",
+  "blend": "baaabs-earl-iteration14.blend",
   "survey": "survey-results/measurements.json",
   "fieldFit": "structural/field-10/design.json",
   "floor": "structural/corners-12/design.json",
   "body": "structural/skirt-13/design.json",
-  "frame": "structural/seam-truss/design.json"
+  "frame": "structural/seam-truss/design.json",
+  "frontPortal": "structural/front-14/design.json"
 }

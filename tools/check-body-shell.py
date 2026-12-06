@@ -35,7 +35,13 @@ rear_limit = before['Bus__Roof seam R8'][0][:,0].max()
 archived_rail_sections = {f'Bus__{end} chassis section {side}' for end in ('Front','Rear')
                           for side in ('driver','passenger')}
 mirrors = {f'Bus__Mirror {side} {part}' for side in (-1,1) for part in ('arm','housing')}
+retired_front = {n['name'] for n,_ in world_meshes(old) if
+                 (n.get('extras',{}).get('floor_role')=='portal' and not n['name'].startswith('Rear study'))
+                 or n['name'].startswith(('Front post shoe','Transverse sill seat'))}
 for name,clouds in before.items():
+    if 'front_portal' in new.doc['scenes'][new.doc['scene']]['extras'] and name in retired_front:
+        assert name not in after
+        continue
     if name.startswith(('Body shore ', 'Upper bearing plate |', 'Provisional body landing |')):
         assert name not in after
     elif 'crown clip' in name:

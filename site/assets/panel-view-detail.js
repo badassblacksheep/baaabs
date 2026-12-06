@@ -32,7 +32,7 @@
         states.set(viewer, state);
         const extras = viewer.originalGltfJson.asset.extras;
         try {
-          const {attachStockView} = await import('./stock-panel-view.mjs?v=rev13-flush-driver-window-1');
+          const {attachStockView} = await import('./stock-panel-view.mjs?v=rev14-setback-1');
           if (states.get(viewer) === state) state.stock = attachStockView(viewer, extras.panelStock, extras.asset_version);
         } catch (error) { console.warn('Could not attach the panel stock viewer', error); }
         return;

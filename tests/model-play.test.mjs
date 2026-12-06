@@ -32,13 +32,13 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   const wheel = part('Workshop_bus_Wheel_tire');
   const skin = part('Workshop_bus_Shop_photographs');
   const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, web, rail, steps, sideSheet, bay, wheel, engine, skin]},
-    originalGltfJson: {scenes: [{extras: {seam_truss: {target_m:[-.7,3.4,0]}, entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
+    originalGltfJson: {scenes: [{extras: {front_portal: {target_m:[-5.6,2.1,0]}, seam_truss: {target_m:[-.7,3.4,0]}, entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
   const paintButton = control();
   const morePanel = {open: true, hidePopover() { this.open = false; }};
   const moreToggle = control();
   const finish = {show(on) { this.on = on; }, dispose() { this.on = false; }};
   let plays = 0;
-  const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#dancefloor': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
+  const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#dancefloor': control(), '#front-portal': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
   const location = {hash: '#rack'};
   runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location, window: control(),
     earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
@@ -50,6 +50,10 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(moreToggle['data-detail'], 'true');
   assert.equal(morePanel.open, false);
   morePanel.open = true;
+  elements['#front-portal'].click();
+  assert.equal(viewer.cameraTarget, '-5.6m 2.1m 0m');
+  assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
+  assert.equal(web.pbrMetallicRoughness.baseColorFactor[3],1);
   elements['#dancefloor'].click();
   assert.equal(viewer.cameraTarget,'-0.7m 3.4m 0m');
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);

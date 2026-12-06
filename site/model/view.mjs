@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev13-flush-driver-window-1';
+import {openingControls} from './openings.mjs?v=rev14-setback-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev13-flush-driver-window-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev13-flush-driver-window-1';
+import {earlFinish} from './paint/finish.mjs?v=rev14-setback-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev14-setback-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -25,6 +25,7 @@ const views = {
   engine: {button: document.querySelector('#engine'), orbit: '89deg 111deg 2.2m', fov: '41deg', underside: true},
   underbody: {underside: true, button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
+  'front-portal': {button: document.querySelector('#front-portal'), orbit: '-143deg 81deg 6.5m', fov: '38deg'},
   dancefloor: {button: document.querySelector('#dancefloor'), orbit: '9deg 81deg 13.5m', fov: '34deg'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
 };
@@ -51,7 +52,7 @@ function selectView(id) {
   const view = views[id];
   for (const entry of materials) {
     let hide = false;
-    if (id === 'dancefloor') hide = !entry.frameStudy;
+    if (id === 'dancefloor' || id === 'front-portal') hide = !entry.frameStudy;
     else if (id === 'stepwell') hide = !entry.stepwell;
     else if (view.underside) hide = !entry.underbody;
     else if (id === 'earl' || id === 'entry' || view.interior || view.donor) hide = !entry.donor;
@@ -66,7 +67,7 @@ function selectView(id) {
   paintButton.hidden = id !== 'earl';
   if (!openings || id === 'earl') donorControls.hidden = paintButton.hidden;
   const donorView = id === 'earl' || view.donor || id === 'entry' || view.interior;
-  showBlack(id === 'whole' || id === 'dancefloor' || (Boolean(donorView) && donorBlack));
+  showBlack(id === 'whole' || id === 'dancefloor' || id === 'front-portal' || (Boolean(donorView) && donorBlack));
   if (!donorView) stopIntro();
   if (id === 'whole') window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
@@ -103,6 +104,7 @@ function ready() {
   views.engine.target = data?.engine_bay?.target_m;
   views.underbody.target = data?.storage_bay?.target_m;
   views.rack.target = data?.sub_rack?.target_m;
+  views['front-portal'].target = data?.front_portal?.target_m;
   views.dancefloor.target = data?.seam_truss?.target_m;
   views.generator.target = data?.generator_hoist?.target_m;
   if (data?.survey_stations_world_x_m) {

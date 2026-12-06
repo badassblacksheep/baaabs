@@ -192,3 +192,7 @@ Rev 13 is the active body shell. The four removed aft crown pieces and their cli
 Maintain the active 206 panel IDs after the body fit. Split the largest eligible mirrored pairs by area, or join the smallest mirrored neighbors that share a plane and form a convex, stock-sized blank. Keep hoof panels separate from the skirts and retain existing seams when the count is on target. Check the deployed export with tools/check-panel-clearance.py for panel outlines and mesh intersections. The three intentional internal apertures are deducted from sheet area.
 
 The active dancefloor uses a longitudinal truss on each side, with eight paired foot landings on the field-survey R1–R8 planes and separate chassis-supported end portals. The `frame` entry in the vehicle release owns the fit and color palette. Use the finished exterior donor mesh for the bearing profiles. Preserve the five-pair floor in archived revisions. Verify the active GLB with `tools/check-seam-truss.py`. The survey identifies exterior seams. Bow capacity, attachments and occupied use remain open.
+
+## Rev 14 front portal
+
+Use the active vehicle release and its frontPortal recipe for the setback portal. The low sill and hanger envelopes are packaging trials. The photo reconstruction has a local scale and needs field control before registration to Earl. Keep Rev 13 reproducible with --frame13. Check both the front portal and R1–R8 saddles on the exported current model. No structural, occupancy or highway release has been issued.

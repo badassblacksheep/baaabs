@@ -13,7 +13,7 @@
  const roadNote=document.createElement('p');
  roadNote.className='note';
  const hasWings=document.querySelector('#model')?.hasAttribute?.('data-folding-floor');
- roadNote.textContent=hasWings?'Road view shows Earl with the plywood fitted, wings folded down and support arms retracted.':'Road preview shows the donor bus.';
+ roadNote.textContent=hasWings?'Road view shows the retained floor and folded wings. The Rev 14 front portal exceeds the ordinary highway width.':'Road preview shows the donor bus.';
 
  document.querySelector('#workshop-layers .layer-options')?.before(roadLabel,roadNote);
  let supportDetail=false;

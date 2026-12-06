@@ -61,11 +61,14 @@ for end,keys in [('front',('CH-001','CH-002','CH-003')),('rear',('CH-009','CH-01
     outside,inside,height = [reading(k) for k in keys]
     bottom = reading('CH-006')
     end_nodes = [(name,pts) for name,(node,pts) in live.items() if ('Rear study' in name)==(end=='rear')]
-    sill, = [pts for name,pts in end_nodes if 'transverse sill | fixed' in name]
+    sills = [pts for name,pts in end_nodes if 'transverse sill | fixed' in name]
     seats = [pts for name,pts in end_nodes if 'sill seat' in name]
     shoes = [pts for name,pts in end_nodes if 'post shoe' in name]
     posts = [pts for name,pts in end_nodes if 'corner post' in name and '| fixed' in name]
-    assert len(seats)==len(shoes)==len(posts)==2
+    if end=='front' and 'front_portal' in scene['extras']:
+        assert not seats and not shoes and not posts
+    else:
+        assert len(seats)==len(shoes)==len(posts)==2
     for side in ('driver','passenger'):
         n,pts = live[f'Bus__{end.title()} chassis section {side}']
         y = abs(pts[:,2])
@@ -75,6 +78,8 @@ for end,keys in [('front',('CH-001','CH-002','CH-003')),('rear',('CH-009','CH-01
         web_edge = outside/2-mid if end=='front' else inside/2+mid
         assert np.any(np.isclose(y,web_edge,atol=.003))
         assert n['extras']['road_retained']
+    if seats:
+        sill, = sills
     for seat,shoe,post in zip(seats,shoes,posts,strict=True):
         close(abs((seat[:,2].min()+seat[:,2].max())/2),(inside+outside)/4)
         close(seat[:,1].min(),bottom+height)

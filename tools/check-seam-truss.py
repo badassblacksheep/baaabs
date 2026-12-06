@@ -94,9 +94,9 @@ old = sorted({p['points'][0][0]+bumper for p in prior if p['kind']=='line'})
 assert len(old)==5
 def gaps(xs):
     ends = scene['portal_x_world_m']
-    points = [ends['front'],*xs,ends['rear']]
+    points = sorted([ends['front'],*xs,ends['rear']])
     gap = lambda v: max(np.diff(v))/INCH
-    return gap(points), max(gap(points[:i]+points[i+1:]) for i in range(1,len(points)-1))
+    return gap(points), max(gap([v for v in points if v!=inactive]) for inactive in xs)
 old_gaps = gaps(old)
 new_gaps = gaps(sorted(x for (s,_),x in feet.items() if s=='Driver'))
 print('Longest support gap (all seated / any one intermediate seat inactive): '

@@ -32,6 +32,7 @@ from panel_skin import CONFIG as ACTIVE_SKIN
 from shell_refinement import register_totes
 from field10_assembly import install_field_fit
 from floor09_assembly import install_folding_floor
+from front_portal import install_front_portal
 from seam_truss import install_seam_trusses
 from survey_deck import install_deck
 from survey_fit import ARCHIVE_LAYOUT, ROOT, SURVEY, LongitudinalFit, donor_datums
@@ -206,6 +207,7 @@ if __name__ == '__main__':
     parser.add_argument('--field10', action='store_true', help='Reproduce the archived Rev 10 display')
     parser.add_argument('--shell11', action='store_true', help='Reproduce the archived Rev 11 model')
     parser.add_argument('--corners12', action='store_true', help='Reproduce the Rev 12 aft crowns')
+    parser.add_argument('--frame13', action='store_true', help='Reproduce the preceding front portal and seam trusses')
     args = parser.parse_args()
     aft = not (args.field10 or args.shell11)
     model = Model(args.source)
@@ -217,6 +219,8 @@ if __name__ == '__main__':
     install_folding_floor(model, donor_datums(model.doc)[0], aft, clips=args.corners12, seam_truss=active)
     install_field_fit(model)
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
+    if args.frame13:
+        release = json.loads((ROOT/'site/structural/seam-truss/release.json').read_text())
     if args.corners12:
         release = json.loads((corners/'release.json').read_text())
     if not args.field10:
@@ -244,5 +248,7 @@ if __name__ == '__main__':
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         install_seam_trusses(model, release['frame'])
+        if 'frontPortal' in release:
+            install_front_portal(model, release['frontPortal'])
     apply_panel_skin(model, ACTIVE_SKIN if active else ROOT/'reference/panels'/('field10-skin.json' if args.field10 else 'field11-skin.json'))
     model.save(args.destination or MODELS / release['glb'])
