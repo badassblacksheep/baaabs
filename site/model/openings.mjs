@@ -53,7 +53,8 @@ export function openingControls(viewer, panel, clipNames) {
       for (const s of states) {
         const shared = s.group === 'windows' || s.group === 'bays';
         s.button.hidden = !shared && id !== 'earl' && s.group !== focus;
-        if (!shared && !focus && id !== 'earl' && (s.to || s.progress)) move(s, false, true);
+        const reset = id === 'whole' || (!shared && !focus && id !== 'earl');
+        if (reset && (s.to || s.progress)) move(s, false, true);
       }
       panel.hidden = !states.some(s => !s.button.hidden);
     },

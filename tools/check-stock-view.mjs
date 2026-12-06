@@ -244,6 +244,16 @@ try {
   }
   await evaluate("document.querySelector('#whole').click()");
   await until("['entry','windows','exits','bays'].every(k => inspection.openPose(k,false))", 'closed travel pose', 8);
+  // Open the same controls from the default assembly view via the actual More popover.
+  await evaluate("document.querySelector('#more-toggle').click()");
+  for (const group of ['windows','bays']) {
+    const selector = '[data-group="'+group+'"]';
+    assert.ok(await evaluate(`document.querySelector('${selector}').getClientRects().length > 0`), group+' visible in More');
+    for (const open of [true,false]) {
+      await evaluate(`document.querySelector('${selector}').click()`);
+      await until(`inspection.openPose('${group}',${open})`, group+' reaching its stop from More', 12);
+    }
+  }
   await cdp('Page.navigate', {url:new URL('/',modelUrl).href});
   await until("document.querySelector('#home-poster')?.hidden && document.querySelector('#skin-toggle')?.hidden === false",
     'the painted homepage model, lettering and road configuration control', 35);

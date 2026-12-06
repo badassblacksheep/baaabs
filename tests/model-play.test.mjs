@@ -178,6 +178,12 @@ test('More can open and close the windows and storage bays from the default and 
     assert.equal(button.textContent, 'Close');
     button.onclick();
     assert.equal(actions.get(button.dataset.group).time, 0);
+    button.onclick();
+  }
+  controls.view('whole');
+  for (const button of shared) {
+    assert.equal(button.hidden, false);
+    assert.equal(actions.get(button.dataset.group).time, 0);
   }
   controls.dispose();
 });
