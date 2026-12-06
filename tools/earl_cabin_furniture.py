@@ -13,7 +13,8 @@ from dj_booth import add_material, block, read_accessor
 from earl_cockpit_stereo import cameras, cockpit_landmarks
 from earl_cockpit_photos import CockpitPhotos, REFERENCE, SOURCE as PHOTO_MARKS, project
 from earl_entry_door import tube
-from earl_cabin_lining import INSET_M
+from body_workshop import surfaces, world_meshes
+from earl_curb_exterior import clip_band
 from earl_service_openings import rounded
 from field10 import INCH, reading
 from field10_assembly import flat_primitive
@@ -528,24 +529,63 @@ def bus_seat(width):
         (.555, .024, .106, width-.004, .048), (.888, .066, .107, width-.030, .048),
         (.967, .076, .101, width-.057, .044), (1.003, .077, .094, width-.092, .041),
         (1.023, .077, .073, width-.151, .034), (1.029, .076, .043, width-.192, .019)])
-    return cushion + back
+    return cushion, back
 
 
-def seat_base(half_span, wall_mount=None):
-    frame = []
-    aisle_ends = (-half_span, half_span) if wall_mount is None else (-np.sign(wall_mount)*half_span,)
-    across = (-half_span, half_span) if wall_mount is None else (aisle_ends[0], wall_mount)
-    for x in (-.113, .148 if wall_mount is None else .080):
-        frame += tube([(x, .360, across[0]), (x, .360, across[1])], .014)
-        if wall_mount is not None:
-            frame += block(x-.026, x+.026, .329, .38, wall_mount-.003, wall_mount+.003)
-    for z in aisle_ends:
-        frame += tube([(-.113, .007, z), (-.113, .323, z), (-.100, .352, z),
-                       (.132, .352, z), (.148, .326, z), (.148, .007, z)], .013)
-        frame += tube([(-.113, .217, z), (-.071, .349, z)], .011)
-        for x in (-.113, .148):
-            frame += block(x-.026, x+.026, 0., .009, z-.021, z+.021)
+def seat_legs(z):
+    frame = tube([(-.113, .007, z), (-.113, .323, z), (-.100, .352, z),
+                  (.132, .352, z), (.148, .326, z), (.148, .007, z)], .013)
+    frame += tube([(-.113, .217, z), (-.071, .349, z)], .011)
+    for x in (-.113, .148):
+        frame += block(x-.026, x+.026, 0., .009, z-.021, z+.021)
     return frame
+
+
+def lounge_frame(half_span):
+    frame = []
+    for x in (-.113, .148):
+        frame += tube([(x, .360, -half_span), (x, .360, half_span)], .014)
+    return frame + seat_legs(-half_span) + seat_legs(half_span)
+
+
+def cabin_side_surfaces(model):
+    triangles = []
+    for node, world in world_meshes(model):
+        extras = node.get('extras', {})
+        lining = extras.get('cabin_lining')
+        if not (lining or extras.get('window_role') == 'split_fixed' or
+                node['name'] == 'DJ lounge / charcoal liner below passenger windows'):
+            continue
+        for primitive, faces in surfaces(model, node, world):
+            material = model.doc['materials'][primitive['material']]['name']
+            if not lining or material == 'Workshop_bus_Cabin_wall':
+                triangles.extend(faces)
+    return np.asarray(triangles)
+
+
+def wall_fitted_seat(pads, origin, sign, walls):
+    """Extend only each pad's wall end. Fit the pan below the sill and the back past it."""
+    fitted = []
+    for pad_faces in pads:
+        points = np.vstack(pad_faces)
+        lo, hi = points.min(0) + origin, points.max(0) + origin
+        nearby = walls[(sign*walls[:,:,2]).min(1) > 0]
+        nearby = nearby[((nearby[:,:,:2].min(1) <= hi[:2]) &
+                         (nearby[:,:,:2].max(1) >= lo[:2])).all(1)]
+        edges = []
+        for face in nearby:
+            for axis, bound, direction in ((0, lo[0], 1), (0, hi[0], -1), (1, lo[1], 1), (1, hi[1], -1)):
+                face = clip_band(face, axis, bound, direction)
+                if not len(face):
+                    break
+            if len(face):
+                edges.append((sign*face[:,2]).min())
+        extension = min(edges) - sign*origin[2] - (sign*points[:,2]).max()
+        for face in pad_faces:
+            face = np.array(face, copy=True)
+            face[sign*face[:,2] > 0, 2] += sign*extension
+            fitted.append(face)
+    return fitted
 
 
 def wheelhouse_trim(tub, axle, floor):
@@ -584,9 +624,10 @@ def longitudinal_section(faces, height):
     return min(hits), max(hits)
 
 
-def passenger_cabin(add, fit, tubs, floor, wall, front_axle, rear_axle, entry_end, exit_start, bench_start):
+def passenger_cabin(add, fit, tubs, side_surfaces, floor, wall, front_axle, rear_axle, entry_end, exit_start, bench_start):
     width = fit['seatWidthM']
-    seat = bus_seat(width)
+    pads = bus_seat(width)
+    seat = pads[0] + pads[1]
     spacing = fit['seating']
     hip_height = spacing['referenceHeightIn']*INCH
     seat_face = longitudinal_section(seat, hip_height)[0]
@@ -629,10 +670,11 @@ def passenger_cabin(add, fit, tubs, floor, wall, front_axle, rear_axle, entry_en
         barrier_face = longitudinal_section(barrier, hip_height)[1]
         first_x = partition_x + barrier_face + spacing['barrierToBackrestIn']*INCH - seat_face
         pitch = spacing['pitchIn'][side]*INCH
-        wall_mount = tubs[side, 'Front'].outer_z - sign*INSET_M - z
+        aisle_legs = seat_legs(-sign*(width/2-.048))
         for row in (1, 3):
-            add(f'{side} row {row} seat', {'passenger vinyl': seat, 'molded black': seat_base(width/2-.048, wall_mount)},
-                [first_x + (row-1)*pitch, floor, z])
+            origin = [first_x + (row-1)*pitch, floor, z]
+            upholstery = wall_fitted_seat(pads, origin, sign, side_surfaces)
+            add(f'{side} row {row} seat', {'passenger vinyl': upholstery, 'molded black': aisle_legs}, origin)
 
         def turn(faces):
             # Local +X points toward the backrest. After rotation it points
@@ -642,7 +684,7 @@ def passenger_cabin(add, fit, tubs, floor, wall, front_axle, rear_axle, entry_en
         for label, direction in [('forward', -1), ('aft', 1)]:
             station = lounge_mid + direction*(width+gap)/2
             add(side+' lounge '+label+' seat', {'passenger vinyl': turn(seat)}, [station, floor, lounge_z])
-        add(side+' lounge frame', {'molded black': turn(seat_base(width+gap/2-.024))},
+        add(side+' lounge frame', {'molded black': turn(lounge_frame(width+gap/2-.024))},
             [lounge_mid, floor, lounge_z])
 
     # The photographed ribbed runner stops at the rear bench and lies between
@@ -743,6 +785,6 @@ def install_cabin_furniture(model, passenger_fit=None, tubs=None):
         'source':'Morton 4108380 photos 02–04, 09, 10, 13, 14; Earl field reading INT-002.',
         'fit':'Sparse two-view driver landmarks and rectified instrument layouts; scale tied to modeled glazing and entrance. Rear furniture is a visual fit.'}
     if passenger_fit:
-        cabin.update(passenger_cabin(add, passenger_fit, tubs, floor, half, front_axle, rear_axle,
+        cabin.update(passenger_cabin(add, passenger_fit, tubs, cabin_side_surfaces(model), floor, half, front_axle, rear_axle,
                      extent('Entrance fixed jamb and stops',0,'max'), extent('Curb emergency exit jamb',0,'min'),
                      extent('Rear engine compartment cover',0,'min')))

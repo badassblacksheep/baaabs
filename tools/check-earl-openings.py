@@ -228,7 +228,19 @@ if 'lounge_target_m' in scene['extras']['cabin_furniture']:
                     feet = row[row[:,1] < inside[:,1].max()]
                     assert np.all((sign*feet[:,2] < (sign*inside[:,2]).min()) |
                                   (feet[:,0] < inside[:,0].min()) | (feet[:,0] > inside[:,0].max()))
-        for row in (first, third):
+        for number, row in ((1, first), (3, third)):
+            node = fixtures[f'Bus__{side} row {number} seat']
+            vinyl, frame = (read_accessor(model, p['attributes']['POSITION']) + node['translation']
+                            for p in doc['meshes'][node['mesh']]['primitives'])
+            feet = frame[np.isclose(frame[:,1],floor)]
+            # Two floor plates, both on the aisle side. All supporting tubes
+            # stay within their lateral footprint all the way up to the pan.
+            assert len(np.unique(feet[:,0].round(5))) == 4
+            assert np.ptp(feet[:,2]) < .045 and np.ptp(feet[:,0]) > .25
+            assert frame[:,2].min() >= feet[:,2].min() and frame[:,2].max() <= feet[:,2].max()
+            assert np.all(sign*feet[:,2] < sign*node['translation'][2])
+            assert np.ptp(vinyl[:,2]) > fit['seatWidthM']
+            np.testing.assert_allclose((sign*vinyl[:,2]).min(), sign*node['translation'][2] - fit['seatWidthM']/2, atol=1e-6)
             assert np.mean(row[row[:,1]>floor+.85,0]) > np.mean(row[row[:,1]<floor+.45,0])
         fore, aft = (points(f'{side} lounge {end} seat') for end in ('forward','aft'))
         assert fore[:,0].max() < aft[:,0].min() < rear_axle < aft[:,0].max()

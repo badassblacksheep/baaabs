@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev14-cabin-2';
+import {openingControls} from './openings.mjs?v=rev14-cabin-3';
 
-import {earlFinish} from './paint/finish.mjs?v=rev14-cabin-2';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev14-cabin-2';
+import {earlFinish} from './paint/finish.mjs?v=rev14-cabin-3';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev14-cabin-3';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -58,7 +58,6 @@ function selectView(id) {
     if (id === 'dancefloor' || id === 'front-portal') hide = !entry.frameStudy;
     else if (id === 'stepwell') hide = !entry.stepwell;
     else if (view.underside) hide = !entry.underbody;
-    else if (id === 'lounge') hide = !(entry.donor || entry.dj);
     else if (id === 'earl' || id === 'entry' || view.interior || view.donor) hide = !entry.donor;
     else if (id !== 'whole') hide = entry.sheet;
     if (hide === entry.hidden) continue;
@@ -119,12 +118,12 @@ function ready() {
     views.passenger.target = [(front+rear)/2,1.5,0];
     views.earl.target = [(front+rear)/2,1.55,0];
   }
-  materials = viewer.model.materials.filter(m => m.isLoaded).map(material => ({
+  // The booth, mixer and couch are visible in every inspection view.
+  materials = viewer.model.materials.filter(m => m.isLoaded && !m.name.startsWith('Workshop_equipment_DJ_')).map(material => ({
     material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
     frameStudy: /^(Workshop_bus_|Workshop_deckframe_SeamTruss_fixed_|Workshop_mounts_Field10_)/.test(material.name),
     stepwell: /^Workshop_bus_(Chassis_|Entry_(rubber|aluminum)$)/.test(material.name),
     underbody: /^Workshop_bus_(Chassis|Bay|Wheel|Engine)_/.test(material.name),
-    dj: material.name.startsWith('Workshop_equipment_DJ_'),
     donor: material.name.startsWith('Workshop_bus_'), sheet: material.name.startsWith('Panel_'), hidden: false
   }));
   for (const [key, view] of Object.entries(views)) view.button.hidden = key !== 'whole' && !view.target;
