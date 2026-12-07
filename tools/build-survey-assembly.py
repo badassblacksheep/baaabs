@@ -14,6 +14,7 @@ from panel_skin import apply_panel_skin
 from body_workshop import install_display
 from sub_rack import install_sub_rack
 from earl_photos import install_earl_photos
+from earl_undercarriage import install_undercarriage
 from earl_chassis_rails import install_chassis_rails
 from earl_storage_bay import install_storage_bay
 from earl_engine_bay import install_engine_bay
@@ -242,6 +243,8 @@ if __name__ == '__main__':
         install_warning_lamps(model)
         underbody = json.loads((ROOT/'site/survey-results/underbody.json').read_text())
         install_underbody(model, underbody)
+        if not args.frame13:
+            scene['extras']['undercarriage'] = install_undercarriage(model, underbody['undercarriage'])
         cabin = underbody['cabin']
         cabin_path = release.get('passengerCabin')
         passenger_fit = json.loads((ROOT/'site'/cabin_path).read_text()) if cabin_path else None

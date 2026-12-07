@@ -1,5 +1,6 @@
 """Check the two connected channel skins on the exported donor, including their joins."""
 from collections import Counter
+import json
 from pathlib import Path
 import runpy
 import sys
@@ -9,6 +10,54 @@ import numpy as np
 from dj_booth import read_accessor
 from field10 import INCH, SURVEY, rail, reading
 from survey_fit import ROOT, donor_datums
+
+
+def verify_undercarriage(model, nodes):
+    """Check the exported material, hook orientation, bumper fit and hub alignment."""
+    doc = model.doc
+    def triangles(label):
+        node = nodes['Bus__'+label]
+        assert node['extras']['road_retained']
+        prim, = doc['meshes'][node['mesh']]['primitives']
+        assert doc['materials'][prim['material']]['name'].startswith('Workshop_bus_Chassis_')
+        pts = read_accessor(model,prim['attributes']['POSITION'])
+        return pts[read_accessor(model,prim['indices']).reshape(-1,3)]
+
+    nose, steer, drive, tail = donor_datums(doc)
+    for end, bumper, axle in [('Front',nose,steer),('Rear',tail,drive)]:
+        mesh = triangles(end+' End channel')
+        pts = mesh.reshape(-1,3)
+        inside = (pts[:,0]-bumper)*(1 if end=='Front' else -1)
+        assert inside.min()>0 and inside.max()<.4
+        rail_width = rail(end.lower())[0]
+        assert pts[:,2].min() < -rail_width/2 and pts[:,2].max() > rail_width/2
+        # The folded channel is a closed solid, including the walls of the holes.
+        _, ids = np.unique(pts.round(6),axis=0,return_inverse=True)
+        edges = Counter((a,b) for tri in ids.reshape(-1,3) for a,b in zip(tri,np.roll(tri,-1)))
+        assert all(a!=b and count==1 and edges[b,a]==1 for (a,b),count in edges.items())
+        label = 'Steering knuckles and hubs' if end=='Front' else 'Drive axle housing and hubs'
+        hubs = triangles(end+' '+label).reshape(-1,3)
+        for side in (-1,1):
+            ring = hubs[np.isclose(hubs[:,2]*side,(hubs[:,2]*side).max())]
+            center = (ring.min(0)+ring.max(0))/2
+            rim = nodes[f'Bus__{end} tire {-side} rim']['translation']
+            np.testing.assert_allclose(center,rim,atol=1e-6,rtol=0)
+            np.testing.assert_allclose(center[0],axle,atol=1e-6,rtol=0)
+    hooks = [triangles('Rear Tow hook '+side).reshape(-1,3) for side in ('driver','passenger')]
+    assert len([n for n in nodes if ' Tow hook ' in n]) == 2
+    for pts in hooks:
+        top = pts[:,1].max()
+        bottom = pts[:,1].min()
+        assert 0 < bottom < top < rail('rear')[2]
+        # The tip curls toward the axle with an open throat above it.
+        lower = pts[pts[:,1] < (bottom+top)/2]
+        tip = lower[lower[:,0] < lower[:,0].min()+.004]
+        assert bottom+.015 < tip[:,1].mean() < top-.045
+        heel = lower[lower[:,0] > lower[:,0].max()-.01]
+        assert heel[:,0].mean()-tip[:,0].mean() > .09
+    offset = hooks[0][:,2].mean()-hooks[1][:,2].mean()
+    np.testing.assert_allclose(hooks[0]-hooks[1],np.broadcast_to([0,0,offset],hooks[0].shape),atol=1e-6)
+    print('Verified both end channels, the paired forward-opening rear hooks, and four coaxial wheel ends.')
 
 
 def verify(model):
@@ -61,6 +110,9 @@ def verify(model):
         faces = faces.reshape(-1,3)
         edges = Counter((a,b) for tri in faces for a,b in zip(tri,np.roll(tri,-1)))
         assert all(a!=b and count==1 and edges[b,a]==1 for (a,b),count in edges.items())
+    release = json.loads((ROOT/'site/assets/vehicle-release.json').read_text())
+    if doc['asset']['extras'].get('asset_version') == release['assetVersion']:
+        verify_undercarriage(model, nodes)
     print('Verified two continuous, outward-wound chassis channels with no interior end caps.')
 
 

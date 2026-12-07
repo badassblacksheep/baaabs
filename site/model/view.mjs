@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev14-cabin-3';
+import {openingControls} from './openings.mjs?v=rev14-undercarriage-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev14-cabin-3';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev14-cabin-3';
+import {earlFinish} from './paint/finish.mjs?v=rev14-undercarriage-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev14-undercarriage-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -25,6 +25,7 @@ const views = {
   wheelhouse: {button: document.querySelector('#wheelhouse'), orbit: '173deg 64deg 1.05m', fov: '59deg', interior: true},
   lounge: {button: document.querySelector('#lounge'), orbit: '-90deg 77deg 2.20m', fov: '60deg', interior: true},
   rear: {button: document.querySelector('#rear'), orbit: '-104deg 75deg 2.5m', fov: '50deg', interior: true},
+  'rear-channel': {button: document.querySelector('#rear-channel'), orbit: '15deg 110deg 1.65m', fov: '47deg', donor: true},
   engine: {button: document.querySelector('#engine'), orbit: '89deg 111deg 2.2m', fov: '41deg', underside: true},
   underbody: {underside: true, button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
@@ -107,6 +108,7 @@ function ready() {
   views.aft.target = data?.earl_exterior?.aft_target_m;
   views['front-badge'].target = data?.earl_exterior?.front_badge_target_m;
   views.badge.target = data?.earl_exterior?.badge_target_m;
+  views['rear-channel'].target = data?.undercarriage?.rear_target_m;
   views.engine.target = data?.engine_bay?.target_m;
   views.underbody.target = data?.storage_bay?.target_m;
   views.rack.target = data?.sub_rack?.target_m;
