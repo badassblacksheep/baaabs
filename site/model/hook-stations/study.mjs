@@ -12,6 +12,7 @@ let fit, loads;
 function update() {
   const mode = trial.value;
   for (const material of viewer.model?.materials || []) {
+    if (!material.isLoaded) continue;
     const group = material.name;
     const on = group === 'context' ? context.checked
       : group === 'guide' || group === 'lower' ? mode === 'lower'
@@ -54,7 +55,8 @@ function selectEnd() {
   if (selected === end) return;
   end = selected;
   for (const side of ['front', 'rear']) byId(side).setAttribute('aria-pressed', String(side === end));
-  viewer.setAttribute('camera-orbit', (end === 'front' ? '-69' : '69')+'deg 95deg auto');
+  const distance = window.matchMedia('(max-width: 600px)').matches ? '95%' : '65%';
+  viewer.setAttribute('camera-orbit', (end === 'front' ? '-69' : '69')+'deg 95deg '+distance);
   viewer.setAttribute('src', end+'.glb');
   update();
 }
