@@ -23,5 +23,13 @@
     "upperEdgeEndsCheckPx": [[750,124],[846,147]],
     "registration": "Use the independent station camera from stereo.json. Fit the lower crossview glass bounds. Its oblique upper-edge endpoints are a held-out check."
   },
-  "mount": "The head positions are fitted independently. The existing roof boot locations remain attached to the donor cap, with each arm swept to the new neck."
+  "mount": "The head positions are fitted independently. The existing roof boot locations remain attached to the donor cap, with each arm swept to the new neck.",
+  "ownerDriverSide": {
+    "source": "IMG_8038.jpeg",
+    "referenceSizePx": [2048, 1152],
+    "approxHubCenterXPx": [515, 1535],
+    "wheelbaseIn": 234,
+    "observation": "The fixed base is on the upper side cap over the forward driver's window. The black arm overlaps the front end of the base in projection. The opposite mount is hidden.",
+    "uncertainty": "The apparent wheelbase is a scale check across the vehicle. The local return, outward stand-off, corner radius and covered forward edge cannot be measured to an inch from this image. The owner estimates a 1 to 2 inch side leg can pass. Retain stock mirrors pending field registration."
+  }
 }

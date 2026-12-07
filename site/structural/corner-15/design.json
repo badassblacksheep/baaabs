@@ -1,0 +1,68 @@
+{
+  "revision": 15,
+  "status": "Concept geometry. Four separate proposed bolted web interfaces. Rail stations, fasteners, reinforcement, materials and section capacities await vehicle-specific review.",
+  "datum": "glTF world metres, +X aft, +Y up, +Z driver. Longitudinal dimensions in each case run inward from its bumper extreme. Radial dimensions run outward from vehicle centerline.",
+  "constraints": "Carry each seat into its own corner post, lower outrigger and rail-web pickup. Keep the OEM end channels, tow hooks, attachment plates, flanges, bumpers and body skin free of new bearing. Retain the separate R1–R8 seam assembly.",
+  "visibility": "Stock mirrors and roots retained. Mesh fit and photo-camera sightlines are provisional. Physical camera depth, driver eye box, blind spots, mirror adjustment, door and service sweeps require field verification.",
+  "section": {
+    "thicknessIn": 0.375,
+    "upperSeatThicknessIn": 0.5
+  },
+  "lower": {
+    "outriggerTopIn": 11.5,
+    "outriggerDepthIn": 3,
+    "dropWidthIn": 2,
+    "dropRadialWidthIn": 2,
+    "webPlateThicknessIn": 0.375,
+    "webPlateHeightIn": 6,
+    "neckHeightIn": 3
+  },
+  "front": {
+    "heelInsetIn": 5.125,
+    "webCenterInsetIn": 5.25,
+    "webPlateLengthIn": 4,
+    "dropCenterInsetIn": 9,
+    "dropOuterRadiusIn": 25,
+    "return": "Short rearward upper tie to a drop ahead of the stairwell. Low forward return under the bumper corner.",
+    "outerHeelBeyondBumperSideIn": 2.875,
+    "longitudinalLegIn": 2,
+    "endFaceLegIn": 2,
+    "selection": "Straight 2 × 2 × ⅜ in equal-leg angle retained at each corner for the Rev 15 layout. The sampled donor geometry clears the front posts. The occupied deck and rail attachments require a different or verified load path.",
+    "mirrorDatum": "Fixed mount is the first end-cap ring in Bus__Mirror ±1 arm. The molded arm and housing continue forward from that ring. Bumper extrema locate the display recipe. Field control must locate the header corner and the forward edge of the boot on the same longitudinal datum.",
+    "headerTemplateCheck": {
+      "model": "baaabs-earl-iteration14.glb",
+      "datum": "Horizontal section at the fixed arm mounting-face center. The outer edge of Front fascia is the seam with Rolled roof. The actual shoulder rounds aft and outboard from here.",
+      "heightM": 2.686,
+      "bodySeamXM": -6.03401,
+      "bodySeamRadiusM": 1.06639,
+      "bumperNoseXM": -6.13598,
+      "fixture": "Same inside heel on the fascia-to-roof seam for both coupons. The legs run aft and inboard from the seam, each projecting its stated length inside the heel. The 0.25 in material thickness lies outside the heel. Use the vertical band of the fixed contact cap.",
+      "coupons": [
+        {
+          "insideLegIn": 1,
+          "minimumAxialGapToMountingFaceMm": 39.5,
+          "moldedBootCrossingBothSides": true,
+          "distalArmCrossingEitherSide": false
+        },
+        {
+          "insideLegIn": 2,
+          "minimumAxialGapToMountingFaceMm": 14.1,
+          "moldedBootCrossingBothSides": true,
+          "distalArmCrossingEitherSide": false
+        }
+      ],
+      "fieldStatus": "These are model fixtures. Physical header-to-boot and arm-sweep dimensions remain open."
+    }
+  },
+  "rear": {
+    "heelInsetIn": 1,
+    "webCenterInsetIn": 20,
+    "webPlateLengthIn": 6,
+    "dropCenterInsetIn": 10,
+    "dropOuterRadiusIn": 26.75,
+    "return": "Aft-directed upper tie beside each rail to a drop outside the tow hardware. Low return beneath the bumper. Keep the central engine and service corridor open.",
+    "outerHeelBeyondBumperSideIn": -0.5,
+    "longitudinalLegIn": 2,
+    "endFaceLegIn": 2
+  }
+}

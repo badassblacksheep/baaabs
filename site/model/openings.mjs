@@ -1,4 +1,4 @@
-import {slot} from '../assets/model-viewer-scene.mjs?v=rev14-undercarriage-1';
+import {slot} from '../assets/model-viewer-scene.mjs?v=rev15-corner-supports-1';
 
 // Sample the GLB's authored tracks on their own clock. The eye animation can
 // keep looping (or be paused) in model-viewer's main mixer.

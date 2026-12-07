@@ -197,4 +197,8 @@ The active dancefloor uses a longitudinal truss on each side, with eight paired 
 
 ## Rev 14 front portal
 
-Use the active vehicle release and its frontPortal recipe for the setback portal. The low sill and hanger envelopes are packaging trials. The photo reconstruction has a local scale and needs field control before registration to Earl. Keep Rev 13 reproducible with --frame13. Check both the front portal and R1–R8 saddles on the exported current model. No structural, occupancy or highway release has been issued.
+Use the archived Rev 14 release and its frontPortal recipe for the setback portal. The low sill and hanger envelopes are packaging trials. The photo reconstruction has a local scale and needs field control before registration to Earl. Keep Rev 13 reproducible with --frame13. Check both the front portal and R1–R8 saddles on the exported current model. No structural, occupancy or highway release has been issued.
+
+## Rev 15 corner uprights
+
+The active dancefloor has four independent corner angles and their proposed rail-web pickups. Use the cornerSupports recipe in the active vehicle release. Keep the factory mirrors, the open rear engine corridor, and the sixteen R1–R8 roof feet. Rebuild the archived Rev 14 assembly with --portal14. Run check-corner-supports.py, check-corner-road.py and study-corner-angles.py against the exported meshes when changing the active fit. The current load and clearance limits are documented in site/structural/iteration-15.html.

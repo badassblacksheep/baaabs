@@ -99,8 +99,21 @@ def verify(model):
                                            (outer-inner)/2*(lower+upper)+(top-bottom-lower-upper)*web,
                                            rtol=0, atol=1e-7)
         np.testing.assert_allclose([spans[0][1], spans[1][1]], [spans[1][0], spans[2][0]], atol=1e-6, rtol=0)
-        assert front-1e-6 <= spans[0][0] <= scene['portal_x_world_m']['front'] < front_axle < spans[0][1]
-        assert spans[1][0] < rear_axle < spans[1][1] < scene['portal_x_world_m']['rear'] <= spans[2][1] <= rear+1e-6
+        # The Rev 15 corner post can extend beyond the rail end. Its return
+        # connects to the web plate further inboard. Check that actual pickup.
+        pickups = dict(scene['portal_x_world_m'])
+        if 'corner_supports' in scene:
+            from body_workshop import world_meshes
+            from survey_deck import mesh_bounds
+            for node, world in world_meshes(model):
+                meta = node.get('extras', {})
+                if meta.get('floor_role') == 'provisional bolt-on web plate' and meta['side'] == side:
+                    lo, hi = mesh_bounds(model, node, world)[:, 0]
+                    span = spans[0] if meta['end'] == 'front' else spans[2]
+                    assert span[0]-1e-6 <= lo <= hi <= span[1]+1e-6
+                    pickups[meta['end']] = (lo+hi)/2
+        assert front-1e-6 <= spans[0][0] <= pickups['front'] < front_axle < spans[0][1]
+        assert spans[1][0] < rear_axle < spans[1][1] < pickups['rear'] <= spans[2][1] <= rear+1e-6
         skin = np.concatenate(sections)
         # No hidden caps at the section changes. After welding UV/normal copies,
         # every geometric edge belongs to exactly two oppositely wound triangles.

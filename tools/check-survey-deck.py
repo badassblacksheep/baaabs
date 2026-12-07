@@ -22,14 +22,17 @@ trussed = 'seam_truss' in doc['scenes'][doc['scene']]['extras']
 if trussed:
     recipe['parts'] = [p for p in recipe['parts'] if p['layer'] != 'shores']
 front14 = 'front_portal' in doc['scenes'][doc['scene']]['extras']
-if front14:
+corner15 = 'corner_supports' in doc['scenes'][doc['scene']]['extras']
+if corner15:
+    recipe['parts'] = [p for p in recipe['parts'] if p.get('group') != 'portal']
+elif front14:
     recipe['parts'] = [p for p in recipe['parts'] if p.get('group')!='portal' or p['label'].startswith('Rear study')]
 installed = []
 access = {}
 def visit(index, parent):
     n = doc['nodes'][index]
     world = parent @ node_matrix(n)
-    if n.get('extras', {}).get('floor_layer') in ('seam truss','front portal'):
+    if n.get('extras', {}).get('floor_layer') in ('seam truss','front portal','corner supports'):
         return  # Checked independently against the exterior roof mesh.
     if 'floor_pose' in n.get('extras', {}):
         installed.append((n,world))
