@@ -30,7 +30,7 @@ const views = {
   underbody: {underside: true, button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
   'corner-angles': {button: document.querySelector('#corner-angles'), orbit: '-33deg 74deg 15.2m', fov: '37deg'},
-  'rear-supports': {button: document.querySelector('#rear-supports'), orbit: '59deg 101deg 4.1m', fov: '44deg', frame: true},
+  'rear-supports': {button: document.querySelector('#rear-supports'), orbit: '64deg 97deg 4.1m', fov: '44deg'},
   'front-portal': {frame: true,button: document.querySelector('#front-portal'), orbit: '-143deg 81deg 6.5m', fov: '38deg'},
   dancefloor: {frame: true,button: document.querySelector('#dancefloor'), orbit: '9deg 81deg 13.5m', fov: '34deg'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
@@ -59,6 +59,7 @@ function selectView(id) {
   for (const entry of materials) {
     let hide = false;
     if (id === 'corner-angles') hide = !entry.cornerStudy;
+    else if (id === 'rear-supports') hide = !(entry.cornerStudy || entry.underbody);
     else if (view.frame) hide = !entry.frameStudy;
     else if (id === 'stepwell') hide = !entry.stepwell;
     else if (view.underside) hide = !entry.underbody;
@@ -117,7 +118,7 @@ function ready() {
   views.rack.target = data?.sub_rack?.target_m;
   views['front-portal'].target = data?.corner_supports?.front_target_m ?? data?.front_portal?.target_m;
   const corners = data?.corner_supports;
-  views['rear-supports'].target = corners?.rear_target_m;
+  views['rear-supports'].target = corners && data?.undercarriage?.rear_target_m;
   views['corner-angles'].target = corners?.front_target_m?.map((v,i) => (v+corners.rear_target_m[i])/2);
   views.dancefloor.target = data?.seam_truss?.target_m;
   views.generator.target = data?.generator_hoist?.target_m;

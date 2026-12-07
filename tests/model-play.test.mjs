@@ -62,8 +62,9 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],0);
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#rear-supports'].click();
-  assert.equal(viewer.cameraTarget,'4.7m 0.55m 0m');
-  assert.equal(web.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(viewer.cameraTarget,'4.5m 0.4m 0m');
+  for (const part of [angle, rail, engine]) assert.equal(part.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#dancefloor'].click();
   assert.equal(viewer.cameraTarget,'-0.7m 3.4m 0m');
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
