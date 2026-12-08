@@ -141,7 +141,9 @@ function ready() {
     folded: /_folded_/.test(material.name), event: /_event_/.test(material.name),
     stepwell: /^Workshop_bus_(Chassis_|Entry_(rubber|aluminum)$)/.test(material.name),
     underbody: /^Workshop_bus_(Chassis|Bay|Wheel|Engine)_/.test(material.name),
-    donor: material.name.startsWith('Workshop_bus_'), sheet: material.name.startsWith('Panel_'), hidden: false
+    donor: material.name.startsWith('Workshop_bus_'), sheet: material.name.startsWith('Panel_'),
+    // The exported GLB starts with its folded meshes masked out.
+    hidden: /_folded_/.test(material.name)
   }));
   for (const [key, view] of Object.entries(views)) view.button.hidden = key !== 'whole' && !view.target;
   status.hidden = true;
