@@ -41,7 +41,15 @@ retired_front = {n['name'] for n,_ in world_meshes(old) if
 retired_corners = {n['name'] for n, _ in world_meshes(old)
                    if n.get('extras', {}).get('floor_role') == 'portal'
                    or n.get('extras', {}).get('field_role') in ('post_shoe', 'sill_seat')}
+permanent = 'rail_station_design' in new.doc['scenes'][new.doc['scene']]['extras']
+old_slides = {n['name'] for n,_ in world_meshes(old) if n.get('extras',{}).get('floor_layer')=='supports'}
 for name,clouds in before.items():
+    if permanent and name in old_slides:
+        assert name not in after
+        continue
+    if permanent and name in ('Continuous side bearer | fixed','Perimeter guard | event','Guard post | event'):
+        assert len(clouds)==len(after[name])
+        continue
     if 'corner_supports' in new.doc['scenes'][new.doc['scene']]['extras'] and name in retired_corners:
         assert name not in after
         continue

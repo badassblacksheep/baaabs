@@ -13,7 +13,10 @@
     "corrugationPitchIn": 3.5
   },
   "rail": {
-    "railTransitionFromRearAxleIn": [-12, 12]
+    "railTransitionFromRearAxleIn": [
+      -12,
+      12
+    ]
   },
   "cabin": {
     "finishedFloorAboveGroundIn": 44,
@@ -51,6 +54,22 @@
       "hdxFrameGroup26Page19": "https://static.nhtsa.gov/odi/tsbs/2012/MC-10140951-9999.pdf#page=19",
       "comparableHdxHookOptionsPage3": "https://www.thomasbusonline.com/Seats/220000/220732.pdf#page=3",
       "asBuiltPartsLookup": "https://www.thomasbusonline.com/mytbb/help/Portal_Help_Documentation.htm"
+    },
+    "endHardwareSurvey": {
+      "reported": "2026-12-07",
+      "rearSideInsetIn": 2.5,
+      "rearInsideFaceGapIn": 1.5,
+      "ownerObservation": "Front hooks hang from two separate boxes. The rear hooks hang beneath a forward-opening channel. Its flanges fit inside the chassis rail channels and are bolted in. Both offsets are approximate.",
+      "illustrative": {
+        "rearFlangeProjectionIn": 4.5,
+        "frontBoxLengthIn": 7,
+        "frontBoxHeightIn": 4,
+        "frontBoxWallIn": 0.25,
+        "frontBoxInsetIn": 1,
+        "rearSeatWidthIn": 3
+      },
+      "fitBasis": "The bumper inside face is the inboard face of the existing modeled bumper body. The front boxes, pin positions, rail-tip overlap, channel thickness and vertical registration remain estimates.",
+      "supersedes": "The center offsets and front-channel interpretation in the earlier photograph-based recipe are retained for Rev 15 reproducibility."
     }
   },
   "basis": {

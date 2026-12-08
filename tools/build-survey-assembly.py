@@ -212,6 +212,7 @@ if __name__ == '__main__':
     parser.add_argument('--corners12', action='store_true', help='Reproduce the Rev 12 aft crowns')
     parser.add_argument('--portal14', action='store_true', help='Reproduce the setback front portal and its rear sill')
     parser.add_argument('--frame13', action='store_true', help='Reproduce the preceding front portal and seam trusses')
+    parser.add_argument('--corners15', action='store_true', help='Reproduce the four independent Rev 15 corner pickups')
     args = parser.parse_args()
     aft = not (args.field10 or args.shell11)
     model = Model(args.source)
@@ -223,6 +224,8 @@ if __name__ == '__main__':
     install_folding_floor(model, donor_datums(model.doc)[0], aft, clips=args.corners12, seam_truss=active)
     install_field_fit(model)
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
+    if args.corners15:
+        release = json.loads((ROOT/'site/structural/corner-15/release.json').read_text())
     if args.portal14:
         release = json.loads((ROOT/'site/structural/front-14/release.json').read_text())
     if args.frame13:
@@ -266,5 +269,9 @@ if __name__ == '__main__':
             install_corner_angles(model, release['cornerSupports'])
             model.doc['asset']['extras'].update(structural_iteration=release['revision'], structural_geometry=release['cornerSupports'],
                                              rear_roof_frame_method='Four corner pickups and R1–R8 seam feet')
+        if path := release.get('permanentDeck'):
+            from rail_station16 import install_rail_station
+            install_rail_station(model, path, underbody['undercarriage'])
+            model.doc['asset']['extras'].update(structural_geometry=path, rear_roof_frame_method='Rectangular posts, continuous side trusses and row-three bearer')
     apply_panel_skin(model, ACTIVE_SKIN if active else ROOT/'reference/panels'/('field10-skin.json' if args.field10 else 'field11-skin.json'))
     model.save(args.destination or MODELS / release['glb'])

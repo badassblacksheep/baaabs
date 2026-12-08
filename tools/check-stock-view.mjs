@@ -119,6 +119,19 @@ try {
   await cdp('Network.setBlockedURLs', {urls:[]});
   await cdp('Page.navigate', {url:modelUrl});
   await until("document.querySelector('#earl')?.loaded", 'the vehicle GLB', 90);
+  await until("!document.querySelector('#driving').hidden", 'the driving-deck view', 15);
+  const poses = await evaluate(`(() => {
+    const viewer = document.querySelector('#earl');
+    const plywood = pose => viewer.model.materials.find(m => m.isLoaded && m.name.endsWith('_'+pose+'_plywood'));
+    const result = [];
+    for (const view of ['driving','dancefloor']) {
+      document.getElementById(view).click();
+      result.push(...['event','folded'].map(pose => plywood(pose).pbrMetallicRoughness.baseColorFactor[3]));
+    }
+    document.getElementById('whole').click();
+    return result;
+  })()`);
+  assert.deepEqual(poses, [0,1,1,0], 'Both wing surfaces must switch with the selected deck pose');
   const count = await evaluate(`(() => {
     const v = document.querySelector('#earl');
     function slot(o, key) {

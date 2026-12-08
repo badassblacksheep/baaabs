@@ -1,0 +1,14 @@
+{
+  "revision": "15",
+  "assetVersion": "rev15-corner-supports-1",
+  "glb": "baaabs-earl-iteration15.glb",
+  "blend": "baaabs-earl-iteration15.blend",
+  "survey": "survey-results/measurements.json",
+  "fieldFit": "structural/field-10/design.json",
+  "floor": "structural/corners-12/design.json",
+  "body": "structural/skirt-13/design.json",
+  "frame": "structural/seam-truss/design.json",
+  "passengerCabin": "model/passenger-cabin.json",
+  "frontPortal": "structural/front-14/design.json",
+  "cornerSupports": "structural/corner-15/design.json"
+}

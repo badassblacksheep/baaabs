@@ -1,6 +1,6 @@
-import {slot} from '../../assets/model-viewer-scene.mjs?v=rev15-corner-supports-1';
+import {slot} from '../../assets/model-viewer-scene.mjs?v=rev16-permanent-deck-1';
 
-import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev15-corner-supports-1';
+import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev16-permanent-deck-1';
 
 const sheet = new Set(spec.bodyMaterials);
 const photograph = spec.photoMaterial;

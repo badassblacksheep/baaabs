@@ -201,4 +201,8 @@ Use the archived Rev 14 release and its frontPortal recipe for the setback porta
 
 ## Rev 15 corner uprights
 
-The active dancefloor has four independent corner angles and their proposed rail-web pickups. Use the cornerSupports recipe in the active vehicle release. Keep the factory mirrors, the open rear engine corridor, and the sixteen R1–R8 roof feet. Rebuild the archived Rev 14 assembly with --portal14. Run check-corner-supports.py, check-corner-road.py and study-corner-angles.py against the exported meshes when changing the active fit. The current load and clearance limits are documented in site/structural/iteration-15.html.
+The archived Rev 15 dancefloor has four independent corner angles and their proposed rail-web pickups. Use the cornerSupports recipe in the active vehicle release. Keep the factory mirrors, the open rear engine corridor, and the sixteen R1–R8 roof feet. Rebuild the archived Rev 14 assembly with --portal14. Run check-corner-supports.py, check-corner-road.py and study-corner-angles.py against the exported meshes when changing the active fit. The current load and clearance limits are documented in site/structural/iteration-15.html.
+
+## Rev 16 permanent roof deck
+
+The current release uses the permanentDeck recipe. Match the corner angles and straight pink lower chords in plan. Keep the surveyed R1–R8 feet and the cabin bearer behind row three. The front recovery boxes and rear channel are donor parts. The front crossmember, rear end seats, hinges and swing-down stays are conceptual additions. Frame and occupied-use capacities are open. See site/structural/iteration-16.html. Use --corners15 for the archived fit.

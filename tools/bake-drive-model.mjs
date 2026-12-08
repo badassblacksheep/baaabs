@@ -18,7 +18,7 @@ function bakeVehicle(data){
   const model=new Geometry(), outlets=[];
   function visit(id,parents){
     const n=doc.nodes[id], chain=[n,...parents];
-    if(n.extras?.floor_pose==='folded')return; // The playa vehicle carries the deployed floor.
+    if(n.extras?.floor_pose===(doc.scenes[doc.scene].extras?.rail_station_design?'event':'folded'))return;
     for(const prim of doc.meshes[n.mesh]?.primitives||[]){
       const eye=/^Eye_([LR])_Hypnotoad_frame_00$/.exec(n.name);
       if(n.extras?.component==='review_volume')continue;

@@ -1,6 +1,6 @@
-import {spec as finish, bodyColor, rimColor, photoMask} from '../../model/paint/coating.mjs?v=rev15-corner-supports-1';
-import {loadDonorPhoto} from '../donor-photo.mjs?v=rev15-corner-supports-1';
-import {loadPanelSkin, panelFragment, panelShader} from '../panel-skin.mjs?v=rev15-corner-supports-1';
+import {spec as finish, bodyColor, rimColor, photoMask} from '../../model/paint/coating.mjs?v=rev16-permanent-deck-1';
+import {loadDonorPhoto} from '../donor-photo.mjs?v=rev16-permanent-deck-1';
+import {loadPanelSkin, panelFragment, panelShader} from '../panel-skin.mjs?v=rev16-permanent-deck-1';
 
 const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');
