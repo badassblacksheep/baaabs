@@ -16,7 +16,7 @@ from survey_deck import mesh_bounds, set_matrix
 from survey_fit import ROOT
 
 
-def install_rail_station(model, path, underbody):
+def install_rail_station(model, path, underbody, end_connections=None):
     cfg = json.loads((ROOT/'site'/path).read_text())
     doc = model.doc
     scene = doc['scenes'][doc['scene']]
@@ -58,7 +58,8 @@ def install_rail_station(model, path, underbody):
     parts = []
     def add(name, verts, faces, mat, role, **meta):
         is_donor = role=='donor'
-        title = ('Bus__' if is_donor else 'Rev 16 | ')+name
+        revision = meta.pop('revision', 16)
+        title = ('Bus__' if is_donor else f'Rev {revision} | ')+name
         metadata = (dict(underbody_role='end hardware') if is_donor else
                     dict(floor_layer='corner supports',floor_pose='fixed',component='deckframe',floor_role=role))
         pose = meta.pop('pose', 'fixed')
@@ -125,6 +126,28 @@ def install_rail_station(model, path, underbody):
     beam_top = limits('Continuous side bearer | fixed')[0,1]
     cap_y = beam_top-rect['upperSeatThicknessIn']
     corner_info = {}
+    if end_connections:
+        from bumper_returns17 import install_returns
+        settings = json.loads((ROOT/'site'/end_connections).read_text())
+        rear_wall = underbody['rear']['wallIn']
+        rear_node = next(nodes[i] for i in donor['children'] if nodes[i]['name']=='Bus__Rear End channel')
+        rear = (mesh_bounds(model,rear_node,np.eye(4))-origin)/INCH
+        bases,targets = install_returns(settings,limits,solid,rect,ends,rear,rear_wall,lime16,teal16)
+        info['bumper_returns'] = {end+'_target_m':(origin+np.asarray(point)*INCH).tolist()
+                                  for end,point in targets.items()}
+        info['end_connection_design'] = end_connections
+        # Give the original bumper surfaces their own display slots for cutaways.
+        slots = {}
+        for end in ('Front','Rear'):
+            for suffix in (' bumper',' bumper cap'):
+                node,_ = source['Bus__'+end+suffix]
+                for prim in doc['meshes'][node['mesh']]['primitives']:
+                    old = prim['material']
+                    if old not in slots:
+                        slots[old] = len(doc['materials'])
+                        mat = doc['materials'][old]
+                        doc['materials'].append(dict(mat,name='Workshop_bus_Bumper_'+mat['name']))
+                    prim['material'] = slots[old]
     for end,x in ends.items():
         direction = 1 if end=='front' else -1
         xc = x+direction*leg/2
@@ -134,7 +157,9 @@ def install_rail_station(model, path, underbody):
         base = bottom + (beam['depthIn'] if end=='front' else rect['upperSeatThicknessIn'])
         root_x = beam['frontWebStationIn']
         cheek_r = beam['frontCheekRadiusIn']
-        if end=='front':
+        if end_connections:
+            base = bases[end]
+        elif end=='front':
             box('front transverse beam',xa,xb,bottom,base,-rad,rad,lime16,'front crossmember',end=end)
         for side,sign in [('driver',1),('passenger',-1)]:
             tag = end+' '+side
@@ -142,7 +167,7 @@ def install_rail_station(model, path, underbody):
             rail = limits('Bus__'+end.title()+' chassis section '+side)
             web = max(sign*rail[:,2]) if end=='front' else min(sign*rail[:,2]) + 0.25
             rail_y=rail[:,1].mean()
-            if end=='rear':
+            if end=='rear' and not end_connections:
                 pickup = underbody['endHardwareSurvey']['illustrative']['rearSeatWidthIn']
                 box(tag+' rear channel seat',rear_web-underbody['endHardwareSurvey']['illustrative']['rearFlangeProjectionIn'],
                     xb,bottom,base,sign*(rad-pickup),sign*rad,teal16,'rear channel seat',**meta)
@@ -157,7 +182,7 @@ def install_rail_station(model, path, underbody):
             box(tag+' upper seat',xa,xb,cap_y,beam_top,sign*min(inner,rad-leg),sign*max(outer,rad),teal16,'upper bearer seat',**meta)
             # A single swept side plate takes the place of the old five-piece return.
             # Its foot reaches under the bumper after the plate drops below the bumper skin.
-            if end=='rear': continue
+            if end=='rear' or end_connections: continue
             h=beam['plateZoneHeightIn']/2
             w=beam['plateZoneLengthIn']/2
             bumper = limits('Bus__Front bumper')
@@ -223,5 +248,7 @@ def install_rail_station(model, path, underbody):
     install_wing_hardware(model, cfg['wingHardware'], origin, solid, cy,
                           rad-leg/2, pink16, lime16, teal16)
     info['Deck concept']='Rev 16 · rectangular corner angles, continuous lower chords and one cabin station behind row 3.'
+    if end_connections:
+        info['Deck concept'] = 'Rev 17 · boxed chassis pickups and under-bumper returns at all four corner angles.'
     info['rail_station_design']=path
     scene['nodes'].append(group(dict(name='Rev 16 | rectangular chassis-supported deck',children=parts)))

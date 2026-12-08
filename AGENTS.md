@@ -206,3 +206,7 @@ The archived Rev 15 dancefloor has four independent corner angles and their prop
 ## Rev 16 permanent roof deck
 
 The current release uses the permanentDeck recipe. Match the corner angles and straight pink lower chords in plan. Keep the surveyed R1–R8 feet and the cabin bearer behind row three. The front recovery boxes and rear channel are donor parts. The front crossmember, rear end seats, hinges and swing-down stays are conceptual additions. Frame and occupied-use capacities are open. See site/structural/iteration-16.html. Use --corners15 for the archived fit.
+
+## Rev 17 chassis connections
+
+The endConnections recipe adds the rail web plates, rear channel doublers and boxed under-bumper returns to the permanent deck. Reproduce the preceding assembly with --deck16. Run check-bumper-returns.py and check-permanent-deck.py on the exported GLB. The sections and their static fit are documented in site/structural/iteration-17.html.

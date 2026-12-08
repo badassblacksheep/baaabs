@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev16-permanent-deck-1';
+import {openingControls} from './openings.mjs?v=rev17-chassis-returns-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev16-permanent-deck-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev16-permanent-deck-1';
+import {earlFinish} from './paint/finish.mjs?v=rev17-chassis-returns-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev17-chassis-returns-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -30,7 +30,8 @@ const views = {
   underbody: {underside: true, button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
   'corner-angles': {button: document.querySelector('#corner-angles'), orbit: '-33deg 74deg 15.2m', fov: '37deg'},
-  'rear-supports': {button: document.querySelector('#rear-supports'), orbit: '64deg 97deg 4.1m', fov: '44deg'},
+  'front-supports': {pickup: true, button: document.querySelector('#front-supports'), orbit: '-53deg 103deg 3m', fov: '40deg'},
+  'rear-supports': {pickup: true, button: document.querySelector('#rear-supports'), orbit: '52deg 103deg 2.8m', fov: '44deg'},
   'front-portal': {frame: true,button: document.querySelector('#front-portal'), orbit: '-143deg 81deg 6.5m', fov: '38deg'},
   dancefloor: {frame: true,button: document.querySelector('#dancefloor'), orbit: '-19deg 70deg 16m', fov: '36deg'},
   driving: {frame: true, button: document.querySelector('#driving'), orbit: '26deg 76deg 16m', fov: '36deg'},
@@ -61,7 +62,7 @@ function selectView(id) {
   for (const entry of materials) {
     let hide = false;
     if (id === 'corner-angles' || id === 'cabin-bearer') hide = !entry.cornerStudy;
-    else if (id === 'rear-supports') hide = !(entry.cornerStudy || entry.underbody);
+    else if (view.pickup) hide = !(entry.cornerStudy || entry.underbody || entry.bumper);
     else if (view.frame) hide = !entry.frameStudy;
     else if (id === 'stepwell') hide = !entry.stepwell;
     else if (view.underside) hide = !entry.underbody;
@@ -69,11 +70,13 @@ function selectView(id) {
     else if (id !== 'whole') hide = entry.sheet;
     if (entry.folded && id !== 'driving') hide = true;
     if (entry.event && id === 'driving') hide = true;
-    if (hide === entry.hidden) continue;
+    const ghost = Boolean(view.pickup && entry.bumper);
+    if (hide === entry.hidden && ghost === Boolean(entry.ghost)) continue;
     const {material, color, mode} = entry;
-    material.setAlphaMode(hide ? 'BLEND' : entry.folded ? 'OPAQUE' : mode);
-    material.pbrMetallicRoughness.setBaseColorFactor(hide ? [...color.slice(0, 3), 0] : entry.folded ? [...color.slice(0, 3), 1] : color);
+    material.setAlphaMode(hide || ghost ? 'BLEND' : entry.folded ? 'OPAQUE' : mode);
+    material.pbrMetallicRoughness.setBaseColorFactor(hide ? [...color.slice(0, 3), 0] : ghost ? [...color.slice(0, 3), .2] : entry.folded ? [...color.slice(0, 3), 1] : color);
     entry.hidden = hide;
+    entry.ghost = ghost;
   }
   openings?.view(id);
   paintButton.hidden = id !== 'earl';
@@ -122,7 +125,8 @@ function ready() {
   views.rack.target = data?.sub_rack?.target_m;
   views['front-portal'].target = data?.corner_supports?.front_target_m ?? data?.front_portal?.target_m;
   const corners = data?.corner_supports;
-  views['rear-supports'].target = corners && data?.undercarriage?.rear_target_m;
+  views['front-supports'].target = data?.bumper_returns?.front_target_m;
+  views['rear-supports'].target = data?.bumper_returns?.rear_target_m ?? (corners && data?.undercarriage?.rear_target_m);
   views['corner-angles'].target = corners?.front_target_m?.map((v,i) => (v+corners.rear_target_m[i])/2);
   views.dancefloor.target = data?.seam_truss?.target_m;
   views.driving.target = data?.rail_station_design && views.dancefloor.target;
@@ -136,6 +140,7 @@ function ready() {
   // The booth, mixer and couch are visible in every inspection view.
   materials = viewer.model.materials.filter(m => m.isLoaded && !m.name.startsWith('Workshop_equipment_DJ_')).map(material => ({
     material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
+    bumper: material.name.startsWith('Workshop_bus_Bumper_'),
     cornerStudy: /^(Workshop_bus_(?:Chassis_|Wheel_)|Workshop_deckframe_(?:Corner15|Rail16)_fixed_|Workshop_deckframe_SeamTruss_fixed_hot pink$)/.test(material.name),
     frameStudy: /^(Workshop_bus_|Workshop_(?:deck|deckframe|rails)_(?:Corner15|SeamTruss|Rail16|Rev12)_|Workshop_mounts_Field10_)/.test(material.name),
     folded: /_folded_/.test(material.name), event: /_event_/.test(material.name),

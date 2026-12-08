@@ -33,7 +33,12 @@ def close(actual, expected):
 
 roles = Counter(n.get('extras',{}).get('floor_role') for n,_ in live)
 assert roles['corner angle post']==4 and roles['continuous lower chord']==2
-assert roles['front crossmember']==1 and roles['rear channel seat']==2
+reinforced = 'end_connection_design' in scene
+assert roles['front crossmember']==1
+assert roles['rear channel seat']==(0 if reinforced else 2)
+if reinforced:
+    assert roles['boxed chassis return']==roles['corner foot']==4
+    assert roles['channel web doubler']==roles['rear channel saddle']==2
 assert roles['wing hinge']==roles['brace bolt']==roles['brace anchor']==roles['travel keeper']==12
 assert roles['swing bar']==24 and roles['slide arm']==roles['receiver wall']==0
 assert 'Bus__Front End channel' not in items
@@ -58,9 +63,34 @@ for side,sgn in [('driver',1),('passenger',-1)]:
     close(posts[0][0,0],-rect['frontBeyondBumperIn'])
     close(posts[1][1,0],bumper[1,0]+rect['rearBeyondBumperIn'])
     close(chord[:,0],np.array([posts[0][0,0]+rect['angleWallIn'],posts[1][1,0]-rect['angleWallIn']]))
-    close(posts[0][0,1],bounds('Rev 16 | front transverse beam')[1,1])
-    seat = bounds('Rev 16 | rear '+side+' rear channel seat')
-    close(posts[1][0,1],seat[1,1]);close(seat[0,1],rear[1,1])
+    if reinforced:
+        for end,post in zip(('front','rear'),posts):
+            foot = bounds(f'Rev 17 | {end} {side} angle foot')
+            knee = bounds(f'Rev 17 | {end} {side} boxed return')
+            skin = bounds('Bus__'+end.title()+' bumper')
+            close(post[0,1],foot[1,1])
+            assert np.all(foot[0,[0,2]] <= post[0,[0,2]]+.001)
+            assert np.all(foot[1,[0,2]] >= post[1,[0,2]]-.001)
+            close(foot[0,1],skin[0,1]-1)
+            close(knee[0,1],skin[0,1]-5)
+            if end=='front':
+                cross = bounds('Rev 17 | front transverse beam')
+                plate = bounds(f'Rev 17 | front {side} rail web plate')
+                close(foot[0,1],cross[1,1])
+                close(knee[0,0],cross[1,0])
+                close(min(sgn*knee[:,2]),max(sgn*plate[:,2]))
+                close(min(sgn*plate[:,2]),max(sgn*bounds('Bus__Front chassis section '+side)[:,2]))
+            else:
+                saddle = bounds(f'Rev 17 | rear {side} channel saddle')
+                close(knee[1,1],saddle[0,1])
+                close(knee[1,0],foot[1,0])
+                close(saddle[:,1],rear[:,1]+np.array([-.75,.75]))
+                assert max(sgn*knee[:,2])<=max(sgn*rear[:,2])
+                assert min(sgn*knee[:,2])>40
+    else:
+        close(posts[0][0,1],bounds('Rev 16 | front transverse beam')[1,1])
+        seat = bounds('Rev 16 | rear '+side+' rear channel seat')
+        close(posts[1][0,1],seat[1,1]);close(seat[0,1],rear[1,1])
     for title in ('Front','Rear'):
         part = 'Bus__'+title+' Tow hook '+side
         support = bounds('Bus__Front recovery box '+side) if title=='Front' else rear

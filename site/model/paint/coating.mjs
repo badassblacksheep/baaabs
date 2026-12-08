@@ -1,4 +1,4 @@
-import spec from './earl-finish.json?v=rev16-permanent-deck-1' with {type:'json'};
+import spec from './earl-finish.json?v=rev17-chassis-returns-1' with {type:'json'};
 
 export {spec};
 const linear = byte => {
