@@ -141,7 +141,13 @@ def install_rail_station(model, path, underbody, end_connections=None):
         for end in ('Front','Rear'):
             for suffix in (' bumper',' bumper cap'):
                 node,_ = source['Bus__'+end+suffix]
-                for prim in doc['meshes'][node['mesh']]['primitives']:
+                original = node['mesh']
+                node.setdefault('extras', {}).setdefault('exterior_source_mesh', original)
+                mesh = doc['meshes'][original]
+                display = dict(mesh,primitives=[dict(prim) for prim in mesh['primitives']])
+                node['mesh'] = len(doc['meshes'])
+                doc['meshes'].append(display)
+                for prim in display['primitives']:
                     old = prim['material']
                     if old not in slots:
                         slots[old] = len(doc['materials'])
