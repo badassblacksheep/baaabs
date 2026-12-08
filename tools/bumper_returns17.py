@@ -23,7 +23,7 @@ def boxed_knee(outline, z0, z1, wall):
     return faces
 
 
-def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, teal):
+def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, teal, tube_radius=None):
     p, b, k, pickup = (cfg[key] for key in ('frontPlate','frontBeam','returns','rearPickup'))
     rad, leg = rect['postOutsideRadiusIn'], rect['angleLegIn']
     center = rad-leg/2
@@ -85,11 +85,27 @@ def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, te
                 r0 = shoe_in
                 rise_a,rise_b = channel_front+.12,channel_back-pickup['kneeSetbackFromWeb']
                 toe = post_x+leg/2+.75
-                outline = [(toe,low),(rise_a,low),(rise_a,bottom-t),(rise_b,bottom-t),
-                           (rise_b,16),(rise_b+1.25,top),(toe,top)]
+                if tube_radius is not None:
+                    # Keep the original outboard drop clear of the cooler. A short
+                    # transverse box at its toe carries the foot to the new post line.
+                    joint_x = post_x-leg/2-.5
+                    rmin = tube_radius-k['width']/2
+                    wall = k['wall']
+                    box_toe = plate(joint_x,toe,low,low+wall,rmin,shoe_out)
+                    box_toe += plate(joint_x,toe,top-wall,top,rmin,shoe_out)
+                    box_toe += plate(joint_x,joint_x+wall,low+wall,top-wall,rmin,shoe_out)
+                    box_toe += plate(toe-wall,toe,low+wall,top-wall,rmin,shoe_out)
+                    part('transverse toe',box_toe,teal,'boxed toe')
+                else:
+                    joint_x = toe
+                outline = [(joint_x,low),(rise_a,low),(rise_a,bottom-t),(rise_b,bottom-t),
+                           (rise_b,16),(rise_b+1.25,top),(joint_x,top)]
                 seat_front,seat_back = post_x-leg/2-.25,toe
             z0,z1 = sorted((sign*r0,sign*(r0+k['width'])))
             part('boxed return',boxed_knee(outline,z0,z1,k['wall']),teal,'boxed chassis return')
-            part('angle foot',plate(seat_front,seat_back,top,seat_y,shoe_in,shoe_out),lime,'corner foot')
+            foot_center = center if tube_radius is None else tube_radius
+            part('angle foot' if tube_radius is None else 'tube foot',
+                 plate(seat_front,seat_back,top,seat_y,foot_center-k['width']/2,foot_center+k['width']/2),
+                 lime,'corner foot')
         targets[end] = [post_x, (low+rear[1,1])/2, 15 if nose else 24]
     return base,targets

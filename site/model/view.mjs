@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev17-chassis-returns-1';
+import {openingControls} from './openings.mjs?v=rev18-cabin-stations-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev17-chassis-returns-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev17-chassis-returns-1';
+import {earlFinish} from './paint/finish.mjs?v=rev18-cabin-stations-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev18-cabin-stations-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -35,7 +35,7 @@ const views = {
   'front-portal': {frame: true,button: document.querySelector('#front-portal'), orbit: '-143deg 81deg 6.5m', fov: '38deg'},
   dancefloor: {frame: true,button: document.querySelector('#dancefloor'), orbit: '-19deg 70deg 16m', fov: '36deg'},
   driving: {frame: true, button: document.querySelector('#driving'), orbit: '26deg 76deg 16m', fov: '36deg'},
-  'cabin-bearer': {button: document.querySelector('#cabin-bearer'), orbit: '58deg 79deg 4.8m', fov: '44deg'},
+  'cabin-bearer': {button: document.querySelector('#cabin-bearer'), orbit: '-27deg 75deg 6.4m', fov: '44deg'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
 };
 let materials = [];

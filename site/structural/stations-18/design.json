@@ -1,0 +1,10 @@
+{
+  "revision": 18,
+  "units": "inches",
+  "cornerTube": {"outside": 2, "nominalWall": 0.1875, "outsideCornerRadius": 0.375,
+                 "centerRadius": 39.125, "frontCenterAheadOfBumper": 2.125, "rearCenterBehindBumper": 4.5},
+  "cabin": {"forwardUpperNode": 3, "aftJoist": 12, "shape": "W4×13",
+            "depth": 4.16, "flangeWidth": 4.06, "flange": 0.345, "web": 0.28,
+            "shoeLength": 6, "shoeWidth": 5, "plate": 0.5, "bearingRiser": 0.25},
+  "basis": "Nominal steel geometry for vehicle fit and load-distribution comparison. No connection or occupancy rating."
+}

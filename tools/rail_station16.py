@@ -16,7 +16,7 @@ from survey_deck import mesh_bounds, set_matrix
 from survey_fit import ROOT
 
 
-def install_rail_station(model, path, underbody, end_connections=None):
+def install_rail_station(model, path, underbody, end_connections=None, station_path=None):
     cfg = json.loads((ROOT/'site'/path).read_text())
     doc = model.doc
     scene = doc['scenes'][doc['scene']]
@@ -126,13 +126,23 @@ def install_rail_station(model, path, underbody, end_connections=None):
     beam_top = limits('Continuous side bearer | fixed')[0,1]
     cap_y = beam_top-rect['upperSeatThicknessIn']
     corner_info = {}
+    stations = json.loads((ROOT/'site'/station_path).read_text()) if station_path else None
+    wing_radius = rad-leg/2
+    if stations:
+        from cabin_stations18 import corner_tube, install_cabin_stations
+        tube = stations['cornerTube']
+        leg = tube['outside']
+        rad = tube['centerRadius']+leg/2
+        ends = {'front':-tube['frontCenterAheadOfBumper']-leg/2,
+                'rear':span+tube['rearCenterBehindBumper']+leg/2}
+
     if end_connections:
         from bumper_returns17 import install_returns
         settings = json.loads((ROOT/'site'/end_connections).read_text())
         rear_wall = underbody['rear']['wallIn']
         rear_node = next(nodes[i] for i in donor['children'] if nodes[i]['name']=='Bus__Rear End channel')
         rear = (mesh_bounds(model,rear_node,np.eye(4))-origin)/INCH
-        bases,targets = install_returns(settings,limits,solid,rect,ends,rear,rear_wall,lime16,teal16)
+        bases,targets = install_returns(settings,limits,solid,rect,ends,rear,rear_wall,lime16,teal16, tube['centerRadius'] if stations else None)
         info['bumper_returns'] = {end+'_target_m':(origin+np.asarray(point)*INCH).tolist()
                                   for end,point in targets.items()}
         info['end_connection_design'] = end_connections
@@ -177,15 +187,21 @@ def install_rail_station(model, path, underbody, end_connections=None):
                 pickup = underbody['endHardwareSurvey']['illustrative']['rearSeatWidthIn']
                 box(tag+' rear channel seat',rear_web-underbody['endHardwareSurvey']['illustrative']['rearFlangeProjectionIn'],
                     xb,bottom,base,sign*(rad-pickup),sign*rad,teal16,'rear channel seat',**meta)
-            outline=[(0,rad),(leg,rad),(leg,rad-t),(t,rad-t),(t,rad-leg),(0,rad-leg)]
-            if end=='front':
-                # Put the longitudinal flange inboard of the driver's sightline.
-                outline = [(u,2*rad-leg-r) for u,r in outline]
-            vs,fs=_prism([[x+direction*u,base,sign*r] for u,r in outline],cap_y-base)
-            add(tag+' corner angle',vs,fs,pink16,'corner angle post',**meta)
+            if stations:
+                solid(tag+' corner tube',corner_tube(xc,sign*tube['centerRadius'],base,cap_y,tube),
+                      pink16,'corner tube post',revision=18,**meta)
+            else:
+                outline=[(0,rad),(leg,rad),(leg,rad-t),(t,rad-t),(t,rad-leg),(0,rad-leg)]
+                if end=='front':
+                    # Put the longitudinal flange inboard of the driver's sightline.
+                    outline = [(u,2*rad-leg-r) for u,r in outline]
+                vs,fs=_prism([[x+direction*u,base,sign*r] for u,r in outline],cap_y-base)
+                add(tag+' corner angle',vs,fs,pink16,'corner angle post',**meta)
             outer = max(abs(limits('Continuous side bearer | fixed')[:,2]))
             inner = min(abs(limits('Continuous side bearer | fixed')[:,2]))
-            box(tag+' upper seat',xa,xb,cap_y,beam_top,sign*min(inner,rad-leg),sign*max(outer,rad),teal16,'upper bearer seat',**meta)
+            # Pick up the end girder behind the rear post's short local overhang.
+            seat_start = min(xa,deck[1,0]-leg) if stations and end=='rear' else xa
+            box(tag+' upper seat',seat_start,xb,cap_y,beam_top,sign*min(inner,rad-leg),sign*max(outer,rad),teal16,'upper bearer seat',**meta)
             # A single swept side plate takes the place of the old five-piece return.
             # Its foot reaches under the bumper after the plate drops below the bumper skin.
             if end=='rear' or end_connections: continue
@@ -206,27 +222,35 @@ def install_rail_station(model, path, underbody, end_connections=None):
     # Square posts straddle the aisle. Top shoes span each rail head as a bearing
     # envelope; attachment, uplift, side restraint and local rail checks remain open.
     upper_nodes=info['seam_truss']['upper_nodes_world_x_m']
-    i,j=cabin['betweenSeams']
-    if j!=i+1: raise ValueError('Choose adjacent roof seams')
-    sx=(upper_nodes[i]-nose)/INCH
-    seats=[limits('Bus__'+s+' row 3 seat')[1,0] for s in ('Driver','Curb')]
-    furniture=min(limits(n)[0,0] for n in ('DJ lounge / couch','DJ booth / console'))
-    dx=cabin['bearerForeAftIn']/2
-    post=cabin['postEnvelopeIn']/2
-    if sx-max(dx,post)<=max(seats) or sx+max(dx,post)>=furniture:
-        raise ValueError('Cabin station no longer fits behind row 3')
-    by=beam_top-cabin['bearerDepthIn']
-    deck_edge=abs(limits('Continuous side bearer | fixed')[:,2]).mean()
-    box('row 3 transverse deck bearer',sx-dx,sx+dx,by,beam_top,-deck_edge,deck_edge,lime16,'cabin header')
-    for side in ('driver','passenger'):
-        r=limits('Bus__Front chassis section '+side)
-        z=r[:,2].mean()
-        shoe=r[1,1]+cabin['shoeThicknessIn']
-        d=cabin['shoeForeAftIn']/2
-        box('row 3 '+side+' rail shoe',sx-d,sx+d,r[1,1],shoe,r[0,2],r[1,2],teal16,'cabin shoe',side=side)
-        box('row 3 '+side+' column',sx-post,sx+post,shoe,by,z-post,z+post,pink16,'cabin post',side=side)
-    corner_info['cabin_target_m']=(origin+np.array([sx,87,0])*INCH).tolist()
-    corner_info['cabin_station_in']=float(sx)
+    if stations:
+        xx = install_cabin_stations(stations['cabin'],limits,solid,upper_nodes,nose,beam_top,
+                                    (pink16,lime16,teal16))
+        corner_info['cabin_station_in'] = xx[0]
+        corner_info['cabin_stations_in'] = xx
+        corner_info['cabin_target_m'] = (origin+np.array([np.mean(xx),92,0])*INCH).tolist()
+        info['cabin_station_design'] = station_path
+    else:
+        i,j=cabin['betweenSeams']
+        if j!=i+1: raise ValueError('Choose adjacent roof seams')
+        sx=(upper_nodes[i]-nose)/INCH
+        seats=[limits('Bus__'+s+' row 3 seat')[1,0] for s in ('Driver','Curb')]
+        furniture=min(limits(n)[0,0] for n in ('DJ lounge / couch','DJ booth / console'))
+        dx=cabin['bearerForeAftIn']/2
+        post=cabin['postEnvelopeIn']/2
+        if sx-max(dx,post)<=max(seats) or sx+max(dx,post)>=furniture:
+            raise ValueError('Cabin station no longer fits behind row 3')
+        by=beam_top-cabin['bearerDepthIn']
+        deck_edge=abs(limits('Continuous side bearer | fixed')[:,2]).mean()
+        box('row 3 transverse deck bearer',sx-dx,sx+dx,by,beam_top,-deck_edge,deck_edge,lime16,'cabin header')
+        for side in ('driver','passenger'):
+            r=limits('Bus__Front chassis section '+side)
+            z=r[:,2].mean()
+            shoe=r[1,1]+cabin['shoeThicknessIn']
+            d=cabin['shoeForeAftIn']/2
+            box('row 3 '+side+' rail shoe',sx-d,sx+d,r[1,1],shoe,r[0,2],r[1,2],teal16,'cabin shoe',side=side)
+            box('row 3 '+side+' column',sx-post,sx+post,shoe,by,z-post,z+post,pink16,'cabin post',side=side)
+        corner_info['cabin_target_m']=(origin+np.array([sx,87,0])*INCH).tolist()
+        corner_info['cabin_station_in']=float(sx)
     info['corner_supports']=corner_info
     truss_root=nodes[by_name['R1–R8 | longitudinal side trusses']]
     # Replace the inset lower chords. Keep the measured curved feet and the
@@ -239,7 +263,8 @@ def install_rail_station(model, path, underbody, end_connections=None):
         seats=[limits(f'{side} R{k} bearing seat') for k in range(1,9)]
         low=max(s[1,1] for s in seats)+arm_depth
         cy=low+cd/2
-        x0,x1=ends['front']+t,ends['rear']-t
+        inset = leg if stations else t
+        x0,x1=ends['front']+inset,ends['rear']-inset
         box(side+' straight pink lower chord',x0,x1,low,low+cd,z-cw/2,z+cw/2,pink16,'continuous lower chord',side=side)
         for k,seat in enumerate(seats,1):
             sx0,sz=seat.mean(axis=0)[[0,2]]
@@ -252,9 +277,11 @@ def install_rail_station(model, path, underbody, end_connections=None):
                 b=world[:3,3]+world[:3,0]/2
                 set_matrix(node,member_transform(a,b,cw*INCH))
     install_wing_hardware(model, cfg['wingHardware'], origin, solid, cy,
-                          rad-leg/2, pink16, lime16, teal16)
+                          wing_radius, pink16, lime16, teal16, anchor_radius=rad-leg/2)
     info['Deck concept']='Rev 16 · rectangular corner angles, continuous lower chords and one cabin station behind row 3.'
     if end_connections:
         info['Deck concept'] = 'Rev 17 · boxed chassis pickups and under-bumper returns at all four corner angles.'
+    if stations:
+        info['Deck concept'] = 'Rev 18 · four square HSS corner posts and two rail-supported wide-flange cabin stations.'
     info['rail_station_design']=path
     scene['nodes'].append(group(dict(name='Rev 16 | rectangular chassis-supported deck',children=parts)))

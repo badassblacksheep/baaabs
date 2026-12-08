@@ -10,7 +10,9 @@ from seam_truss import member_transform
 from survey_deck import mesh_bounds
 
 
-def install_wing_hardware(model, cfg, origin, solid, chord_height, chord_radius, pink, lime, teal):
+def install_wing_hardware(model, cfg, origin, solid, chord_height, chord_radius, pink, lime, teal, anchor_radius=None):
+    if anchor_radius is None:
+        anchor_radius = chord_radius
     doc = model.doc
     nodes = doc['nodes']
     # Retire every part of the sliding mechanism, including the fixed sleeve walls.
@@ -106,14 +108,14 @@ def install_wing_hardware(model, cfg, origin, solid, chord_height, chord_radius,
             for s in (-1,1):
                 xx = x+s*(width/2+lug/2)
                 anchor += block(xx-lug/2,xx+lug/2,chord_height-width/2,chord_height+width/2,
-                                *sorted((sign*chord_radius, foot[2]+sign*width/2)))
+                                *sorted((sign*anchor_radius, foot[2]+sign*width/2)))
             emit('lower bolting ears',anchor,teal,'brace anchor')
             emit('deployed bolt',pin(foot,axis_x,width/2+2*lug,pin_r),pink,'brace bolt','event')
             # The folded leaf is positively retained at its free edge. The tab
             # stays on the truss; the keeper is shown inserted in driving trim.
             latch_x = x+inward*third
             catch = np.array([latch_x,folded[0,1]+width,sign*(radius-.25)])
-            tab = bar_faces([latch_x,chord_height,sign*chord_radius],catch,width*.65)
+            tab = bar_faces([latch_x,chord_height,sign*anchor_radius],catch,width*.65)
             emit('travel latch tab',tab,teal,'travel latch tab')
             emit('travel keeper',pin(catch+[0,0,sign*width],np.array([0.,0.,sign]),
                                      width*1.5,pin_r),pink,'travel keeper','folded')

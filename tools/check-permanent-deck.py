@@ -32,7 +32,12 @@ def close(actual, expected):
     np.testing.assert_allclose(actual,expected,rtol=0,atol=.001)
 
 roles = Counter(n.get('extras',{}).get('floor_role') for n,_ in live)
-assert roles['corner angle post']==4 and roles['continuous lower chord']==2
+stations = 'cabin_station_design' in scene
+post_role = 'corner tube post' if stations else 'corner angle post'
+if stations:
+    config18 = json.loads((ROOT/'site'/scene['cabin_station_design']).read_text())
+    tube = config18['cornerTube']
+assert roles[post_role]==4 and roles['continuous lower chord']==2
 reinforced = 'end_connection_design' in scene
 assert roles['front crossmember']==1
 assert roles['rear channel seat']==(0 if reinforced else 2)
@@ -55,17 +60,25 @@ close(strip[0,0],-rect['frontBeyondBumperIn'])
 close(strip[1,0],bounds('Plywood face 1 | fixed')[0,0])
 close(strip[1,1],bounds('Plywood face 1 | fixed')[1,1])
 for side,sgn in [('driver',1),('passenger',-1)]:
-    posts = [bounds('Rev 16 | '+end+' '+side+' corner angle') for end in ('front','rear')]
+    post_suffix = 'corner tube' if stations else 'corner angle'
+    prefix = 'Rev 18 | ' if stations else 'Rev 16 | '
+    posts = [bounds(prefix+end+' '+side+' '+post_suffix) for end in ('front','rear')]
     chord = bounds('Rev 16 | '+side.title()+' straight pink lower chord')
     for post in posts:
         close(post[:,2].mean(),chord[:,2].mean())
-        close(max(sgn*post[:,2]),rect['postOutsideRadiusIn'])
-    close(posts[0][0,0],-rect['frontBeyondBumperIn'])
-    close(posts[1][1,0],bumper[1,0]+rect['rearBeyondBumperIn'])
-    close(chord[:,0],np.array([posts[0][0,0]+rect['angleWallIn'],posts[1][1,0]-rect['angleWallIn']]))
+        close(max(sgn*post[:,2]),tube['centerRadius']+tube['outside']/2 if stations else rect['postOutsideRadiusIn'])
+    if stations:
+        close(posts[0][:,0].mean(),-tube['frontCenterAheadOfBumper'])
+        close(posts[1][:,0].mean(),bumper[1,0]+tube['rearCenterBehindBumper'])
+        close(chord[:,0],[posts[0][1,0],posts[1][0,0]])
+    else:
+        close(posts[0][0,0],-rect['frontBeyondBumperIn'])
+        close(posts[1][1,0],bumper[1,0]+rect['rearBeyondBumperIn'])
+        close(chord[:,0],np.array([posts[0][0,0]+rect['angleWallIn'],posts[1][1,0]-rect['angleWallIn']]))
     if reinforced:
         for end,post in zip(('front','rear'),posts):
-            foot = bounds(f'Rev 17 | {end} {side} angle foot')
+            kind = 'tube' if stations else 'angle'
+            foot = bounds(f'Rev 17 | {end} {side} {kind} foot')
             knee = bounds(f'Rev 17 | {end} {side} boxed return')
             skin = bounds('Bus__'+end.title()+' bumper')
             close(post[0,1],foot[1,1])
@@ -83,7 +96,12 @@ for side,sgn in [('driver',1),('passenger',-1)]:
             else:
                 saddle = bounds(f'Rev 17 | rear {side} channel saddle')
                 close(knee[1,1],saddle[0,1])
-                close(knee[1,0],foot[1,0])
+                if stations:
+                    toe = bounds(f'Rev 17 | rear {side} transverse toe')
+                    close(knee[1,0],toe[0,0]);close(toe[1,0],foot[1,0])
+                    close(toe[1,1],foot[0,1])
+                else:
+                    close(knee[1,0],foot[1,0])
                 close(saddle[:,1],rear[:,1]+np.array([-.75,.75]))
                 assert max(sgn*knee[:,2])<=max(sgn*rear[:,2])
                 assert min(sgn*knee[:,2])>40
@@ -114,9 +132,10 @@ for side,sgn in [('driver',1),('passenger',-1)]:
             a = np.diag([*(post[1]-post[0]+.25),1])
             a[:3,3] = post.mean(0)
             assert not obstructed(a,t,(t.min(1),t.max(1))),name
-    cabin = bounds('Rev 16 | row 3 '+side+' column')
+    cabin_tag = 'Rev 18 | forward cabin ' if stations else 'Rev 16 | row 3 '
+    cabin = bounds(cabin_tag+side+' column')
     assert cabin[0,0]>max(bounds('Bus__'+s+' row 3 seat')[1,0] for s in ('Driver','Curb'))
-    shoe = bounds('Rev 16 | row 3 '+side+' rail shoe')
+    shoe = bounds(cabin_tag+side+(' rail saddle' if stations else ' rail shoe'))
     close(shoe[0,1],bounds('Bus__Front chassis section '+side)[1,1])
     close(cabin[0,1],shoe[1,1])
     for i in range(1,4):
@@ -138,7 +157,8 @@ for side,sgn in [('driver',1),('passenger',-1)]:
 road = runpy.run_path(str(ROOT/'tools/check-corner-road.py'))
 pieces,_,_,_ = road['load_scene'](Path(sys.argv[1]))
 eye = road['nominal_eye'](pieces,(0,30,0))
-fronts = [p for p in pieces if p.meta.get('floor_role')=='corner angle post' and p.meta['end']=='front']
+fronts = [p for p in pieces if p.meta.get('floor_role')==post_role and p.meta['end']=='front']
+assert len(fronts)==2
 for housing in (p for p in pieces if p.group=='mirrors' and p.name.endswith('housing')):
     targets = list(road['lens_targets'](housing))
     assert len(targets)==15
@@ -146,4 +166,4 @@ for housing in (p for p in pieces if p.group=='mirrors' and p.name.endswith('hou
 retained = [mesh_bounds(model,n,w) for n,w in live if n.get('extras',{}).get('floor_pose') in ('fixed','folded')]
 bb = np.asarray(retained)
 print(f'Permanent deck and folded fittings span {(bb[:,1,2].max()-bb[:,0,2].min())/INCH:.2f} in across.')
-print('Verified rectangular corner angles, chord contacts, 16 saddles, two front boxes, rear channel registration and six folding leaves with twelve stays.')
+print('Verified rectangular corner posts, chord contacts, 16 saddles, two front boxes, rear channel registration and six folding leaves with twelve stays.')

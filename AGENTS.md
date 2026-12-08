@@ -210,3 +210,7 @@ The current release uses the permanentDeck recipe. Match the corner angles and s
 ## Rev 17 chassis connections
 
 The endConnections recipe adds the rail web plates, rear channel doublers and boxed under-bumper returns to the permanent deck. Reproduce the preceding assembly with --deck16. Run check-bumper-returns.py and check-permanent-deck.py on the exported GLB. The sections and their static fit are documented in site/structural/iteration-17.html.
+
+## Rev 18 cabin stations and corner tubes
+
+The active cabinStations recipe defines the square corner tubes and the two W4×13 cabin stations. Their rail-top shoes and transverse headers keep both column pairs on a common rectangle. Run check-cabin-stations.py, check-permanent-deck.py and check-bumper-returns.py on the active export. The mirror study and uniform-load reactions in site/structural/stations-18/fit.json describe the modeled geometry and support assumptions. Use --returns17 to reproduce the preceding release.

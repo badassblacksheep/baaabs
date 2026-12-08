@@ -32,7 +32,7 @@ if (modelButton && modelStage) {
     let viewer;
     try {
       await Promise.all([import('./assets/vendor/model-viewer-4.1.0.min.js'),
-        import('./assets/panel-view-detail.js?v=rev17-chassis-returns-1')]);
+        import('./assets/panel-view-detail.js?v=rev18-cabin-stations-1')]);
       await customElements.whenDefined('model-viewer');
       viewer = document.createElement('model-viewer');
       window.attachPanelVisibility(viewer);
@@ -51,7 +51,7 @@ if (modelButton && modelStage) {
         viewer.addEventListener('load', () => { clearTimeout(timer); resolve(); }, {once:true});
         viewer.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Model unavailable')); }, {once:true});
       });
-      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration17.glb?v=rev17-chassis-returns-1');
+      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration18.glb?v=rev18-cabin-stations-1');
       modelStage.append(viewer);
       await loaded;
       modelStage.classList.add('is-loaded');

@@ -214,6 +214,7 @@ if __name__ == '__main__':
     parser.add_argument('--frame13', action='store_true', help='Reproduce the preceding front portal and seam trusses')
     parser.add_argument('--corners15', action='store_true', help='Reproduce the four independent Rev 15 corner pickups')
     parser.add_argument('--deck16', action='store_true', help='Reproduce the original permanent-deck pickups')
+    parser.add_argument('--returns17', action='store_true', help='Reproduce the boxed returns with the four angle posts')
     args = parser.parse_args()
     aft = not (args.field10 or args.shell11)
     model = Model(args.source)
@@ -225,6 +226,8 @@ if __name__ == '__main__':
     install_folding_floor(model, donor_datums(model.doc)[0], aft, clips=args.corners12, seam_truss=active)
     install_field_fit(model)
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
+    if args.returns17:
+        release = json.loads((ROOT/'site/structural/returns-17/release.json').read_text())
     if args.deck16:
         release = json.loads((ROOT/'site/structural/rail-16/release.json').read_text())
     if args.corners15:
@@ -274,7 +277,7 @@ if __name__ == '__main__':
                                              rear_roof_frame_method='Four corner pickups and R1–R8 seam feet')
         if path := release.get('permanentDeck'):
             from rail_station16 import install_rail_station
-            install_rail_station(model, path, underbody['undercarriage'], release.get('endConnections'))
-            model.doc['asset']['extras'].update(structural_geometry=release.get('endConnections', path), rear_roof_frame_method='Rectangular posts, continuous side trusses and row-three bearer')
+            install_rail_station(model, path, underbody['undercarriage'], release.get('endConnections'), release.get('cabinStations'))
+            model.doc['asset']['extras'].update(structural_geometry=release.get('cabinStations') or release.get('endConnections', path), rear_roof_frame_method=('HSS corners, continuous side trusses and two cabin stations' if 'cabinStations' in release else 'Rectangular posts, continuous side trusses and row-three bearer'))
     apply_panel_skin(model, ACTIVE_SKIN if active else ROOT/'reference/panels'/('field10-skin.json' if args.field10 else 'field11-skin.json'))
     model.save(args.destination or MODELS / release['glb'])

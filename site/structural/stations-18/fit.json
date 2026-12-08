@@ -1,0 +1,33 @@
+{
+  "stationsFromFrontBumperIn": [
+    -2.125,
+    153.506,
+    261.5,
+    431.5
+  ],
+  "spansIn": [
+    155.63,
+    107.99,
+    170.0
+  ],
+  "rev17UniformReactionPercent": [
+    7.85,
+    66.41,
+    25.74
+  ],
+  "rev18UniformReactionPercent": [
+    15.14,
+    32.1,
+    36.42,
+    16.34
+  ],
+  "alternate252InUniformReactionPercent": [
+    15.28,
+    29.83,
+    37.68,
+    17.21
+  ],
+  "aisleBetweenBareColumnsIn": 26.09,
+  "mirrorEyePlanHalfRangeIn": 0.5,
+  "minimumMirrorConeSeparatingGapIn": 0.132
+}
