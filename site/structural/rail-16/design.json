@@ -1,0 +1,48 @@
+{
+  "revision": 16,
+  "units": "inches",
+  "basis": "Trial envelopes for visual fit. No connection or occupancy rating.",
+  "rectangle": {
+    "frontBeyondBumperIn": 5.75,
+    "rearBeyondBumperIn": 2.5,
+    "postOutsideRadiusIn": 43.25,
+    "angleLegIn": 2,
+    "angleWallIn": 0.375,
+    "upperSeatThicknessIn": 0.5
+  },
+  "endBeam": {
+    "bottomIn": 8.5,
+    "depthIn": 3,
+    "foreAftIn": 2,
+    "frontWebStationIn": 15,
+    "frontCheekRadiusIn": 23,
+    "plateZoneLengthIn": 4,
+    "plateZoneHeightIn": 6,
+    "cheekThicknessIn": 0.5
+  },
+  "cabin": {
+    "betweenSeams": [
+      3,
+      4
+    ],
+    "postEnvelopeIn": 3,
+    "bearerDepthIn": 4,
+    "bearerForeAftIn": 3,
+    "shoeForeAftIn": 4,
+    "shoeThicknessIn": 0.5
+  },
+  "lowerChord": {
+    "widthIn": 2,
+    "depthIn": 2,
+    "saddleArmDepthIn": 2
+  },
+  "wingHardware": {
+    "braceWidthIn": 1.25,
+    "leafPivotInsetIn": 3,
+    "braceEndInsetIn": 12,
+    "pivotPinRadiusIn": 0.25,
+    "lugWallIn": 0.25,
+    "hingeRadiusIn": 0.38,
+    "hingeLengthIn": 6
+  }
+}

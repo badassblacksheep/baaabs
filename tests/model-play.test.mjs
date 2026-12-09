@@ -23,22 +23,27 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
     setAlphaMode(mode) { this.mode = mode; },
     pbrMetallicRoughness: {baseColorFactor: color, setBaseColorFactor(value) { this.baseColorFactor = value; }}};
   const part = name => ({...panel, name, pbrMetallicRoughness: {...panel.pbrMetallicRoughness}});
+  const dj = ['Console', 'Controls', 'Platter', 'Lounge'].map(name => part('Workshop_equipment_DJ_' + name));
   const rail = part('Workshop_bus_Chassis_painted_steel');
   const web = part('Workshop_deckframe_SeamTruss_fixed_electric lime');
   const steps = part('Workshop_bus_Entry_rubber');
   const sideSheet = part('Workshop_bus_Entry_steel');
   const bay = part('Workshop_bus_Bay_corrugated_floor');
   const engine = part('Workshop_bus_Engine_core');
+  const angle = part('Workshop_deckframe_Corner15_fixed_hot pink');
   const wheel = part('Workshop_bus_Wheel_tire');
   const skin = part('Workshop_bus_Shop_photographs');
-  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [panel, web, rail, steps, sideSheet, bay, wheel, engine, skin]},
-    originalGltfJson: {scenes: [{extras: {front_portal: {target_m:[-5.6,2.1,0]}, seam_truss: {target_m:[-.7,3.4,0]}, entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
+  const foldedWing = part('Workshop_deck_Rev12_folded_plywood');
+  foldedWing.pbrMetallicRoughness.baseColorFactor = [.1,.1,.1,0];
+  const openWing = part('Workshop_deck_Rev12_event_plywood');
+  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [foldedWing, openWing, panel, ...dj, web, angle, rail, steps, sideSheet, bay, wheel, engine, skin]},
+    originalGltfJson: {scenes: [{extras: {rail_station_design: 'rail-16', bumper_returns: {front_target_m:[-5.9,.6,.4],rear_target_m:[4.6,.6,.6]}, corner_supports: {front_target_m:[-5.6,2.1,0],rear_target_m:[4.7,.55,0]}, seam_truss: {target_m:[-.7,3.4,0]}, entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, undercarriage: {rear_target_m:[4.5,.4,0]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {front_rows_target_m:[-4,1.7,0], front_wheelhouse_target_m:[-4,1.3,.74], lounge_target_m:[1.6,1.65,0], driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
   const paintButton = control();
   const morePanel = {open: true, hidePopover() { this.open = false; }};
   const moreToggle = control();
   const finish = {show(on) { this.on = on; }, dispose() { this.on = false; }};
   let plays = 0;
-  const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#dancefloor': control(), '#front-portal': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#rear': control(), '#engine': control(), '#underbody': control()};
+  const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#dancefloor': control(), '#driving': control(), '#cabin-bearer': control(), '#front-portal': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#front-rows': control(), '#wheelhouse': control(), '#lounge': control(), '#rear': control(), '#corner-angles': control(), '#front-supports': control(), '#rear-supports': control(), '#rear-channel': control(), '#engine': control(), '#underbody': control()};
   const location = {hash: '#rack'};
   runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location, window: control(),
     earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
@@ -54,11 +59,28 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(viewer.cameraTarget, '-5.6m 2.1m 0m');
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
   assert.equal(web.pbrMetallicRoughness.baseColorFactor[3],1);
+  elements['#corner-angles'].click();
+  assert.equal(angle.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(rail.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],0);
+  assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
+  elements['#front-supports'].click();
+  assert.equal(viewer.cameraTarget,'-5.9m 0.6m 0.4m');
+  elements['#rear-supports'].click();
+  assert.equal(viewer.cameraTarget,'4.6m 0.6m 0.6m');
+  for (const part of [angle, rail, engine]) assert.equal(part.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#dancefloor'].click();
   assert.equal(viewer.cameraTarget,'-0.7m 3.4m 0m');
   assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3],0);
   assert.equal(web.pbrMetallicRoughness.baseColorFactor[3],1);
   assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],1);
+  elements['#driving'].click();
+  assert.equal(foldedWing.pbrMetallicRoughness.baseColorFactor[3],1);
+  assert.equal(openWing.pbrMetallicRoughness.baseColorFactor[3],0);
+  elements['#dancefloor'].click();
+  assert.equal(foldedWing.pbrMetallicRoughness.baseColorFactor[3],0);
+  assert.equal(openWing.pbrMetallicRoughness.baseColorFactor[3],1);
   elements['#generator'].click();
   assert.equal(morePanel.open, false);
   assert.equal(viewer.cameraTarget,'1m 1.5m -1.7m');
@@ -72,7 +94,7 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(paintButton['aria-pressed'], 'true');
   assert.equal(panel.mode,'BLEND');
   assert.equal(elements['#donor']['aria-pressed'],'true');
-  for (const [id, target] of [['driver','-5.4m 1.7m 0.5m'], ['rear','4m 1.6m 0m']]) {
+  for (const [id, target] of [['driver','-5.4m 1.7m 0.5m'], ['rear','4m 1.6m 0m'], ['front-rows','-4m 1.7m 0m'], ['wheelhouse','-4m 1.3m 0.74m'], ['lounge','1.6m 1.65m 0m']]) {
     elements['#'+id].click();
     assert.equal(viewer.cameraTarget, target);
     assert.equal(panel.pbrMetallicRoughness.baseColorFactor[3], 0);
@@ -86,6 +108,9 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   }
   assert.equal(finish.on, true);
   assert.ok(paintButton.hidden);
+  elements['#rear-channel'].click();
+  assert.equal(viewer.cameraTarget,'4.5m 0.4m 0m');
+  assert.equal(rail.pbrMetallicRoughness.baseColorFactor[3],1);
   elements['#engine'].click();
   assert.equal(finish.on, false);
   assert.equal(viewer.cameraTarget,'3.7m 0.52m -0.2m');
@@ -128,6 +153,14 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(paintButton['aria-pressed'], 'false');
   assert.equal(finish.on, false);
   assert.equal(plays, 1);
+  const visibleDJ = () => {
+    for (const material of dj) assert.equal(material.pbrMetallicRoughness.baseColorFactor[3], 1, material.name);
+  };
+  visibleDJ();
+  for (const key of Object.keys(elements).filter(key => elements[key]['aria-pressed'] !== undefined && key !== '#paint-black')) {
+    elements[key].click();
+    visibleDJ();
+  }
 });
 
 test('the model dock keeps only two primary views and a native light-dismiss More popover', () => {
@@ -139,4 +172,49 @@ test('the model dock keeps only two primary views and a native light-dismiss Mor
   assert.match(nav, /id="more-panel" popover="auto"/);
   for (const group of ['Exterior', 'Interior', 'Underside', 'Equipment']) assert.ok(nav.includes('<h2>'+group+'</h2>'));
   assert.ok(nav.indexOf('id="openings"') > nav.indexOf('id="more-panel"'));
+});
+
+test('More can open and close the windows and storage bays from the default and interior views', () => {
+  const buttons = ['entry', 'windows', 'exits', 'bays'].map(group => ({
+    dataset: {group, open: 'Open', close: 'Close'}
+  }));
+  const panel = {querySelectorAll: () => buttons};
+  const clips = new Map(buttons.map(({dataset: {group}}) => [group, {name: group, duration: 1}]));
+  const actions = new Map();
+  class Mixer {
+    clipAction(clip) {
+      const action = {play() {}, time: 0};
+      actions.set(clip.name, action);
+      return action;
+    }
+    update() {}
+    stopAllAction() {}
+  }
+  const scene = {mixer: new Mixer(), animationsByName: clips, queueShadowRender() {}, queueRender() {}};
+  const env = {slot: () => scene, matchMedia: () => ({matches: true}), performance, cancelAnimationFrame() {}};
+  const create = runInNewContext(read('model/openings.mjs').replace(/^import .*;$/m, '')
+    .replace('export function openingControls', 'function openingControls')+'\nopeningControls', env);
+  const controls = create({}, panel, Object.fromEntries([...clips.keys()].map(k => [k, k])));
+  const shared = buttons.filter(b => ['windows', 'bays'].includes(b.dataset.group));
+  controls.view('whole');
+  assert.equal(panel.hidden, false);
+  for (const button of shared) {
+    assert.equal(button.hidden, false);
+    button.onclick();
+    assert.equal(actions.get(button.dataset.group).time, 1);
+  }
+  controls.view('lounge');
+  for (const button of shared) {
+    assert.equal(button.hidden, false);
+    assert.equal(button.textContent, 'Close');
+    button.onclick();
+    assert.equal(actions.get(button.dataset.group).time, 0);
+    button.onclick();
+  }
+  controls.view('whole');
+  for (const button of shared) {
+    assert.equal(button.hidden, false);
+    assert.equal(actions.get(button.dataset.group).time, 0);
+  }
+  controls.dispose();
 });

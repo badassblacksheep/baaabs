@@ -33,3 +33,4 @@ Pushes to `main` run the [Publish BAAABS workflow](.github/workflows/deploy-page
 
 - [Patch checkout](STRIPE_CHECKOUT.md) and [fulfillment integration](integrations/stripe-fulfillment/README.md)
 - [BAAABS project documentation](docs/project/README.md)
+- [Black Sheep Zone](https://github.com/badassblacksheep/blacksheepzone) — the Seattle support camp for BAAABS, with the camp formation guide and Seattle community plan.

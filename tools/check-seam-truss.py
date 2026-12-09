@@ -71,11 +71,21 @@ for n,w in live:
         # The transverse bearing has a crown and both longitudinal edges are straight in plan.
         chord = np.interp(zs,[zs[0],zs[-1]],underside[[0,-1]])
         assert (underside-chord).max()>.001
-assert roles=={'curved foot':16,'bearing seat':16,'diagonal web':32,'lower chord':14}
+permanent = 'rail_station_design' in scene
+assert roles==Counter({'curved foot':16,'bearing seat':16,'diagonal web':32,'lower chord':0 if permanent else 14})
+if permanent:
+    # The lower work points now lie over the outer saddle arms.
+    for n,w in live:
+        meta=n.get('extras',{})
+        if meta.get('floor_role')=='continuous lower chord':
+            bb=mesh_bounds(model,n,w)
+            for key,p in lower.items():
+                if key[0]==meta['side']: p[1:]=bb.mean(axis=0)[1:]
+
 assert lower.keys()==feet.keys()
 for side in bearers:
     nodes = [lower[side,'R'+str(k)] for k in range(1,9)]
-    for a,b in zip(nodes,nodes[1:]):
+    for a,b in ([] if permanent else zip(nodes,nodes[1:])):
         assert any(s==side and np.allclose(a,p) and np.allclose(b,q) for s,p,q in chords)
     for a in nodes:
         ends = [q for s,p,q in webs if s==side and np.allclose(a,p)]
@@ -101,7 +111,10 @@ old_gaps = gaps(old)
 new_gaps = gaps(sorted(x for (s,_),x in feet.items() if s=='Driver'))
 print('Longest support gap (all seated / any one intermediate seat inactive): '
       f'{old_gaps[0]:.1f} / {old_gaps[1]:.1f} in before, {new_gaps[0]:.1f} / {new_gaps[1]:.1f} in after.')
-print('Verified 16 roof-contact footprints, 14 lower-chord segments and 32 webs to the two upper chords.')
+print('Verified 16 roof-contact footprints and 32 diagonal webs.')
+if permanent:
+    # The archived mass sensitivity below assumes the old segmented chords.
+    sys.exit(0)
 
 # Bare-steel sensitivity only. Use the same nominal wall convention as the
 # five-pair study and the existing square web section for the trial trusses.

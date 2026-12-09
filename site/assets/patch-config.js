@@ -12,7 +12,7 @@
   };
 
   // The original top-level checkout settings also serve maddragonfire.com.
-  window.BAAABS_PATCH = Object.freeze({
+  const catalog = Object.freeze({
     ...originalPatch,
     editions: [
       {
@@ -21,8 +21,8 @@
         photo: 'https://files.stripe.com/links/MDB8YWNjdF8xVVlGMWhHd2hQUW1YUWpmfGZsX2xpdmVfU2VVcFFUWFFiZ3Q4REpIMzlVQVRCajFt00le1JynJV',
         alt: 'The second-edition BAAABS iron-on patch',
         offers: [
-          { quantity: 1, priceUsd: 5, checkoutUrl: 'https://buy.stripe.com/aFaeVd60kcVC6dN8NNcQU04' },
-          { quantity: 3, priceUsd: 3.50, checkoutUrl: 'https://buy.stripe.com/fZufZhfAU5tadGf5BBcQU03' },
+          { fulfillmentKey: "V2_SINGLE", quantity: 1, priceUsd: 5, checkoutUrl: 'https://buy.stripe.com/aFaeVd60kcVC6dN8NNcQU04' },
+          { fulfillmentKey: "V2_PACK", quantity: 3, priceUsd: 3.50, checkoutUrl: 'https://buy.stripe.com/fZufZhfAU5tadGf5BBcQU03' },
         ],
       },
       {
@@ -32,8 +32,10 @@
         scalePhoto: '/assets/images/patch/baaabs-patch-scale.jpg',
         widthInches: originalPatch.widthInches, heightInches: originalPatch.heightInches,
         alt: 'The original BAAABS patch with a white stitched edge and rainbow lettering on wood',
-        offers: [{ quantity: 1, maxQuantity: 5, priceUsd: originalPatch.priceUsd, checkoutUrl: originalPatch.checkoutUrl }],
+        offers: [{ fulfillmentKey: "PATCH", quantity: 1, maxQuantity: 5, priceUsd: originalPatch.priceUsd, checkoutUrl: originalPatch.checkoutUrl }],
       },
     ],
   });
+  if (typeof window !== "undefined") window.BAAABS_PATCH = catalog;
+  if (typeof module !== "undefined") module.exports = catalog;
 })();

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hook-station transverse members · Earl</title>
+<link rel="stylesheet" href="/assets/typography.css">
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#13171b;color:#f3f4f0}
+*{box-sizing:border-box}body{margin:0}main{max-width:66rem;margin:auto;padding:clamp(1rem,3vw,2.8rem)}
+a{color:#85dfd5}h1{font-size:clamp(1.8rem,4.2vw,3.2rem);letter-spacing:-.04em;line-height:1.04;margin:1.1rem 0 .6rem}h2{font-size:1.2rem}
+p{line-height:1.52;max-width:78ch}label{display:inline-flex;gap:.45rem;align-items:center}
+.controls,.key{display:flex;align-items:center;gap:.7rem 1.1rem;flex-wrap:wrap;margin:1rem 0}
+button,select{font:inherit;background:#23292e;color:inherit;border:1px solid #535e64;border-radius:.4rem;padding:.48rem .75rem}button{cursor:pointer}
+button[aria-pressed=true]{background:#daefcb;color:#172017;border-color:#daefcb}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffc968;outline-offset:2px}
+model-viewer{width:100%;height:clamp(18rem,47vh,30rem);background:#20272c;border-radius:.6rem;--poster-color:#20272c}
+.key{font-size:.9rem;color:#dde0e0}.key span:before{content:'';display:inline-block;width:.7rem;height:.7rem;background:var(--swatch);margin-right:.4em;border-radius:2px}
+#readout{border-left:3px solid #8ec8c5;padding-left:1em}footer{margin:1.3rem 0;display:flex;gap:1.2rem;flex-wrap:wrap}#failure{color:#ffcb90}
+</style>
+<script type="module" src="/assets/vendor/model-viewer-4.1.0.min.js"></script>
+<script type="module" src="study.mjs?v=2"></script>
+</head><body><main>
+<a href="/model/#corner-angles">← Earl’s full model</a>
+<h1>Hook-station transverse members · Rev 15 archive</h1><p>The front channel in this earlier study was an assumption. Earl has two front hook boxes and one forward-opening rear channel. <a href="/structural/iteration-16.html">See the corrected Rev 16 geometry</a>.</p>
+<p>At each end of Earl, one beam seats both pink corner posts. The proposed transfer points are the two chassis rail ends beside the tow hardware. Compare the lower beam with the space a straight extension of the factory channel would occupy.</p>
+<div class="controls">
+<div role="group" aria-label="End of Earl"><button id="front" type="button" aria-pressed="true">Front</button> <button id="rear" type="button" aria-pressed="false">Rear</button></div>
+<label>Geometry <select id="trial"><option value="lower">New beam beneath posts</option><option value="higher">Factory-height extension</option><option value="stock">Existing hardware</option></select></label>
+<label><input type="checkbox" id="surroundings"> Show bumper and service geometry</label>
+</div>
+<model-viewer id="model" alt="Cutaway of the two end rails, factory channel and dance-floor post positions" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0" exposure="1.15" camera-target="0m 0.54m 0m" camera-orbit="-69deg 95deg auto" field-of-view="31deg"></model-viewer>
+<p id="failure" role="alert" hidden></p>
+<div class="key"><span style="--swatch:#39adb4">Factory channel</span><span id="post-key" style="--swatch:#ff428f">Corner posts</span><span style="--swatch:#c7f92a" id="beam-key">New transverse beam envelope</span><span id="guide-key" style="--swatch:#ffb345">Unresolved rail connections</span></div>
+<div id="readout" aria-live="polite"><p id="fit">Loading the mesh check…</p><p id="demand"></p></div>
+<h2>What would make this buildable?</h2>
+<p>My preferred trial keeps the tow hardware in place. A vehicle-structures engineer would need the as-built details for Thomas order 79765 to design the two rail connections and size the beam for bending, twist, uplift and repeated loading. The dotted lines mark the transfer still to design. Earl’s existing plates and fasteners have no assigned spare capacity in this study. The upright stability issue from Rev 15 also remains open.</p>
+<p>A replacement channel at the tow station is a second option. Its design would have to preserve the original frame, bumper, engine-related and towing duties that apply to this bus, including the hook pull direction and access for rigging. Reinstalling the hooks alone establishes no recovery rating. At the rear, engine and radiator removal need a clear path.</p>
+<footer><a href="fit.json">Static mesh check</a><a href="/structural/iteration-15.html#loads">Load assumptions</a><a href="/survey-results/underbody.json">Earl’s underbody evidence</a><a href="https://static.nhtsa.gov/odi/tsbs/2012/MC-10140951-9999.pdf#page=19">Thomas frame assemblies</a></footer>
+</main></body></html>

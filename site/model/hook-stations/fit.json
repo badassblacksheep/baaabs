@@ -1,0 +1,31 @@
+{
+  "front": {
+    "lowerHits": [],
+    "higherHits": [
+      "Curb lower skin 01",
+      "Driver lower skin 01",
+      "Entrance fixed jamb and stops",
+      "Entrance front leaf extrusion and kick plate",
+      "Entrance stairwell side sheets",
+      "Entrance step risers",
+      "Front bumper"
+    ],
+    "bottomIn": 8.5,
+    "spanIn": 101.75,
+    "foreAftOffsetIn": 2.875
+  },
+  "rear": {
+    "lowerHits": [],
+    "higherHits": [
+      "Curb lower skin 13",
+      "Driver lower skin 13",
+      "Engine bay Cooler header tanks",
+      "Rear bumper",
+      "Rear fascia"
+    ],
+    "bottomIn": 8.5,
+    "spanIn": 95.0,
+    "foreAftOffsetIn": 6.4,
+    "hookForeAftGapIn": 1.15
+  }
+}

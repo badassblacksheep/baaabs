@@ -22,14 +22,20 @@ trussed = 'seam_truss' in doc['scenes'][doc['scene']]['extras']
 if trussed:
     recipe['parts'] = [p for p in recipe['parts'] if p['layer'] != 'shores']
 front14 = 'front_portal' in doc['scenes'][doc['scene']]['extras']
-if front14:
+corner15 = 'corner_supports' in doc['scenes'][doc['scene']]['extras']
+if corner15:
+    recipe['parts'] = [p for p in recipe['parts'] if p.get('group') != 'portal']
+elif front14:
     recipe['parts'] = [p for p in recipe['parts'] if p.get('group')!='portal' or p['label'].startswith('Rear study')]
+permanent = 'rail_station_design' in doc['scenes'][doc['scene']]['extras']
+if permanent:
+    recipe['parts'] = [p for p in recipe['parts'] if p['layer']!='supports']
 installed = []
 access = {}
 def visit(index, parent):
     n = doc['nodes'][index]
     world = parent @ node_matrix(n)
-    if n.get('extras', {}).get('floor_layer') in ('seam truss','front portal'):
+    if n.get('extras', {}).get('floor_layer') in ('seam truss','front portal','corner supports'):
         return  # Checked independently against the exterior roof mesh.
     if 'floor_pose' in n.get('extras', {}):
         installed.append((n,world))
@@ -47,7 +53,12 @@ roles = Counter()
 bounds = {}
 for (n,world), part in zip(installed,recipe['parts'],strict=True):
     pose = part['pose']
-    close(world,part_matrix(part,recipe['thickness'],bumper),atol=1e-7,rtol=0)
+    expected = part_matrix(part,recipe['thickness'],bumper)
+    # The forward edge and its guards advance with the two upper girders.
+    if permanent and part['label'] in ('Continuous side bearer','Perimeter guard','Guard post'):
+        close(world[1:],expected[1:],atol=1e-7,rtol=0)
+    else:
+        close(world,expected,atol=1e-7,rtol=0)
     meta = n['extras']
     assert meta['floor_pose'] == pose and meta['road_retained']==(pose!='event')
     mat = doc['materials'][doc['meshes'][n['mesh']]['primitives'][0]['material']]
@@ -58,8 +69,8 @@ for (n,world), part in zip(installed,recipe['parts'],strict=True):
     if meta['component']=='deck':
         bounds.setdefault(pose,[]).append(mesh_bounds(model,n,world))
 assert len([p for p in recipe['parts'] if p['label'].startswith('Body shore ')])==(0 if trussed else 10)
-assert roles['event','slide arm']==roles['folded','slide arm']==supports
-assert roles['event','removable bearing saddle']==supports
+assert roles['event','slide arm']==roles['folded','slide arm']==(0 if permanent else supports)
+assert roles['event','removable bearing saddle']==(0 if permanent else supports)
 lo, hi = {}, {}
 for pose, pieces in bounds.items():
     boxes=np.array(pieces)
@@ -76,4 +87,4 @@ for x,y in [(hi['fixed'][0],hi['fixed'][1]),(stair[0,0],stair[1,1])]:
     close(vertices[abs(vertices[:,0]-x)<.003,1].max(),y,atol=.001)
 if aft:
     close(hi['event'][0], hi['fixed'][0], atol=1e-6)
-print(f'Verified six folding leaves, {supports} sliding supports and rear stair landing.')
+print('Verified installed core, six matching wing leaves in both poses and rear stair landing.')

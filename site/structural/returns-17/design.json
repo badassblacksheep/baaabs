@@ -1,0 +1,9 @@
+{
+  "revision": 17,
+  "units": "inches",
+  "basis": "Proposed steel sections for the chassis connection fit study. Attachment details and working loads are unresolved.",
+  "frontPlate": {"stationStart": 3, "stationEnd": 10.5, "height": 8, "thickness": 0.75},
+  "frontBeam": {"foreAft": 5, "depth": 4, "wall": 0.375},
+  "returns": {"width": 4, "wall": 0.5, "bumperGap": 1, "seatThickness": 0.625},
+  "rearPickup": {"saddlePlate": 0.75, "webDoubler": 0.5, "kneeSetbackFromWeb": 0.9}
+}

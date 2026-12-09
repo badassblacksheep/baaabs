@@ -117,8 +117,21 @@ try {
     assert.deepEqual(label, hash === '#earl' ? ['', 'Earl'] : ['baaabs', ''], 'loading status at '+modelUrl+hash);
   }
   await cdp('Network.setBlockedURLs', {urls:[]});
-  await cdp('Page.navigate', {url:modelUrl});
+  await cdp('Page.navigate', {url:modelUrl+'#driving'});
   await until("document.querySelector('#earl')?.loaded", 'the vehicle GLB', 90);
+  await until("!document.querySelector('#driving').hidden", 'the driving-deck view', 15);
+  const poses = await evaluate(`(() => {
+    const viewer = document.querySelector('#earl');
+    const plywood = pose => viewer.model.materials.find(m => m.isLoaded && m.name.endsWith('_'+pose+'_plywood'));
+    const result = ['event','folded'].map(pose => plywood(pose).pbrMetallicRoughness.baseColorFactor[3]);
+    for (const view of ['dancefloor','driving']) {
+      document.getElementById(view).click();
+      result.push(...['event','folded'].map(pose => plywood(pose).pbrMetallicRoughness.baseColorFactor[3]));
+    }
+    document.getElementById('whole').click();
+    return result;
+  })()`);
+  assert.deepEqual(poses, [0,1,1,0,0,1], 'Both wing surfaces must switch with the selected deck pose');
   const count = await evaluate(`(() => {
     const v = document.querySelector('#earl');
     function slot(o, key) {
@@ -244,6 +257,16 @@ try {
   }
   await evaluate("document.querySelector('#whole').click()");
   await until("['entry','windows','exits','bays'].every(k => inspection.openPose(k,false))", 'closed travel pose', 8);
+  // Open the same controls from the default assembly view via the actual More popover.
+  await evaluate("document.querySelector('#more-toggle').click()");
+  for (const group of ['windows','bays']) {
+    const selector = '[data-group="'+group+'"]';
+    assert.ok(await evaluate(`document.querySelector('${selector}').getClientRects().length > 0`), group+' visible in More');
+    for (const open of [true,false]) {
+      await evaluate(`document.querySelector('${selector}').click()`);
+      await until(`inspection.openPose('${group}',${open})`, group+' reaching its stop from More', 12);
+    }
+  }
   await cdp('Page.navigate', {url:new URL('/',modelUrl).href});
   await until("document.querySelector('#home-poster')?.hidden && document.querySelector('#skin-toggle')?.hidden === false",
     'the painted homepage model, lettering and road configuration control', 35);

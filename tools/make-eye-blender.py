@@ -166,7 +166,7 @@ def install_panel_visibility(scene, settings):
 def install_floor_views(scene):
     """Switch the editable assembly using Blender's native view-layer picker."""
     event_parts = bpy.data.collections.new('Event equipment and deployed wings')
-    folded = bpy.data.collections.new('Folded wings and retracted arms')
+    folded = bpy.data.collections.new('Folded wings and retained stays')
     for coll in (event_parts,folded):
         scene.collection.children.link(coll)
     for obj in list(scene.objects):
@@ -237,8 +237,11 @@ def verify(destination, doc):
     scene = bpy.context.scene
     if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10','12'):
         for pose,layer,other in [('folded','Road','Event'),('event','Event','Road')]:
-            objs=[o for o in scene.view_layers[layer].objects if o.get('floor_role')=='slide arm']
-            assert len(objs)==(10 if doc['asset']['extras']['roof_iteration']=='12' else 8) and all(o.get('floor_pose')==pose for o in objs)
+            permanent = 'rail_station_design' in doc['scenes'][doc.get('scene',0)]['extras']
+            role = 'swing bar' if permanent else 'slide arm'
+            count = 12 if permanent else 10 if doc['asset']['extras']['roof_iteration']=='12' else 8
+            objs = [o for o in scene.view_layers[layer].objects if o.get('floor_role')==role]
+            assert len(objs)==count and all(o.get('floor_pose')==pose for o in objs)
             assert all(o.name not in scene.view_layers[other].objects for o in objs)
     expected_tracks = {clip["name"] for clip in doc["animations"]}
     tracks = {track.name for obj in scene.objects if obj.animation_data
@@ -250,7 +253,7 @@ def verify(destination, doc):
     # Measure the reopened meshes in world coordinates. Count the actual objects
     # as well as their IDs so a duplicated plate cannot mask an omitted one.
     site = Path(__file__).resolve().parents[1] / 'site'
-    layout_file = site/('assets/earl-panel-layout.json' if doc['asset'].get('extras',{}).get('model_revision') in ('13','14')
+    layout_file = site/('assets/earl-panel-layout.json' if doc['asset'].get('extras',{}).get('model_revision') in ('13','14','15','16','17','18')
                         else 'structural/corners-12/panel-layout.json' if doc['asset'].get('extras',{}).get('model_revision')=='12'
                         else 'structural/floor-09/panel-layout.json')
     layout = json.loads(layout_file.read_text())

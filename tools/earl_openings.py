@@ -14,7 +14,7 @@ CLIPS = {'entry': 'Passenger entrance', 'windows': 'Window sashes',
          'exits': 'Emergency exits', 'bays': 'Luggage hatches'}
 
 
-def install_openings(model, cabin):
+def install_openings(model, cabin, floor_cuts=()):
     floor = next(n for n in model.doc['nodes'] if n['name'] == 'Bus__Underside')
     mesh = model.doc['meshes'][floor['mesh']]
     local_top = max(model.doc['accessors'][p['attributes']['POSITION']]['max'][1] for p in mesh['primitives'])
@@ -23,7 +23,7 @@ def install_openings(model, cabin):
     outlines = install_entry_door(model, cabin)
     for install in (install_earl_windows, install_service_openings, install_windshield):
         outlines.extend(install(model))
-    cut_apertures(model, outlines)
+    cut_apertures(model, [*outlines, *floor_cuts])
     install_cabin_lining(model)
 
     clips = {key: {'name': 'Earl | '+label, 'channels': [], 'samplers': []} for key, label in CLIPS.items()}

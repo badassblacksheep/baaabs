@@ -1,6 +1,6 @@
-import {slot} from '../../assets/model-viewer-scene.mjs?v=rev14-setback-1';
+import {slot} from '../../assets/model-viewer-scene.mjs?v=rev18-cabin-stations-1';
 
-import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev14-setback-1';
+import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev18-cabin-stations-1';
 
 const sheet = new Set(spec.bodyMaterials);
 const photograph = spec.photoMaterial;

@@ -14,12 +14,14 @@ from panel_skin import apply_panel_skin
 from body_workshop import install_display
 from sub_rack import install_sub_rack
 from earl_photos import install_earl_photos
+from earl_undercarriage import install_undercarriage
 from earl_chassis_rails import install_chassis_rails
 from earl_storage_bay import install_storage_bay
 from earl_engine_bay import install_engine_bay
 from earl_cabin_furniture import install_cabin_furniture
 from earl_exterior import install_exterior
 from earl_mirrors import install_mirrors
+from earl_wheelhouses import install_wheel_tubs
 from earl_openings import install_openings
 from earl_rear_joint import install_rear_joint
 from earl_warning_lamps import install_warning_lamps
@@ -27,12 +29,13 @@ from generator_hoist import install_generator_hoist
 from skirt_fit import DESIGN as BODY
 from shell_clearance import fit_visual_outlet
 from aft_corners import ARCHIVE as OLD_LAYOUT, DESIGN as DESIGN_FLOOR
-from field10 import CONFIG as FIELD10
+from field10 import CONFIG as FIELD10, INCH
 from panel_skin import CONFIG as ACTIVE_SKIN
 from shell_refinement import register_totes
 from field10_assembly import install_field_fit
 from floor09_assembly import install_folding_floor
 from front_portal import install_front_portal
+from corner_angles15 import install_corner_angles
 from seam_truss import install_seam_trusses
 from survey_deck import install_deck
 from survey_fit import ARCHIVE_LAYOUT, ROOT, SURVEY, LongitudinalFit, donor_datums
@@ -207,7 +210,11 @@ if __name__ == '__main__':
     parser.add_argument('--field10', action='store_true', help='Reproduce the archived Rev 10 display')
     parser.add_argument('--shell11', action='store_true', help='Reproduce the archived Rev 11 model')
     parser.add_argument('--corners12', action='store_true', help='Reproduce the Rev 12 aft crowns')
+    parser.add_argument('--portal14', action='store_true', help='Reproduce the setback front portal and its rear sill')
     parser.add_argument('--frame13', action='store_true', help='Reproduce the preceding front portal and seam trusses')
+    parser.add_argument('--corners15', action='store_true', help='Reproduce the four independent Rev 15 corner pickups')
+    parser.add_argument('--deck16', action='store_true', help='Reproduce the original permanent-deck pickups')
+    parser.add_argument('--returns17', action='store_true', help='Reproduce the boxed returns with the four angle posts')
     args = parser.parse_args()
     aft = not (args.field10 or args.shell11)
     model = Model(args.source)
@@ -219,6 +226,14 @@ if __name__ == '__main__':
     install_folding_floor(model, donor_datums(model.doc)[0], aft, clips=args.corners12, seam_truss=active)
     install_field_fit(model)
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
+    if args.returns17:
+        release = json.loads((ROOT/'site/structural/returns-17/release.json').read_text())
+    if args.deck16:
+        release = json.loads((ROOT/'site/structural/rail-16/release.json').read_text())
+    if args.corners15:
+        release = json.loads((ROOT/'site/structural/corner-15/release.json').read_text())
+    if args.portal14:
+        release = json.loads((ROOT/'site/structural/front-14/release.json').read_text())
     if args.frame13:
         release = json.loads((ROOT/'site/structural/seam-truss/release.json').read_text())
     if args.corners12:
@@ -241,14 +256,28 @@ if __name__ == '__main__':
         install_warning_lamps(model)
         underbody = json.loads((ROOT/'site/survey-results/underbody.json').read_text())
         install_underbody(model, underbody)
-        install_openings(model, underbody['cabin'])
+        if not args.frame13:
+            scene['extras']['undercarriage'] = install_undercarriage(model, underbody['undercarriage'])
+        cabin = underbody['cabin']
+        cabin_path = release.get('passengerCabin')
+        passenger_fit = json.loads((ROOT/'site'/cabin_path).read_text()) if cabin_path else None
+        tubs = install_wheel_tubs(model, cabin['finishedFloorAboveGroundIn'] * INCH, passenger_fit['wheelTubs']) if passenger_fit else {}
+        install_openings(model, cabin, [t.floor_cut() for t in tubs.values()])
         install_exterior(model)
         install_mirrors(model)
-        install_cabin_furniture(model)
+        install_cabin_furniture(model, passenger_fit, tubs)
         install_generator_hoist(model)
         fit_visual_outlet(model,BODY['generatorOutlet'],json.loads(LAYOUT.read_text())['pieces'])
         install_seam_trusses(model, release['frame'])
         if 'frontPortal' in release:
             install_front_portal(model, release['frontPortal'])
+        if 'cornerSupports' in release:
+            install_corner_angles(model, release['cornerSupports'])
+            model.doc['asset']['extras'].update(structural_iteration=release['revision'], structural_geometry=release['cornerSupports'],
+                                             rear_roof_frame_method='Four corner pickups and R1–R8 seam feet')
+        if path := release.get('permanentDeck'):
+            from rail_station16 import install_rail_station
+            install_rail_station(model, path, underbody['undercarriage'], release.get('endConnections'), release.get('cabinStations'))
+            model.doc['asset']['extras'].update(structural_geometry=release.get('cabinStations') or release.get('endConnections', path), rear_roof_frame_method=('HSS corners, continuous side trusses and two cabin stations' if 'cabinStations' in release else 'Rectangular posts, continuous side trusses and row-three bearer'))
     apply_panel_skin(model, ACTIVE_SKIN if active else ROOT/'reference/panels'/('field10-skin.json' if args.field10 else 'field11-skin.json'))
     model.save(args.destination or MODELS / release['glb'])

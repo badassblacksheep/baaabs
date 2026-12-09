@@ -13,11 +13,64 @@
     "corrugationPitchIn": 3.5
   },
   "rail": {
-    "railTransitionFromRearAxleIn": [-12, 12]
+    "railTransitionFromRearAxleIn": [
+      -12,
+      12
+    ]
   },
   "cabin": {
     "finishedFloorAboveGroundIn": 44,
     "upperRiserToRailGapIn": 0.5
+  },
+  "undercarriage": {
+    "axleModels": {
+      "front": "AAC F1333N",
+      "rear": "AAC R234N"
+    },
+    "rear": {
+      "centerInsetIn": 8.4,
+      "undersideHeightIn": 16.0,
+      "foreAftWidthIn": 7.0,
+      "lipHeightIn": 4.1,
+      "wallIn": 0.28,
+      "beyondRailsIn": 2.75
+    },
+    "front": {
+      "centerInsetIn": 9.0,
+      "undersideHeightIn": 18.0,
+      "foreAftWidthIn": 6.5,
+      "lipHeightIn": 3.75,
+      "wallIn": 0.28,
+      "beyondRailsIn": 2.0
+    },
+    "evidence": [
+      "Earl shop, December 6, 2026, five owner photographs. The two rear hooks curve down and open toward the axle. Each has a flat bolted tang and backing plate. The close-ups show a lower three-fastener plate, larger web hardware and the broad folded underside with two circular stacks. Their function is undetermined.",
+      "Morton auction 4108380, photos 05 and 09. The chassis plate identifies both AAC models (R234N is printed on the INT AXLE row). The rear elevation registers the hook pair below the bumper, about 0.4 bumper widths apart. The owner's front-channel observation establishes its presence and location. Front hook fitment is unconfirmed.",
+      "The measured rail sections set the transverse fit. The surveyed wheelbase and fitted rim centers set both axle stations, heights and hub faces. Channel offsets, section sizes, end-plate transitions, hook depth and axle profiles are approximate visual fits pending a scale or the build drawings."
+    ],
+    "references": {
+      "earlChassisPlate": "https://github.com/badassblacksheep/baaabs/blob/main/reference/donor-bus/2007-thomas-hdx/auction-4108380/05-manufacturer-labels.jpg",
+      "hdxBareChassisPage10": "https://thomasbuiltbuses.com/content/uploads/2020/06/brochure-hdx-school-summer-2020.pdf#page=10",
+      "hdxFrameGroup26Page19": "https://static.nhtsa.gov/odi/tsbs/2012/MC-10140951-9999.pdf#page=19",
+      "comparableHdxHookOptionsPage3": "https://www.thomasbusonline.com/Seats/220000/220732.pdf#page=3",
+      "asBuiltPartsLookup": "https://www.thomasbusonline.com/mytbb/help/Portal_Help_Documentation.htm"
+    },
+    "endHardwareSurvey": {
+      "reported": "2026-12-07",
+      "rearSideInsetIn": 2.5,
+      "rearInsideFaceGapIn": 1.5,
+      "ownerObservation": "Front hooks hang from two separate boxes. The rear hooks hang beneath a forward-opening channel. Its flanges fit inside the chassis rail channels and are bolted in. Both offsets are approximate.",
+      "illustrative": {
+        "rearFlangeProjectionIn": 4.5,
+        "frontBoxLengthIn": 7,
+        "frontBoxHeightIn": 4,
+        "frontBoxWallIn": 0.25,
+        "frontBoxInsetIn": 1,
+        "rearSeatWidthIn": 3
+      },
+      "fitBasis": "The bumper inside face is the inboard face of the existing modeled bumper body. The front boxes, pin positions, rail-tip overlap, channel thickness and vertical registration remain estimates.",
+      "supersedes": "The center offsets and front-channel interpretation in the earlier photograph-based recipe are retained for Rev 15 reproducibility."
+    }
   },
   "basis": {
     "cabin": "Provisional visual fit. The 1996 Washington school-bus study (Floor height comparison) gives 44–46 inches as typical for rear-engine buses. Use its lower end with the owner's observation. The half-inch lateral allowance between the finished upper riser and front rail is an assumed modeling gap. Neither dimension has been measured on Earl.",

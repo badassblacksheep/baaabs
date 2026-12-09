@@ -36,6 +36,8 @@ Iteration 03 answers the owner’s conceptual headcount comparison, expressly su
 
 Present a broad-audience interactive summary and findings first, followed by the full equations, input tables, governing cases, sensitivity, scoring rules and reproducible source. Green/yellow/red describes stress-screen reserve only; the score compares stress reserve and frame/plywood weight. It is not a probability of safety. Only recommend a conceptual option as clearing the stress screen when its demand meets the criterion. The original 01 and 02 reports, JSON datasets and solver archives must remain available.
 
+For donor dimensions, use Thomas literature that covers Earl’s exact model, submodel and fitted configuration ahead of photo estimates or drawings for other orders. Track VIN-specific dimensions separately from comparable-body dimensions, and reconcile any conflict with a direct measurement on Earl.
+
 ## Asset locations
 
 Use the [site asset directory](site/assets/README.md) to locate or add media, fonts and downloads. Update source templates, generated pages, render scripts and social preview URLs when moving an asset. Preserve previously published URLs in `tools/legacy-asset-urls.json` and keep the staging exclusions for retired assets.
@@ -195,4 +197,20 @@ The active dancefloor uses a longitudinal truss on each side, with eight paired 
 
 ## Rev 14 front portal
 
-Use the active vehicle release and its frontPortal recipe for the setback portal. The low sill and hanger envelopes are packaging trials. The photo reconstruction has a local scale and needs field control before registration to Earl. Keep Rev 13 reproducible with --frame13. Check both the front portal and R1–R8 saddles on the exported current model. No structural, occupancy or highway release has been issued.
+Use the archived Rev 14 release and its frontPortal recipe for the setback portal. The low sill and hanger envelopes are packaging trials. The photo reconstruction has a local scale and needs field control before registration to Earl. Keep Rev 13 reproducible with --frame13. Check both the front portal and R1–R8 saddles on the exported current model. No structural, occupancy or highway release has been issued.
+
+## Rev 15 corner uprights
+
+The archived Rev 15 dancefloor has four independent corner angles and their proposed rail-web pickups. Use the cornerSupports recipe in the active vehicle release. Keep the factory mirrors, the open rear engine corridor, and the sixteen R1–R8 roof feet. Rebuild the archived Rev 14 assembly with --portal14. Run check-corner-supports.py, check-corner-road.py and study-corner-angles.py against the exported meshes when changing the active fit. The current load and clearance limits are documented in site/structural/iteration-15.html.
+
+## Rev 16 permanent roof deck
+
+The current release uses the permanentDeck recipe. Match the corner angles and straight pink lower chords in plan. Keep the surveyed R1–R8 feet and the cabin bearer behind row three. The front recovery boxes and rear channel are donor parts. The front crossmember, rear end seats, hinges and swing-down stays are conceptual additions. Frame and occupied-use capacities are open. See site/structural/iteration-16.html. Use --corners15 for the archived fit.
+
+## Rev 17 chassis connections
+
+The endConnections recipe adds the rail web plates, rear channel doublers and boxed under-bumper returns to the permanent deck. Reproduce the preceding assembly with --deck16. Run check-bumper-returns.py and check-permanent-deck.py on the exported GLB. The sections and their static fit are documented in site/structural/iteration-17.html.
+
+## Rev 18 cabin stations and corner tubes
+
+The active cabinStations recipe defines the square corner tubes and the two W4×13 cabin stations. Their rail-top shoes and transverse headers keep both column pairs on a common rectangle. Run check-cabin-stations.py, check-permanent-deck.py and check-bumper-returns.py on the active export. The mirror study and uniform-load reactions in site/structural/stations-18/fit.json describe the modeled geometry and support assumptions. Use --returns17 to reproduce the preceding release.

@@ -31,7 +31,7 @@ button[aria-pressed="true"] { color: #19171b; background: #e9dce6; }
 .view-group, #openings { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: .35rem; background: #ffffff06; border-radius: .8rem; }
 .view-group h2, #openings h2 { margin: .4rem .35rem .15rem; color: #bdb3c1; font-size: .72rem; font-weight: 600; letter-spacing: .065em; text-transform: uppercase; }
 #more-panel button:not(.more-close) { border-radius: .55rem; text-align: left; padding: .45rem .5rem; line-height: 1.2; }
-#openings { margin-top: .5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#openings { margin-bottom: .5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #openings h2 { grid-column: 1 / -1; }
 #paint-black::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .4em; border: 1px solid #a19ca5; border-radius: 50%; background: linear-gradient(145deg, #76747b, #101014 49%, #08080a 72%, #343339); }
 [hidden] { display: none !important; }

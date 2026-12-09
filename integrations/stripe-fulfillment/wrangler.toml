@@ -2,6 +2,11 @@ name = "baaabs-stripe-fulfillment"
 main = "worker.mjs"
 compatibility_date = "2026-11-05"
 
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["9 * * * *"]
+
 [[durable_objects.bindings]]
 name = "ORDER_COORDINATOR"
 class_name = "OrderCoordinator"
@@ -14,6 +19,8 @@ new_sqlite_classes = ["OrderCoordinator"]
 STRIPE_MODE = "live"
 LEDGER_ID = "1WTzo6wRm4YWE5p0yUoUo3GgoDcI8kljbQF684JBVIFA"
 ORDERS_SHEET_ID = "685135190"
+ALERTS_SHEET_ID = "186305301"
+RECEIPTS_SHEET_ID = "186305302"
 PATCH_LINK_ID = "plink_1UfoSaGwhPQmXQjfixQKlhCP"
 PREVIOUS_PATCH_LINK_ID = "plink_1UYJaFGwhPQmXQjfbMx7S4C3"
 PATCH_PRICE_ID = "price_1UfoPxGwhPQmXQjf3JhIt331"
