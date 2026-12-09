@@ -16,7 +16,7 @@ from survey_deck import mesh_bounds, set_matrix
 from survey_fit import ROOT
 
 
-def install_rail_station(model, path, underbody, end_connections=None, station_path=None):
+def install_rail_station(model, path, underbody, end_connections=None, station_path=None, perimeter_path=None):
     cfg = json.loads((ROOT/'site'/path).read_text())
     doc = model.doc
     scene = doc['scenes'][doc['scene']]
@@ -136,13 +136,14 @@ def install_rail_station(model, path, underbody, end_connections=None, station_p
         ends = {'front':-tube['frontCenterAheadOfBumper']-leg/2,
                 'rear':span+tube['rearCenterBehindBumper']+leg/2}
 
+    perimeter = json.loads((ROOT/'site'/perimeter_path).read_text()) if perimeter_path else None
     if end_connections:
         from bumper_returns17 import install_returns
         settings = json.loads((ROOT/'site'/end_connections).read_text())
         rear_wall = underbody['rear']['wallIn']
         rear_node = next(nodes[i] for i in donor['children'] if nodes[i]['name']=='Bus__Rear End channel')
         rear = (mesh_bounds(model,rear_node,np.eye(4))-origin)/INCH
-        bases,targets = install_returns(settings,limits,solid,rect,ends,rear,rear_wall,lime16,teal16, tube['centerRadius'] if stations else None)
+        bases,targets = install_returns(settings,limits,solid,rect,ends,rear,rear_wall,lime16,teal16, tube['centerRadius'] if stations else None, rear_beam=bool(perimeter))
         info['bumper_returns'] = {end+'_target_m':(origin+np.asarray(point)*INCH).tolist()
                                   for end,point in targets.items()}
         info['end_connection_design'] = end_connections
@@ -258,13 +259,17 @@ def install_rail_station(model, path, underbody, end_connections=None, station_p
     truss_root['children']=[n for n in truss_root['children'] if nodes[n]['extras']['floor_role']!='lower chord']
     chord=cfg['lowerChord']
     cw=chord['widthIn'];cd=chord['depthIn'];arm_depth=chord['saddleArmDepthIn']
+    chord_radius = abs(deck[:,2].mean()) if perimeter else rad-leg/2
     for side,sign in [('Driver',1),('Passenger',-1)]:
-        z=sign*(rad-leg/2)
+        z=sign*chord_radius
         seats=[limits(f'{side} R{k} bearing seat') for k in range(1,9)]
         low=max(s[1,1] for s in seats)+arm_depth
         cy=low+cd/2
         inset = leg if stations else t
         x0,x1=ends['front']+inset,ends['rear']-inset
+        if perimeter:
+            x0 = ends['front']+leg/2+cw/2
+            x1 = ends['rear']-leg/2-cw/2
         box(side+' straight pink lower chord',x0,x1,low,low+cd,z-cw/2,z+cw/2,pink16,'continuous lower chord',side=side)
         for k,seat in enumerate(seats,1):
             sx0,sz=seat.mean(axis=0)[[0,2]]
@@ -276,12 +281,21 @@ def install_rail_station(model, path, underbody, end_connections=None, station_p
                 a[1:]=np.array([cy,z])*INCH
                 b=world[:3,3]+world[:3,0]/2
                 set_matrix(node,member_transform(a,b,cw*INCH))
+    if perimeter:
+        from perimeter19 import install_walls
+        centers = {end:(x + (leg/2 if end=='front' else -leg/2)) for end,x in ends.items()}
+        install_walls(perimeter,limits,solid,centers,tube,deck,chord_radius,cy,chord,cap_y,
+                      stations['cabin'],xx,(upper_nodes[0]-nose)/INCH,(upper_nodes[-1]-nose)/INCH,pink16,lime16)
+        wing_radius = chord_radius
+        info['perimeter_design'] = perimeter_path
     install_wing_hardware(model, cfg['wingHardware'], origin, solid, cy,
-                          wing_radius, pink16, lime16, teal16, anchor_radius=rad-leg/2)
+                          wing_radius, pink16, lime16, teal16, anchor_radius=chord_radius)
     info['Deck concept']='Rev 16 · rectangular corner angles, continuous lower chords and one cabin station behind row 3.'
     if end_connections:
         info['Deck concept'] = 'Rev 17 · boxed chassis pickups and under-bumper returns at all four corner angles.'
     if stations:
         info['Deck concept'] = 'Rev 18 · four square HSS corner posts and two rail-supported wide-flange cabin stations.'
+    if perimeter:
+        info['Deck concept'] = 'Four vertical perimeter trusses, high cabin X braces and matching under-bumper beams.'
     info['rail_station_design']=path
     scene['nodes'].append(group(dict(name='Rev 16 | rectangular chassis-supported deck',children=parts)))

@@ -1,8 +1,8 @@
 // model-viewer 4.1 owns Three's scene and renderer. Keep this adapter on its pinned
 // copy of Three, including the glTF loader that supports EXT_mesh_gpu_instancing.
-import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev18-cabin-stations-1';
+import {panelPunchDimensions, stockCutout} from './panel-skin.mjs?v=rev19-perimeter-1';
 
-import {slot} from './model-viewer-scene.mjs?v=rev18-cabin-stations-1';
+import {slot} from './model-viewer-scene.mjs?v=rev19-perimeter-1';
 
 const punchedMaterials = new WeakSet();
 

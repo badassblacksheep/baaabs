@@ -214,3 +214,7 @@ The endConnections recipe adds the rail web plates, rear channel doublers and bo
 ## Rev 18 cabin stations and corner tubes
 
 The active cabinStations recipe defines the square corner tubes and the two W4×13 cabin stations. Their rail-top shoes and transverse headers keep both column pairs on a common rectangle. Run check-cabin-stations.py, check-permanent-deck.py and check-bumper-returns.py on the active export. The mirror study and uniform-load reactions in site/structural/stations-18/fit.json describe the modeled geometry and support assumptions. Use --returns17 to reproduce the preceding release.
+
+## Rev 19 perimeter truss
+
+The active perimeter recipe sets the core trim and brace envelope. Use --stations18 to reproduce Rev 18. Run check-perimeter19.py on the exported GLB to verify the four wall planes, brace endpoints, bumper beam and deployed wing geometry.

@@ -15,7 +15,7 @@ def inspect(model):
     parts = {}
     for node,world in world_meshes(model):
         name = node['name']
-        if not name.startswith(('Bus__','Rev 17 |')) and not name.endswith(('corner angle','corner tube')):
+        if not name.startswith(('Bus__','Rev 17 |')) and not name.endswith(('corner angle','corner tube','rear transverse beam')):
             continue
         t = np.concatenate([tri for _,tri in surfaces(model,node,world)])
         t = t[np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)>1e-10]
@@ -24,7 +24,8 @@ def inspect(model):
     donors = {name:data for name,data in parts.items() if name.startswith('Bus__')}
     changes = {name:data for name,data in parts.items() if name not in donors}
     upgraded = 'cabin_station_design' in model.doc['scenes'][model.doc['scene']]['extras']
-    assert len(changes) == (21 if upgraded else 19)
+    perimeter = 'perimeter_design' in model.doc['scenes'][model.doc['scene']]['extras']
+    assert len(changes) == (20 if perimeter else 21 if upgraded else 19)
     for name,(mesh,mins,maxs) in changes.items():
         contacts = set()
         for obstacle,(other,lo,hi) in donors.items():

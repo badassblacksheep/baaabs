@@ -35,9 +35,13 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   const skin = part('Workshop_bus_Shop_photographs');
   const foldedWing = part('Workshop_deck_Rev12_folded_plywood');
   foldedWing.pbrMetallicRoughness.baseColorFactor = [.1,.1,.1,0];
+  const fixedBoard = part('Workshop_deck_Rev12_fixed_plywood');
+  const openFrame = part('Workshop_deckframe_SeamTruss_event_hot pink');
+  const foldedFrame = part('Workshop_deckframe_SeamTruss_folded_hot pink');
+  foldedFrame.pbrMetallicRoughness.baseColorFactor = [.1,.1,.1,0];
   const openWing = part('Workshop_deck_Rev12_event_plywood');
-  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [foldedWing, openWing, panel, ...dj, web, angle, rail, steps, sideSheet, bay, wheel, engine, skin]},
-    originalGltfJson: {scenes: [{extras: {rail_station_design: 'rail-16', bumper_returns: {front_target_m:[-5.9,.6,.4],rear_target_m:[4.6,.6,.6]}, corner_supports: {front_target_m:[-5.6,2.1,0],rear_target_m:[4.7,.55,0]}, seam_truss: {target_m:[-.7,3.4,0]}, entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, undercarriage: {rear_target_m:[4.5,.4,0]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {front_rows_target_m:[-4,1.7,0], front_wheelhouse_target_m:[-4,1.3,.74], lounge_target_m:[1.6,1.65,0], driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
+  const viewer = Object.assign(control(), {jumpCameraToGoal() {}, getAttribute: () => 'home orbit', model: {materials: [foldedWing, openWing, fixedBoard, openFrame, foldedFrame, panel, ...dj, web, angle, rail, steps, sideSheet, bay, wheel, engine, skin]},
+    originalGltfJson: {scenes: [{extras: {rail_station_design: 'rail-16', bumper_returns: {front_target_m:[-5.9,.6,.4],rear_target_m:[4.6,.6,.6]}, corner_supports: {cabin_target_m:[-.5,2.4,0],front_target_m:[-5.6,2.1,0],rear_target_m:[4.7,.55,0]}, seam_truss: {target_m:[-.7,3.4,0]}, entry_door: {section_target_m:[-5.4,.77,-.73]}, earl_exterior: {front_target_m:[-6,1.65,0],aft_target_m:[4.6,1.7,0],badge_target_m:[4.7,1.4,.02],front_badge_target_m:[-6.1,1.1,.02]}, undercarriage: {rear_target_m:[4.5,.4,0]}, engine_bay: {target_m:[3.7,.52,-.2]}, cabin_furniture: {front_rows_target_m:[-4,1.7,0], front_wheelhouse_target_m:[-4,1.3,.74], lounge_target_m:[1.6,1.65,0], driver_target_m: [-5.4,1.7,.5], rear_target_m: [4,1.6,0]}, survey_stations_world_x_m: [-6,-4,2,4.7], storage_bay: {target_m: [-.3,.7,0]}, generator_hoist: {target_m:[1,1.5,-1.7]}, sub_rack: {target_m: [-1, 2, 1.5]}}}]}});
   const paintButton = control();
   const morePanel = {open: true, hidePopover() { this.open = false; }};
   const moreToggle = control();
@@ -78,6 +82,9 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   elements['#driving'].click();
   assert.equal(foldedWing.pbrMetallicRoughness.baseColorFactor[3],1);
   assert.equal(openWing.pbrMetallicRoughness.baseColorFactor[3],0);
+  elements['#cabin-bearer'].click();
+  for (const p of [angle,rail,web,openFrame]) assert.equal(p.pbrMetallicRoughness.baseColorFactor[3],1);
+  for (const p of [skin,panel,fixedBoard,openWing,foldedWing,foldedFrame]) assert.equal(p.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#dancefloor'].click();
   assert.equal(foldedWing.pbrMetallicRoughness.baseColorFactor[3],0);
   assert.equal(openWing.pbrMetallicRoughness.baseColorFactor[3],1);

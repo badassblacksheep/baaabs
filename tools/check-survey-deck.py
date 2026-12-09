@@ -2,6 +2,8 @@
 from collections import Counter
 from pathlib import Path
 import runpy
+import json
+from field10 import INCH
 import sys
 
 import numpy as np
@@ -16,7 +18,9 @@ model = runpy.run_path(str(ROOT/'tools/build-animated-eyes.py'))['Model'](Path(s
 doc = model.doc
 bumper, _, _, rear = donor_datums(doc)
 aft = 'aft_corners' in doc['scenes'][doc['scene']]['extras']
-recipe = floor_recipe(aft, bumper, clips=doc['asset']['extras'].get('model_revision')=='12')
+perimeter = doc['scenes'][doc['scene']]['extras'].get('perimeter_design')
+trim = json.loads((ROOT/'site'/perimeter).read_text())['coreTrimPerSideIn']*INCH if perimeter else 0
+recipe = floor_recipe(aft, bumper, clips=doc['asset']['extras'].get('model_revision')=='12', trim=trim)
 supports = 10 if aft else 8
 trussed = 'seam_truss' in doc['scenes'][doc['scene']]['extras']
 if trussed:

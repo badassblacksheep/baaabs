@@ -43,12 +43,25 @@ retired_corners = {n['name'] for n, _ in world_meshes(old)
                    or n.get('extras', {}).get('field_role') in ('post_shoe', 'sill_seat')}
 permanent = 'rail_station_design' in new.doc['scenes'][new.doc['scene']]['extras']
 old_slides = {n['name'] for n,_ in world_meshes(old) if n.get('extras',{}).get('floor_layer')=='supports'}
+perimeter_path = new.doc['scenes'][new.doc['scene']]['extras'].get('perimeter_design')
+resized = set()
+if perimeter_path:
+    trim = json.loads((SITE/perimeter_path).read_text())['coreTrimPerSideIn']*INCH
+    resized = {n['name'] for n,_ in world_meshes(old)
+               if n.get('extras',{}).get('floor_layer') in ('primary','wing','deck')
+               and n.get('extras',{}).get('floor_role')!='portal'}
 for name,clouds in before.items():
     if permanent and name in old_slides:
         assert name not in after
         continue
     if permanent and name in ('Continuous side bearer | fixed','Perimeter guard | event','Guard post | event'):
         assert len(clouds)==len(after[name])
+        continue
+    if name in resized:
+        # check-survey-deck verifies the trimmed member matrices and both deployed poses.
+        for original, current in zip(clouds, after[name], strict=True):
+            geometry['close'](original[:,1],current[:,1])
+            assert np.abs(current-original).max() <= trim+0.0002, name
         continue
     if 'corner_supports' in new.doc['scenes'][new.doc['scene']]['extras'] and name in retired_corners:
         assert name not in after

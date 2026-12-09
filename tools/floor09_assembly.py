@@ -8,10 +8,23 @@ from dj_booth import read_accessor
 from dj_panel_layout import gltf_coordinates, node_matrix, transform_points
 from survey_deck import member_matrix, mesh_bounds, set_matrix
 
-def floor_recipe(aft=False, bumper=None, clips=True):
+def floor_recipe(aft=False, bumper=None, clips=True, trim=0):
     recipe = raw_recipe(aft)
     if aft and clips:
         add_crown_clips(recipe, bumper)
+    if trim:
+        parts = recipe['parts']
+        # Preserve the opening onto the rear stairs and the center blocking.
+        gate = next(p for p in parts if p['label']=='Rear access gate')
+        gate_half = max(abs(point[1]) for point in gate['points'])
+        for part in parts:
+            if part['layer'] not in ('wing','guard','deck','primary','supports') or part.get('group')=='portal':
+                continue
+            if part['label'].startswith('Center seam block'):
+                continue
+            for point in part['points']:
+                if abs(point[1]) > gate_half:
+                    point[1] -= np.sign(point[1])*trim
     fit_portals(recipe['parts'])
     return recipe
 
@@ -51,8 +64,8 @@ FINISH = {
 }
 
 
-def install_folding_floor(model, bumper, aft=False, clips=True, seam_truss=False):
-    recipe = floor_recipe(aft, bumper, clips)
+def install_folding_floor(model, bumper, aft=False, clips=True, seam_truss=False, trim=0):
+    recipe = floor_recipe(aft, bumper, clips, trim)
     doc, nodes = model.doc, model.doc['nodes']
     scene = doc['scenes'][doc.get('scene', 0)]
     floors = []

@@ -32,6 +32,7 @@ def close(actual, expected):
     np.testing.assert_allclose(actual,expected,rtol=0,atol=.001)
 
 roles = Counter(n.get('extras',{}).get('floor_role') for n,_ in live)
+perimeter = 'perimeter_design' in scene
 stations = 'cabin_station_design' in scene
 post_role = 'corner tube post' if stations else 'corner angle post'
 if stations:
@@ -65,12 +66,17 @@ for side,sgn in [('driver',1),('passenger',-1)]:
     posts = [bounds(prefix+end+' '+side+' '+post_suffix) for end in ('front','rear')]
     chord = bounds('Rev 16 | '+side.title()+' straight pink lower chord')
     for post in posts:
-        close(post[:,2].mean(),chord[:,2].mean())
+        if not perimeter:
+            close(post[:,2].mean(),chord[:,2].mean())
         close(max(sgn*post[:,2]),tube['centerRadius']+tube['outside']/2 if stations else rect['postOutsideRadiusIn'])
     if stations:
         close(posts[0][:,0].mean(),-tube['frontCenterAheadOfBumper'])
         close(posts[1][:,0].mean(),bumper[1,0]+tube['rearCenterBehindBumper'])
-        close(chord[:,0],[posts[0][1,0],posts[1][0,0]])
+        if perimeter:
+            half = cfg['lowerChord']['widthIn']/2
+            close(chord[:,0],[posts[0][:,0].mean()+half,posts[1][:,0].mean()-half])
+        else:
+            close(chord[:,0],[posts[0][1,0],posts[1][0,0]])
     else:
         close(posts[0][0,0],-rect['frontBeyondBumperIn'])
         close(posts[1][1,0],bumper[1,0]+rect['rearBeyondBumperIn'])
@@ -96,7 +102,10 @@ for side,sgn in [('driver',1),('passenger',-1)]:
             else:
                 saddle = bounds(f'Rev 17 | rear {side} channel saddle')
                 close(knee[1,1],saddle[0,1])
-                if stations:
+                if perimeter:
+                    cross = bounds('Rev 19 | rear transverse beam')
+                    close(knee[1,0],cross[0,0]);close(cross[1,1],foot[0,1])
+                elif stations:
                     toe = bounds(f'Rev 17 | rear {side} transverse toe')
                     close(knee[1,0],toe[0,0]);close(toe[1,0],foot[1,0])
                     close(toe[1,1],foot[0,1])

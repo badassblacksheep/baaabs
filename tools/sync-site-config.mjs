@@ -1,6 +1,6 @@
 // Regenerate static configuration projections; keep no-JS navigation and checkout.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
@@ -35,7 +35,8 @@ for (const [page, html] of buildCostPages(costLedger, mainNavigation)) {
   changes.set(page, html);
 }
 // Historical report data stay untouched; only the shared navigation is generated.
-for (const [page] of structuralTabs) {
+for (const page of readdirSync(resolve(root, 'structural')).filter(name => name.endsWith('.html'))) {
+  if (!read('structural/'+page).includes('aria-label="Structural design iterations"')) continue;
   const links = structuralTabs.map(([href,label])=>'<a href="'+href+'"'+(href===page?' aria-current="page"':'')+'>'+label+'</a>').join('');
   replace('structural/'+page,/<nav class="design-tabs" aria-label="Structural design iterations">[\s\S]*?<\/nav>/,
     '<nav class="design-tabs" aria-label="Structural design iterations">'+links+'</nav>');

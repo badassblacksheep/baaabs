@@ -1,7 +1,7 @@
-import {openingControls} from './openings.mjs?v=rev18-cabin-stations-1';
+import {openingControls} from './openings.mjs?v=rev19-perimeter-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev18-cabin-stations-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev18-cabin-stations-1';
+import {earlFinish} from './paint/finish.mjs?v=rev19-perimeter-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev19-perimeter-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -29,13 +29,13 @@ const views = {
   engine: {button: document.querySelector('#engine'), orbit: '89deg 111deg 2.2m', fov: '41deg', underside: true},
   underbody: {underside: true, button: document.querySelector('#underbody'), orbit: '-24deg 91deg 5.6m'},
   rack: {button: document.querySelector('#rack'), orbit: '-12deg 83deg 8m'},
-  'corner-angles': {button: document.querySelector('#corner-angles'), orbit: '-33deg 74deg 15.2m', fov: '37deg'},
+  'corner-angles': {skeleton: true, button: document.querySelector('#corner-angles'), orbit: '-33deg 74deg 15.2m', fov: '37deg'},
   'front-supports': {pickup: true, button: document.querySelector('#front-supports'), orbit: '-53deg 103deg 3m', fov: '40deg'},
   'rear-supports': {pickup: true, button: document.querySelector('#rear-supports'), orbit: '52deg 103deg 2.8m', fov: '44deg'},
   'front-portal': {frame: true,button: document.querySelector('#front-portal'), orbit: '-143deg 81deg 6.5m', fov: '38deg'},
   dancefloor: {frame: true,button: document.querySelector('#dancefloor'), orbit: '-19deg 70deg 16m', fov: '36deg'},
   driving: {frame: true, button: document.querySelector('#driving'), orbit: '26deg 76deg 16m', fov: '36deg'},
-  'cabin-bearer': {button: document.querySelector('#cabin-bearer'), orbit: '-27deg 75deg 6.4m', fov: '44deg'},
+  'cabin-bearer': {skeleton: true, button: document.querySelector('#cabin-bearer'), orbit: '-30deg 65deg 16m', fov: '38deg'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
 };
 let materials = [];
@@ -61,7 +61,7 @@ function selectView(id) {
   const view = views[id];
   for (const entry of materials) {
     let hide = false;
-    if (id === 'corner-angles' || id === 'cabin-bearer') hide = !entry.cornerStudy;
+    if (view.skeleton) hide = !(entry.cornerStudy || entry.deckSteel);
     else if (view.pickup) hide = !(entry.cornerStudy || entry.underbody || entry.bumper);
     else if (view.frame) hide = !entry.frameStudy;
     else if (id === 'stepwell') hide = !entry.stepwell;
@@ -130,7 +130,7 @@ function ready() {
   views['corner-angles'].target = corners?.front_target_m?.map((v,i) => (v+corners.rear_target_m[i])/2);
   views.dancefloor.target = data?.seam_truss?.target_m;
   views.driving.target = data?.rail_station_design && views.dancefloor.target;
-  views['cabin-bearer'].target = corners?.cabin_target_m;
+  views['cabin-bearer'].target = corners?.cabin_target_m && views['corner-angles'].target;
   views.generator.target = data?.generator_hoist?.target_m;
   if (data?.survey_stations_world_x_m) {
     const [front,,,rear] = data.survey_stations_world_x_m;
@@ -142,6 +142,7 @@ function ready() {
     material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
     bumper: material.name.startsWith('Workshop_bus_Bumper_'),
     cornerStudy: /^(Workshop_bus_(?:Chassis_|Wheel_)|Workshop_deckframe_(?:Corner15|Rail16)_fixed_|Workshop_deckframe_SeamTruss_fixed_hot pink$)/.test(material.name),
+    deckSteel: /^(?:Workshop_deckframe_|Workshop_equipment_Rev12_event_guard$)/.test(material.name),
     frameStudy: /^(Workshop_bus_|Workshop_(?:deck|deckframe|rails)_(?:Corner15|SeamTruss|Rail16|Rev12)_|Workshop_mounts_Field10_)/.test(material.name),
     folded: /_folded_/.test(material.name), event: /_event_/.test(material.name),
     stepwell: /^Workshop_bus_(Chassis_|Entry_(rubber|aluminum)$)/.test(material.name),

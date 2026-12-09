@@ -23,7 +23,7 @@ def boxed_knee(outline, z0, z1, wall):
     return faces
 
 
-def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, teal, tube_radius=None):
+def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, teal, tube_radius=None, rear_beam=False):
     p, b, k, pickup = (cfg[key] for key in ('frontPlate','frontBeam','returns','rearPickup'))
     rad, leg = rect['postOutsideRadiusIn'], rect['angleLegIn']
     center = rad-leg/2
@@ -38,7 +38,7 @@ def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, te
         base[end] = seat_y
         post_x = ends[end]+(1 if nose else -1)*leg/2
         a, bck = post_x-b['foreAft']/2, post_x+b['foreAft']/2
-        if nose:
+        if nose or rear_beam:
             # Open tube ends show both the hollow section and its actual wall.
             t = b['wall']
             section = [(a,low,bck,low+t),(a,top-t,bck,top),
@@ -46,7 +46,7 @@ def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, te
             faces = []
             for x0,y0,x1,y1 in section:
                 faces += block(x0,x1,y0,y1,-center-k['width']/2,center+k['width']/2)
-            solid('front transverse beam',faces,lime,'front crossmember',end=end,revision=17)
+            solid(end+' transverse beam',faces,lime,end+' crossmember',end=end,revision=17 if nose else 19)
         for side, sign in [('driver',1),('passenger',-1)]:
             def part(name,faces,material,role):
                 solid(end+' '+side+' '+name,faces,material,role,side=side,end=end,revision=17)
@@ -85,7 +85,9 @@ def install_returns(cfg, limits, solid, rect, ends, rear, channel_wall, lime, te
                 r0 = shoe_in
                 rise_a,rise_b = channel_front+.12,channel_back-pickup['kneeSetbackFromWeb']
                 toe = post_x+leg/2+.75
-                if tube_radius is not None:
+                if rear_beam:
+                    joint_x = a
+                elif tube_radius is not None:
                     # Keep the original outboard drop clear of the cooler. A short
                     # transverse box at its toe carries the foot to the new post line.
                     joint_x = post_x-leg/2-.5
