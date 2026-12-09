@@ -2,6 +2,7 @@
   "revision": 19,
   "units": "inches",
   "coreTrimPerSideIn": 1,
+  "cabinBraceRoofClearanceIn": 2,
   "crossBrace": {"faceWidth": 1.25, "plateThickness": 0.25},
   "basis": "Cross-brace envelopes for the geometry study. Side wall planes follow the fixed upper girders. End planes follow the corner post stations."
 }

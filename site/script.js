@@ -32,7 +32,7 @@ if (modelButton && modelStage) {
     let viewer;
     try {
       await Promise.all([import('./assets/vendor/model-viewer-4.1.0.min.js'),
-        import('./assets/panel-view-detail.js?v=rev19-perimeter-1')]);
+        import('./assets/panel-view-detail.js?v=rev19-perimeter-2')]);
       await customElements.whenDefined('model-viewer');
       viewer = document.createElement('model-viewer');
       window.attachPanelVisibility(viewer);
@@ -51,7 +51,7 @@ if (modelButton && modelStage) {
         viewer.addEventListener('load', () => { clearTimeout(timer); resolve(); }, {once:true});
         viewer.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Model unavailable')); }, {once:true});
       });
-      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration19.glb?v=rev19-perimeter-1');
+      viewer.setAttribute('src', 'assets/models/baaabs-earl-iteration19.glb?v=rev19-perimeter-2');
       modelStage.append(viewer);
       await loaded;
       modelStage.classList.add('is-loaded');

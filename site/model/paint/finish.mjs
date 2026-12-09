@@ -1,6 +1,6 @@
-import {slot} from '../../assets/model-viewer-scene.mjs?v=rev19-perimeter-1';
+import {slot} from '../../assets/model-viewer-scene.mjs?v=rev19-perimeter-2';
 
-import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev19-perimeter-1';
+import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev19-perimeter-2';
 
 const sheet = new Set(spec.bodyMaterials);
 const photograph = spec.photoMaterial;

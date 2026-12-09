@@ -70,11 +70,18 @@ def install_walls(cfg, limits, solid, ends, tube, deck, radius, cy, chord, cap_y
 
     # Fit between the ends of the outboard column flanges, above the donor roof.
     roof = limits('Bus__Rolled roof')
-    low = max(cy, roof[1,1]+section['faceWidth'])
+    low = max(cy, roof[1,1]+cfg['cabinBraceRoofClearanceIn']+section['faceWidth'])
     high = top-cabin['depth']-section['faceWidth']
     x0,x1 = stations
+    rail_centers = {side: limits('Bus__Front chassis section '+side)[:,2].mean()
+                    for side in ('driver','passenger')}
     for side,sign in [('driver',1),('passenger',-1)]:
-        rail_z = limits('Bus__Front chassis section '+side)[:,2].mean()
+        rail_z = rail_centers[side]
         flange = rail_z + sign*(cabin['depth']-cabin['flange'])/2
         cross(side+' cabin bay',0,flange,x0+cabin['flangeWidth']/2,x1-cabin['flangeWidth']/2,
               low,high,side=side)
+    # The cross-bus braces land on the two aisle-facing flange surfaces.
+    inner_left = rail_centers['passenger'] + cabin['depth']/2
+    inner_right = rail_centers['driver'] - cabin['depth']/2
+    for station,x in zip(('forward','aft'), stations, strict=True):
+        cross(station+' cabin bay',2,x,inner_left,inner_right,low,high,station=station)
