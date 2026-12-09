@@ -1,0 +1,23 @@
+name: Patch fulfillment
+on:
+  pull_request:
+    paths:
+      - 'integrations/stripe-fulfillment/**'
+      - 'site/assets/patch*.js'
+      - 'site/patch*/**'
+      - 'tests/patch*.test.*'
+      - 'tests/stripe-fulfillment.test.mjs'
+      - '.github/workflows/patch-fulfillment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/stripe-fulfillment.test.mjs tests/patch-order-recovery.test.mjs tests/patch-checkout.test.cjs
+      - run: node tools/sync-site-config.mjs --check
