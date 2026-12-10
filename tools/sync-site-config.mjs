@@ -141,9 +141,12 @@ for(const page of ['index.html','pitch.html','eyes.html','the_build.html','panel
   }));
 }
 
-// A flame-study revision changes the installed GLB independently of the chassis release.
-replace('model/index.html',/src="\/assets\/models\/[^"]+\.glb\?v=[^"]+"/,
-  'src="/assets/models/'+release.glb+'?v='+release.assetVersion+'&amp;fe='+release.flameEffectStudy+'"');
+// The browser copy streams close-up eye textures. Downloads use the full native GLB.
+const webModel = release.glb.replace(/\.glb$/, '-web.glb');
+for (const [page, prefix] of [['model/index.html', '/'], ['the_build.html', ''], ['eyes.html', '']]) {
+  replace(page, /src="\/?assets\/models\/[^"]+\.glb\?v=[^"]+"/,
+    'src="' + prefix + 'assets/models/' + webModel + '?v=' + release.assetVersion + '&amp;fe=' + release.flameEffectStudy + '"');
+}
 
 const fieldScriptHash=createHash('sha256').update(read('structural/field-10/report.mjs')).digest('hex').slice(0,10);
 replace(fieldPage,/field-10\/report\.mjs\?v=[\w.-]+/,'field-10/report.mjs?v='+fieldScriptHash);

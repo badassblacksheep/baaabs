@@ -101,8 +101,12 @@ function selectView(id) {
   const donorView = id === 'earl' || view.donor || id === 'entry' || view.interior;
   showBlack(id === 'whole' || id === 'flame-effects' || id === 'flame-stop' || view.frame || (Boolean(donorView) && donorBlack));
   if (id === 'cabin-bearer') restoreSteel ??= showBearerSteel(viewer, steelLegend);
+  const eyesVisible = !view.skeleton && !view.pickup && !view.frame && !view.underside
+    && !donorView && id !== 'stepwell' && id !== 'flame-stop';
+  viewer.dataset.eyesVisible = String(eyesVisible);
+  viewer.dispatchEvent(new Event('eye-visibility-change'));
   if (!donorView) stopIntro();
-  if (id === 'whole' || id === 'flame-effects') window.updatePanelVisibility?.(viewer, true);
+  window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
   viewer.cameraOrbit = view.orbit;
   viewer.fieldOfView = view.fov ?? 'auto';
@@ -194,6 +198,8 @@ viewer.addEventListener('error', () => {
   leaveBearerView();
   resetPaint();
   openings?.dispose();
+  openings = undefined;
+  materials = [];
   document.querySelector('#openings').hidden = true;
   morePanel.hidePopover();
   controls.hidden = true;

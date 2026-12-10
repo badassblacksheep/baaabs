@@ -64,13 +64,16 @@ export function screenPriority(mesh, camera, limit, retained) {
   return (Math.hypot(x, y) + height / limit) * (retained ? .85 : 1);
 }
 
-function disposeGeometry(group) {
+function disposeGeometry(group, discardMaterials = false) {
   const geometries = new Set();
+  const materials = new Set();
   group.traverse(node => {
     if (node.isInstancedMesh) node.dispose();
     if (node.geometry) geometries.add(node.geometry);
+    if (discardMaterials && node.material) materials.add(node.material);
   });
   for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
 }
 
 export function showCut(mesh, group) {
@@ -133,7 +136,7 @@ export function attachStockView(viewer, spec, version) {
         if (active && !controller.signal.aborted && candidates.has(panel)) {
           panel.hide = showCut(panel.mesh, group);
           scene.queueRender();
-        } else disposeGeometry(group);
+        } else disposeGeometry(group, true);
       })().catch(error => {
         if (controller.signal.aborted) return;
         panel.retryAfter = Date.now() + 30000;
@@ -147,13 +150,15 @@ export function attachStockView(viewer, spec, version) {
   }
   function refresh() {
     frame = 0;
+    if (!active) return;
     const camera = scene.getCamera();
     // Only the panel ancestry and camera are relevant to this distance test.
-    for (const {mesh} of panels) mesh.updateWorldMatrix(true, false);
     camera.updateWorldMatrix(true, false);
     const ranked = [];
     for (const panel of panels) {
+      if (!onScreen || document.hidden || suspended) break;
       if (panel.mesh.material.opacity <= 0) continue;
+      panel.mesh.updateWorldMatrix(true, false);
       const score = screenPriority(panel.mesh, camera, spec.viewHeightMeters.fullPerforations,
         Boolean(panel.hide || panel.pending));
       if (Number.isFinite(score)) ranked.push({panel, score});
@@ -174,6 +179,18 @@ export function attachStockView(viewer, spec, version) {
     pump();
   }
   const update = () => { if (!frame && active) frame = requestAnimationFrame(refresh); };
+  let onScreen = true, suspended = false;
+  const visibility = () => {
+    cancelAnimationFrame(frame);
+    refresh();
+  };
+  const hide = () => { suspended = true; visibility(); };
+  const show = () => { suspended = false; update(); };
+  const intersection = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; visibility(); });
+  intersection.observe(viewer);
+  document.addEventListener('visibilitychange', visibility);
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('pageshow', show);
   const resize = new ResizeObserver(update);
   resize.observe(viewer);
   update();
@@ -183,6 +200,10 @@ export function attachStockView(viewer, spec, version) {
     dispose() {
       active = false;
       resize.disconnect();
+      intersection.disconnect();
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', show);
       cancelAnimationFrame(frame);
       for (const panel of panels) {
         panel.pending?.abort();

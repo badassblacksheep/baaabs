@@ -19,10 +19,20 @@
     const requested = new URLSearchParams(location.search).get('eyes');
     let selected = looks.find(look => look[0] === requested) || looks[0];
     let paused = reduced.matches, ready = false, onScreen = true, selectionVersion = 0;
+    let detail, modelVersion = 0, timer = 0, suspended = false;
+    const visible = () => ready && !suspended && !document.hidden && onScreen && viewer.dataset.eyesVisible !== 'false';
+    function tick() {
+      if (status) updateStatus();
+      detail?.update(visible());
+    }
     for (const [value, label] of looks) selector?.add(new Option(label, value));
     function playback() {
       if (!ready) return;
-      if (paused || document.hidden || !onScreen) viewer.pause(); else viewer.play();
+      const playing = visible() && !paused;
+      if (playing) viewer.play(); else viewer.pause();
+      clearInterval(timer);
+      if (playing && (status || detail)) timer = setInterval(tick, 180);
+      tick();
       if (pause) {
         pause.textContent = paused ? 'Play eyes' : 'Pause eyes';
         pause.setAttribute('aria-pressed', String(paused));
@@ -66,6 +76,17 @@
       if (status && status.textContent !== label) status.textContent = label;
     }
     function loaded() {
+      const version = ++modelVersion;
+      detail?.dispose();
+      detail = undefined;
+      const pages = viewer.originalGltfJson?.asset?.extras?.eyePages;
+      if (pages && typeof createImageBitmap === 'function') {
+        import('./eye-detail.mjs').then(({eyeDetail}) => {
+          if (version !== modelVersion) return;
+          detail = eyeDetail(viewer, pages);
+          playback();
+        }).catch(error => console.warn('Eye detail unavailable', error));
+      }
       ready = viewer.availableAnimations.includes('BAAABS | Ovine');
       if (!ready) { if (status) status.textContent = 'Eye model unavailable'; return; }
       if (controls) for (const el of controls.querySelectorAll('[data-eye-select], [data-eye-pause], [data-eye-focus], [data-eye-whole]')) el.disabled = false;
@@ -75,6 +96,10 @@
     viewer.addEventListener('load', loaded);
     viewer.addEventListener('error', () => {
       ready = false;
+      ++modelVersion;
+      clearInterval(timer);
+      detail?.dispose();
+      detail = undefined;
       if (status) status.textContent = 'Eye model unavailable';
       if (selector) selector.disabled = true;
       if (pause) pause.disabled = true;
@@ -92,7 +117,9 @@
     reduced.addEventListener('change', () => { paused = reduced.matches; playback(); });
     document.addEventListener('visibilitychange', playback);
     new IntersectionObserver(entries => { onScreen = entries[0].isIntersecting; playback(); }).observe(viewer);
-    const timer = setInterval(() => { if (ready && !document.hidden && onScreen) updateStatus(); }, 250);
-    window.addEventListener('pagehide', () => clearInterval(timer), {once: true});
+    viewer.addEventListener('camera-change', () => { if (detail && (paused || !timer)) detail.update(visible()); });
+    viewer.addEventListener('eye-visibility-change', playback);
+    window.addEventListener('pagehide', () => { suspended = true; playback(); });
+    window.addEventListener('pageshow', () => { suspended = false; playback(); });
   }
 })();

@@ -104,7 +104,7 @@ test('06 public runtime preserves sheep/deck and places six short shores under t
 test('current surfaces use the active donor, archives keep their data, and game handles transformed matrix nodes',()=>{
  assert.match(read('site/structural/iteration-06.html'),/structural-preview-06.js/);
  const release=JSON.parse(read('site/assets/vehicle-release.json'));
- assert.ok(read('site/the_build.html').includes('src="assets/models/'+release.glb+'?v='+release.assetVersion+'"'));
+ assert.ok(read('site/the_build.html').includes('src="assets/models/'+release.glb.replace('.glb','-web.glb')+'?v='+release.assetVersion+'&amp;fe='+release.flameEffectStudy+'"'));
  assert.match(read('site/structural/iteration-05a.html'),/structural-preview-05.js/);
  assert.match(read('site/structural/iteration-05.html'),/structural-preview-05.js/);
  assert.match(read('site/index.html'),/home-model\/viewer.js/);

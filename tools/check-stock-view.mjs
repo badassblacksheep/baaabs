@@ -80,7 +80,7 @@ function call(method, params = {}, sessionId) {
     chrome.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + '\0');
   });
 }
-const timeout = setTimeout(() => chrome.kill('SIGKILL'), 210000);
+const timeout = setTimeout(() => chrome.kill('SIGKILL'), 320000);
 try {
   const {targetId} = await call('Target.createTarget', {url:'about:blank'});
   const {sessionId} = await call('Target.attachToTarget', {targetId, flatten:true});
@@ -120,6 +120,8 @@ try {
   await cdp('Page.navigate', {url:modelUrl+'#driving'});
   await until("document.querySelector('#earl')?.loaded", 'the vehicle GLB', 90);
   await until("!document.querySelector('#driving').hidden", 'the driving-deck view', 15);
+  assert.ok(![...served].some(url => url.includes('-web-eyes/')), 'Structural entry must skip full-resolution eyes');
+  assert.ok([...served].some(url => url.endsWith('-web.glb')), 'Viewer must request the browser GLB');
   const poses = await evaluate(`(() => {
     const viewer = document.querySelector('#earl');
     const plywood = pose => viewer.model.materials.find(m => m.isLoaded && m.name.endsWith('_'+pose+'_plywood'));
@@ -291,6 +293,54 @@ try {
       await until(`inspection.openPose('${group}',${open})`, group+' reaching its stop from More', 12);
     }
   }
+  // Measure retained resources in the same resting view after warm-up and after
+  // repeated mode changes. Heap snapshots themselves would affect these counts.
+  async function cycle(loops) {
+    await evaluate(`(async () => {
+      for (let i = 0; i < ${loops}; ++i) {
+        for (const id of ['cabin-bearer','donor','whole']) {
+          document.getElementById(id).click();
+          inspection.v.jumpCameraToGoal();
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }
+      }
+    })()`);
+  }
+  async function retained() {
+    await cdp('HeapProfiler.collectGarbage');
+    const {usedSize} = await cdp('Runtime.getHeapUsage');
+    const {nodes, jsEventListeners} = await cdp('Memory.getDOMCounters');
+    const gpu = await evaluate('({...inspection.renderer.info.memory})');
+    return {heapMiB: Math.round(usedSize / 1048576 * 10) / 10, nodes, jsEventListeners, ...gpu};
+  }
+  await cdp('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion', value:'reduce'}]});
+  await cycle(3);
+  const warm = await retained();
+  await cycle(12);
+  const after = await retained();
+  console.log('Viewer retention (warm / after 12 more cycles):', JSON.stringify({warm, after}));
+  assert.ok(after.heapMiB < warm.heapMiB + 8 && after.nodes <= warm.nodes + 15 &&
+    after.jsEventListeners <= warm.jsEventListeners + 6 && after.geometries <= warm.geometries + 2 &&
+    after.textures <= warm.textures + 2, 'Repeated views retain growing browser or WebGL resources');
+  await evaluate(`(() => {
+    const {v, scene} = inspection;
+    const eye = scene.model.getObjectByName('Eye_L_animated_bowl');
+    const target = scene.model.worldToLocal(eye.getWorldPosition(eye.position.clone()));
+    v.cameraTarget = target.toArray().map(m => m+'m').join(' ');
+    v.cameraOrbit = '-90deg 83deg 2m'; v.fieldOfView = '32deg'; v.jumpCameraToGoal();
+    inspection.largeEyePages = () => {
+      const pages = new Set();
+      scene.model.traverse(n => {
+        if (n.material?.userData?.eye_page && n.material.map.image.width > 256) pages.add(n.material.map);
+      });
+      return pages.size;
+    };
+  })()`);
+  await until('inspection.largeEyePages() > 0', 'full-resolution close-up eye frames', 30);
+  assert.ok(await evaluate('inspection.largeEyePages() <= 4'), 'Bound close-up eye sheets');
+  await evaluate("document.querySelector('#cabin-bearer').click()");
+  await until('inspection.largeEyePages() === 0 && inspection.v.paused', 'inspection releases eye sheets and stops playback', 5);
+  await cdp('Emulation.setEmulatedMedia', {features:[]});
   await cdp('Page.navigate', {url:new URL('/',modelUrl).href});
   await until("document.querySelector('#home-poster')?.hidden && document.querySelector('#skin-toggle')?.hidden === false",
     'the painted homepage model, lettering and road configuration control', 35);

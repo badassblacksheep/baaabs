@@ -72,7 +72,7 @@ jobs:
           echo "REBUILD_MODELS=$rebuild ($reason)"
           printf '### Model assets\n\nREBUILD_MODELS=%s — %s\n' "$rebuild" "$reason" >> "$GITHUB_STEP_SUMMARY"
       - name: Install numerical test dependencies
-        run: python3 -m pip install "numpy>=2.0,<3"
+        run: python3 -m pip install "numpy>=2.0,<3" "pillow>=10,<13"
       - name: Verify survey-informed geometry and calculate candidate structural cases
         env:
           OPENBLAS_NUM_THREADS: '1'
@@ -152,6 +152,8 @@ jobs:
           python3 tools/check-generator-hoist.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" --check
           python3 tools/check-panel-clearance.py "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           node tools/bake-drive-model.mjs --check "$MODEL_BUILD_DIR/$SURVEY_MODEL"
+      - name: Build the streaming web version of the vehicle
+        run: python3 tools/build-browser-model.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" "$MODEL_BUILD_DIR/${SURVEY_MODEL%.glb}-web.glb"
       - name: Inspect perforated panels in the WebGL viewer
         run: node tools/check-stock-view.mjs "$MODEL_BUILD_DIR"
       - uses: actions/setup-python@v5
@@ -187,6 +189,8 @@ jobs:
             test -s "$MODEL_BUILD_DIR/$asset"
             cp "$MODEL_BUILD_DIR/$asset" pages-dist/assets/models/
           done
+          cp "$MODEL_BUILD_DIR/${SURVEY_MODEL%.glb}-web.glb" pages-dist/assets/models/
+          cp -R "$MODEL_BUILD_DIR/${SURVEY_MODEL%.glb}-web-eyes" pages-dist/assets/models/
           cp "$MODEL_BUILD_DIR"/perforated-{stock,assembly}.glb pages-dist/assets/models/
           cp -R "$MODEL_BUILD_DIR/perforated-panels" pages-dist/assets/models/
           # Preserve existing bookmarked download URLs.

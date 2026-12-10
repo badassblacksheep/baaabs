@@ -8,14 +8,14 @@ const read = path => readFileSync(new URL(path, site), 'utf8');
 test('the standalone viewer uses the active release and the local viewer bundle', () => {
   const release = JSON.parse(read('assets/vehicle-release.json'));
   const html = read('model/index.html');
-  assert.ok(html.includes('src="/assets/models/'+release.glb+'?v='+release.assetVersion+'&amp;fe='+release.flameEffectStudy+'"'));
+  assert.ok(html.includes('src="/assets/models/'+release.glb.replace('.glb','-web.glb')+'?v='+release.assetVersion+'&amp;fe='+release.flameEffectStudy+'"'));
   assert.match(html, /assets\/vendor\/model-viewer-/);
   assert.match(read('the_build.html'), /href="\/model\/"/);
 });
 
 test('the rack deep link reveals the cradle, and the baaabs view restores the assembly with glossy Earl', () => {
   function control() {
-    return {addEventListener(event, callback) { this[event] = callback; },
+    return {dataset: {}, dispatchEvent() {}, addEventListener(event, callback) { this[event] = callback; },
       setAttribute(key, value) { this[key] = value; }};
   }
   const color = [.04, .04, .04, 1];
@@ -52,7 +52,7 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#flame-effects': control(), '#flame-stop': control(), '#dancefloor': control(), '#driving': control(), '#cabin-bearer': control(), '#front-portal': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#front-rows': control(), '#wheelhouse': control(), '#lounge': control(), '#rear': control(), '#corner-angles': control(), '#front-supports': control(), '#rear-supports': control(), '#rear-channel': control(), '#engine': control(), '#underbody': control()};
   const location = {hash: '#rack'};
   let bearerKeys = 0;
-  runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location, window: control(),
+  runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, Event, location, window: control(),
     showBearerSteel() { bearerKeys++; return () => { bearerKeys--; }; },
     earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
   assert.match(read('model/index.html'), /id="paint-black"[^>]*hidden>Paint it Black</);

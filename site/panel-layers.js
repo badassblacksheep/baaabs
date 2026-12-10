@@ -87,6 +87,11 @@
    pbr.setBaseColorFactor(visible?color:[...color.slice(0,3),0]);
    if(base.emissive)material.setEmissiveFactor(visible?base.emissive:[0,0,0]);
   }
+  const eye = model.model.materials.find(m => eyeMaterials.has(m.name));
+  if (eye) {
+   model.dataset.eyesVisible = String(window.workshopMaterialVisible(eye));
+   model.dispatchEvent(new Event('eye-visibility-change'));
+  }
   window.updateWorkshopFinish?.();
   window.workshopNormals?.setVisible(inputs.panels.checked);
   document.querySelector('.model-stage').classList.toggle('panels-hidden',!inputs.panels.checked);

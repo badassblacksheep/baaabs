@@ -11,7 +11,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const base = new URL(import.meta.url);
 let rotate = !motion.matches, animateEyes = !motion.matches;
 let angle = -.49, tilt = .24, zoom = 1, eyeTime = 0;
-let lastTime = 0, lastDrag = -Infinity, frame = 0, visible = true;
+let lastTime = 0, lastDrag = -Infinity, frame = 0, visible = false;
 let gl, program, uniforms, attributes, atlas, atlasReady = false, generation = 0;
 let batches = [];
 let showSkin = true, skinReady = false;
@@ -317,11 +317,20 @@ canvas.addEventListener('keydown',e=>{
   e.preventDefault();lastDrag=performance.now();schedule();
 });
 new ResizeObserver(schedule).observe(canvas);
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;lastTime=0;schedule();}).observe(canvas);
-document.addEventListener('visibilitychange',()=>{lastTime=0;schedule();});
+let started = false;
+function resumeVisiblePreview(){
+  lastTime=0;
+  if (!visible || document.hidden) {
+    cancelAnimationFrame(frame); frame=0;
+    return;
+  }
+  if (!started) { started=true; start(); }
+  else schedule();
+}
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resumeVisiblePreview();}).observe(canvas);
+document.addEventListener('visibilitychange',resumeVisiblePreview);
 canvas.addEventListener('webglcontextlost',e=>{
-  e.preventDefault();generation++;batches=[];atlasReady=fireReady=false;poster.hidden=false;skinButton.hidden=true;
+  e.preventDefault();generation++;batches=[];skinReady=atlasReady=fireReady=false;poster.hidden=false;skinButton.hidden=true;
   rotateButton.hidden=true;eyeButton.disabled=true;cancelAnimationFrame(frame);frame=0;
 });
-canvas.addEventListener('webglcontextrestored',start);
-start();
+canvas.addEventListener('webglcontextrestored',()=>{started=false;resumeVisiblePreview();});
