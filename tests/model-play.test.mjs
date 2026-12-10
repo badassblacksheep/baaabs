@@ -8,7 +8,7 @@ const read = path => readFileSync(new URL(path, site), 'utf8');
 test('the standalone viewer uses the active release and the local viewer bundle', () => {
   const release = JSON.parse(read('assets/vehicle-release.json'));
   const html = read('model/index.html');
-  assert.ok(html.includes('src="/assets/models/'+release.glb+'?v='+release.assetVersion+'"'));
+  assert.ok(html.includes('src="/assets/models/'+release.glb+'?v='+release.assetVersion+'&amp;fe='+release.flameEffectStudy+'"'));
   assert.match(html, /assets\/vendor\/model-viewer-/);
   assert.match(read('the_build.html'), /href="\/model\/"/);
 });
@@ -65,6 +65,11 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
     elements[id].click();
     const visible = ['#flame-effects', '#flame-stop', '#whole'].includes(id);
     for (const item of [stop, mast]) assert.equal(item.pbrMetallicRoughness.baseColorFactor[3], visible ? 1 : 0, id);
+  }
+  for (const [mode, alpha] of [['#whole',1], ['#donor',0], ['#flame-stop',1], ['#driving',0]]) {
+    elements[mode].click();
+    elements['#driver'].click();
+    assert.equal(stop.pbrMetallicRoughness.baseColorFactor[3],alpha,mode+' cockpit');
   }
   elements['#front-portal'].click();
   assert.equal(viewer.cameraTarget, '-5.6m 2.1m 0m');

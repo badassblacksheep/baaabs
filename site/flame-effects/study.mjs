@@ -36,3 +36,34 @@ viewer.addEventListener('error', () => {
   status.textContent = 'The interactive view could not load. The illustration and GLB download are available.';
 });
 if (viewer.loaded) ready();
+
+const parts = document.querySelector('#parts');
+const tray = parts.closest('.parts-instrument');
+const trayToolbar = tray.querySelector('.toolbar');
+const partButtons = [...trayToolbar.querySelectorAll('button')];
+const partStatus = document.querySelector('.parts-status');
+
+function selectPart(key) {
+  const target = parts.originalGltfJson.scenes[0].extras.labels[key];
+  parts.cameraTarget = target ? target.map(value => value + 'm').join(' ') : 'auto auto auto';
+  parts.cameraOrbit = target ? '16deg 63deg .8m' : '2deg 58deg auto';
+  for (const button of partButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.part === key));
+  }
+}
+
+function partsReady() {
+  tray.classList.add('ready');
+  trayToolbar.hidden = false;
+  partStatus.textContent = '';
+  selectPart('all');
+}
+
+partButtons.forEach(button => button.addEventListener('click', () => selectPart(button.dataset.part)));
+parts.addEventListener('load', partsReady);
+parts.addEventListener('error', () => {
+  tray.classList.remove('ready');
+  trayToolbar.hidden = true;
+  partStatus.textContent = 'The interactive tray could not load. The image and download are available.';
+});
+if (parts.loaded) partsReady();

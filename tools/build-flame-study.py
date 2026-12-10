@@ -14,6 +14,16 @@ from body_workshop import world_meshes
 from dj_booth import read_accessor
 from dj_panel_layout import transform_points
 from survey_fit import ROOT
+import flame_parts_display
+
+
+def blank_model(model_type, revision, layout):
+    model = model_type.__new__(model_type)
+    model.bin, model.tracks, model.accessor_cache = bytearray(), {}, {}
+    model.doc = dict(asset={'version':'2.0','generator':'BAAABS flame study'}, scene=0,
+        scenes=[{'nodes':[], 'extras':{'revision':revision, 'configuration':layout}}],
+        nodes=[], meshes=[], materials=[], bufferViews=[], accessors=[])
+    return model
 
 
 def export(source, dest):
@@ -21,11 +31,7 @@ def export(source, dest):
     assembly = model_type(source)
     scene = assembly.doc['scenes'][assembly.doc.get('scene', 0)]
     study = scene['extras']['flame_study']
-    model = model_type.__new__(model_type)
-    model.bin, model.tracks, model.accessor_cache = bytearray(), {}, {}
-    model.doc = dict(asset={'version':'2.0','generator':'BAAABS flame study'}, scene=0,
-        scenes=[{'nodes':[], 'extras':{'revision':study['revision'], 'configuration':'Detached exhibit layout'}}],
-        nodes=[], meshes=[], materials=[], bufferViews=[], accessors=[])
+    model = blank_model(model_type,study['revision'],'Detached exhibit layout')
     material_map = {}
     centers = {}
     bays = []
@@ -72,6 +78,9 @@ def export(source, dest):
         bays=((bounds.min(0)+bounds.max(0))/2).tolist())
     dest.mkdir(parents=True,exist_ok=True)
     model.save(dest/'flame-effect.glb')
+    parts = blank_model(model_type,study['revision'],'Unconnected component references, illustrative display scale')
+    flame_parts_display.build(parts)
+    parts.save(dest/'loose-parts.glb')
 
 
 if __name__ == '__main__':

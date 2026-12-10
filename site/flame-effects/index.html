@@ -8,29 +8,39 @@
   <meta name="description" content="The removable BAAABS flame kit, in 3D. Follow the mast design, shutdown options, FAST feedback and open review items.">
   <link rel="canonical" href="https://baaabs.org/flame-effects/">
   <link rel="stylesheet" href="../assets/typography.css">
-  <link rel="stylesheet" href="study.css">
+  <link rel="stylesheet" href="study.css?v=fe02">
   <script type="module" src="../assets/vendor/model-viewer-4.1.0.min.js"></script>
-  <script type="module" src="study.mjs"></script>
+  <script type="module" src="study.mjs?v=fe02"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the design record</a>
 <header class="masthead"><a href="../"><img src="../assets/brand/baaabs-wordmark-glow.svg" alt="BAAABS home" width="128" height="32"></a><a href="../poofers/">The poofers ↗</a></header>
 <main id="main">
   <header class="intro">
-    <p class="eyebrow">Design record &nbsp;/&nbsp; FE–01</p>
+    <p class="eyebrow">Design record &nbsp;/&nbsp; FE–02</p>
     <h1>Flame effects</h1>
     <p>Two comically oversized exhaust stacks rise from the sheep’s rear. The entire flame kit belongs to <span class="brand">BAAABS</span>. I take it off when Earl goes back to being a bus.</p>
     <p class="stamp"><time datetime="2026-12-09">9 December 2026</time> · Concept under review</p>
+    <nav class="study-nav" aria-label="Jump to a view"><a href="#cockpit-stop">Driver’s cockpit</a><a href="#standalone">Detached kit</a><a href="#loose-hardware">Loose hardware</a></nav>
   </header>
+  <section class="cockpit" id="cockpit-stop" aria-labelledby="cockpit-title">
+    <div class="cockpit-copy"><h2 id="cockpit-title">The driver’s stop</h2>
+      <p>Look left of the steering wheel. The red mushroom marked STOP sits above the switch bank on a yellow collar. The case comes out with the rest of the BAAABS kit.</p>
+      <p>That is the proposed position. I still need to check reach from the adjustable seat and clearance around Earl’s existing controls.</p>
+      <a class="primary" href="../model/#flame-stop">Open this cockpit view in 3D ↗</a>
+    </div>
+    <figure><a href="cockpit-stop.jpg" aria-label="Enlarge the driver’s cockpit image"><img src="cockpit-stop.jpg" width="1280" height="760" alt="From the driver’s seat, the red STOP button and yellow surround sit on the left console beside the steering wheel, just above the bank of switches."></a>
+      <figcaption>Driver’s side console · Rendered from the BAAABS model</figcaption></figure>
+  </section>
   <section class="inspector" id="standalone" aria-labelledby="kit-title">
     <div class="instrument">
       <div class="viewport">
-        <img class="fallback" src="kit.png" alt="Detached kit with two tall chrome stacks, two aft equipment bays and two portable stop cases." width="760" height="680">
-        <model-viewer id="kit" src="flame-effect.glb" alt="Standalone BAAABS flame kit. Orbit to inspect both rear masts, the paired equipment spaces and the two loose control cases." camera-controls touch-action="pan-y" camera-orbit="57deg 78deg auto" field-of-view="31deg" min-camera-orbit="auto 0deg .15m" max-camera-orbit="auto 180deg 38m" exposure="1.35" interaction-prompt="none">
+        <img class="fallback" src="kit.png?v=fe02" alt="Detached kit with two tall chrome stacks, two aft equipment bays and two portable stop cases." width="760" height="680">
+        <model-viewer id="kit" src="flame-effect.glb?v=fe02" alt="Standalone BAAABS flame kit. Orbit to inspect both rear masts, the paired equipment spaces and the two loose control cases." camera-controls touch-action="pan-y" camera-orbit="57deg 78deg auto" field-of-view="31deg" min-camera-orbit="auto 0deg .15m" max-camera-orbit="auto 180deg 38m" exposure="1.35" interaction-prompt="none">
           <span class="pin" slot="hotspot-driver" hidden>Driver</span>
           <span class="pin" slot="hotspot-operator" hidden>Operator</span>
         </model-viewer>
-        <div class="plate">FE–01 <span>/</span> Detached kit</div>
+        <div class="plate">FE–02 <span>/</span> Detached kit</div>
       </div>
       <div class="toolbar" aria-label="Detached kit camera" hidden>
         <button type="button" data-view="kit" aria-pressed="true">Full kit</button>
@@ -41,12 +51,30 @@
     <div class="legend">
       <h2 id="kit-title">The kit, off the sheep</h2>
       <p>The stacks and aft bays keep their spacing from the vehicle model. I’ve placed the two loose stop cases side by side here so you can inspect them.</p>
-      <dl><dt><i class="silver"></i>Chrome stacks</dt><dd>Driver and passenger sides. Both outer shells lean aft.</dd>
-      <dt><i class="teal"></i>Aft equipment bays</dt><dd>The transparent volumes reserve space for fuel and effect equipment. Valve bodies, mounts and internal layout await selection and review.</dd>
+      <dl><dt><i class="silver"></i>Chrome stacks</dt><dd>One mast on each side. The open frame below each chrome shell shows where the mast meets its aft bay in this exterior study.</dd>
+      <dt><i class="teal"></i>Aft equipment bays</dt><dd>The transparent volumes mark the reserved equipment space. Exact hardware, mounts and internal layout remain open.</dd>
       <dt><i class="red"></i>Stop controls</dt><dd>A driver’s stop and a proposed second stop for the effect operator. The red buttons in this model are visual references.</dd></dl>
       <p class="model-status" role="status"></p>
       <div class="actions"><a class="primary" href="../model/#flame-effects">See it on <span class="brand">BAAABS</span> ↗</a><a href="flame-effect.glb" download>Download standalone GLB ↓</a></div>
     </div>
+  </section>
+  <section class="parts-section" id="loose-hardware" aria-labelledby="parts-title">
+    <h2 id="parts-title">The loose hardware</h2>
+    <p>From left to right, a regulator, a brass nipple, a solenoid body and a loose coil of LP hose. These are generic exterior shapes at display scale. Andy Lighthouse’s exact valve model and the installed fuel plumbing remain undocumented here.</p>
+    <div class="parts-instrument">
+      <div class="viewport parts-viewport">
+        <img class="fallback" src="parts.jpg" width="1050" height="340" alt="Four separate pieces on a gray background: a blue-domed regulator, a gold hex nipple, a black solenoid body and a loose hose coil.">
+        <model-viewer id="parts" src="loose-parts.glb" alt="Four loose hardware references. Orbit the tray or select a part for a closer view." camera-controls touch-action="pan-y" camera-orbit="2deg 58deg auto" field-of-view="32deg" min-camera-orbit="auto 0deg .15m" exposure="1.4" interaction-prompt="none"></model-viewer>
+      </div>
+      <div class="toolbar" aria-label="Hardware camera" hidden>
+        <button type="button" data-part="all" aria-pressed="true">All four parts</button>
+        <button type="button" data-part="regulator" aria-pressed="false">Regulator</button>
+        <button type="button" data-part="nipple" aria-pressed="false">Brass nipple</button>
+        <button type="button" data-part="solenoid" aria-pressed="false">Solenoid</button>
+        <button type="button" data-part="hose" aria-pressed="false">LP hose</button>
+      </div>
+    </div>
+    <p class="part-links"><span role="status" class="parts-status"></span><a href="loose-parts.glb" download>Download the loose hardware GLB ↓</a></p>
   </section>
   <section class="record">
     <h2>What FAST said</h2>
@@ -71,7 +99,8 @@
     <dt>Operating proposal</dt><dd>I’d like to use the effect on open playa. Use while moving remains a request. The vehicle needs its DMV license and the effect needs its own FAST inspection before operation. The audience perimeter is a separate FAST decision.</dd>
     </dl></div>
   </section>
-  <section class="record"><h2>Revision history</h2><div><p><strong>FE–01 · December 9, 2026</strong><br>First system study. The existing twin-mast concept gains removable control cases, an installed review view, a detached model and an open comparison of the two shutdown candidates. Fabrication and operation remain unreleased.</p>
+  <section class="record"><h2>Revision history</h2><div><p><strong>FE–02 · December 9, 2026</strong><br>Added the lettered mushroom stop, a driver’s-eye render, open frames below both masts and an explorable tray of four loose hardware references. The cockpit and detached views use the same stop geometry.</p>
+  <p><strong>FE–01 · December 9, 2026</strong><br>First system study. The existing twin-mast concept gains removable control cases, an installed review view, a detached model and an open comparison of the two shutdown candidates. Fabrication and operation remain unreleased.</p>
   <p class="sources"><a href="https://burningman.org/black-rock-city/bring-your-art/fire-art-guidelines/fire-on-mutant-vehicles/">Burning Man vehicle guidelines ↗</a><a href="https://burningman.org/black-rock-city/bring-your-art/fire-art-guidelines/fire-safety-agreements/flame-effects-on-mutant-vehicles/">DMV fire safety agreement ↗</a><a href="https://github.com/badassblacksheep/baaabs/tree/main/site/flame-effects">Public revision files ↗</a></p></div></section>
 </main>
 <footer><a href="../poofers/">The poofers</a><a href="../safety/">Vehicle safety</a><a href="../">Project home</a></footer>

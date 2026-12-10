@@ -44,6 +44,7 @@ let materials = [];
 let openings;
 let finish;
 let donorBlack = false;
+let kitInstalled = true;
 
 function showBlack(on) {
   if (on) finish ??= earlFinish(viewer);
@@ -61,6 +62,9 @@ window.addEventListener('pagehide', stopIntro);
 
 function selectView(id) {
   const view = views[id];
+  if (id === 'earl' || id === 'driving') kitInstalled = false;
+  if (id === 'whole' || id === 'flame-effects' || id === 'flame-stop') kitInstalled = true;
+  const showEffect = ['whole', 'flame-effects', 'flame-stop'].includes(id) || (id === 'driver' && kitInstalled);
   for (const entry of materials) {
     let hide = false;
     if (view.skeleton) hide = !(entry.cornerStudy || entry.deckSteel);
@@ -71,7 +75,7 @@ function selectView(id) {
     else if (id === 'earl' || id === 'entry' || view.interior || view.donor) hide = !entry.donor;
     else if (id === 'flame-stop') hide = !entry.donor && !entry.flame;
     else if (id !== 'whole' && id !== 'flame-effects') hide = entry.sheet;
-    if (entry.flame && !['whole', 'flame-effects', 'flame-stop'].includes(id)) hide = true;
+    if (entry.flame) hide = !showEffect;
     if (entry.folded && id !== 'driving') hide = true;
     if (entry.event && id === 'driving') hide = true;
     const ghost = Boolean(view.pickup && entry.bumper);
@@ -108,6 +112,7 @@ function resetPaint() {
 
 function ready() {
   resetPaint();
+  kitInstalled = true;
   const gltf = viewer.originalGltfJson;
   const data = gltf.scenes[gltf.scene ?? 0].extras;
   views.driver.target = data?.cabin_furniture?.driver_target_m;
@@ -138,7 +143,12 @@ function ready() {
   const study = data?.flame_study;
   const flameMaterials = new Set(study?.materials);
   views['flame-effects'].target = study?.target_m;
-  views['flame-stop'].target = study?.controls.driver;
+  const camera = study?.cockpit_camera;
+  views['flame-stop'].target = camera?.target_m ?? study?.controls.driver;
+  if (camera) {
+    views['flame-stop'].orbit = camera.azimuth_deg+'deg '+camera.polar_deg+'deg '+camera.radius_m+'m';
+    views['flame-stop'].fov = camera.fov_deg+'deg';
+  }
   views.generator.target = data?.generator_hoist?.target_m;
   if (data?.survey_stations_world_x_m) {
     const [front,,,rear] = data.survey_stations_world_x_m;
