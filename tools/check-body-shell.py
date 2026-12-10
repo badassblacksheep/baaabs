@@ -50,7 +50,14 @@ if perimeter_path:
     resized = {n['name'] for n,_ in world_meshes(old)
                if n.get('extras',{}).get('floor_layer') in ('primary','wing','deck')
                and n.get('extras',{}).get('floor_role')!='portal'}
+fixed_floor = 'fixed_floor_design' in new.doc['scenes'][new.doc['scene']]['extras']
 for name,clouds in before.items():
+    if fixed_floor and (name=='Transverse floor joist 1 | fixed' or
+                        name.startswith(('Plan diagonal ', 'Center seam block '))):
+        # Rev 20 replaces these Rev 12 meshes. The dedicated floor check compares
+        # the complete retained framing and measures the new parts in the export.
+        assert name not in after, name
+        continue
     if permanent and name in old_slides:
         assert name not in after
         continue
