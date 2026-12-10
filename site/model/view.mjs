@@ -1,4 +1,5 @@
 import {openingControls} from './openings.mjs?v=rev20-fixed-floor-1';
+import {showBearerSteel} from './bearer-steel.mjs';
 
 import {earlFinish} from './paint/finish.mjs?v=rev20-fixed-floor-1';
 import {playIntro, stopIntro} from './paint/intro.mjs?v=rev20-fixed-floor-1';
@@ -10,6 +11,7 @@ const controls = document.querySelector('nav');
 const status = document.querySelector('#status');
 const morePanel = document.querySelector('#more-panel');
 const moreToggle = document.querySelector('#more-toggle');
+const steelLegend = document.querySelector('#steel-legend');
 const views = {
   whole: {button: document.querySelector('#whole'), orbit: viewer.getAttribute('camera-orbit')},
   earl: {button: document.querySelector('#donor'), orbit: '-45deg 80deg 17m'},
@@ -45,6 +47,12 @@ let openings;
 let finish;
 let donorBlack = false;
 let kitInstalled = true;
+let restoreSteel;
+
+function leaveBearerView() {
+  restoreSteel?.();
+  restoreSteel = undefined;
+}
 
 function showBlack(on) {
   if (on) finish ??= earlFinish(viewer);
@@ -62,6 +70,7 @@ window.addEventListener('pagehide', stopIntro);
 
 function selectView(id) {
   const view = views[id];
+  if (id !== 'cabin-bearer') leaveBearerView();
   if (id === 'earl' || id === 'driving') kitInstalled = false;
   if (id === 'whole' || id === 'flame-effects' || id === 'flame-stop') kitInstalled = true;
   const showEffect = ['whole', 'flame-effects', 'flame-stop'].includes(id) || (id === 'driver' && kitInstalled);
@@ -91,6 +100,7 @@ function selectView(id) {
   if (!openings || id === 'earl') donorControls.hidden = paintButton.hidden;
   const donorView = id === 'earl' || view.donor || id === 'entry' || view.interior;
   showBlack(id === 'whole' || id === 'flame-effects' || id === 'flame-stop' || view.frame || (Boolean(donorView) && donorBlack));
+  if (id === 'cabin-bearer') restoreSteel ??= showBearerSteel(viewer, steelLegend);
   if (!donorView) stopIntro();
   if (id === 'whole' || id === 'flame-effects') window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
@@ -111,6 +121,7 @@ function resetPaint() {
 }
 
 function ready() {
+  leaveBearerView();
   resetPaint();
   kitInstalled = true;
   const gltf = viewer.originalGltfJson;
@@ -180,6 +191,7 @@ function ready() {
 for (const [key, {button}] of Object.entries(views)) button.addEventListener('click', () => selectView(key));
 viewer.addEventListener('load', ready);
 viewer.addEventListener('error', () => {
+  leaveBearerView();
   resetPaint();
   openings?.dispose();
   document.querySelector('#openings').hidden = true;

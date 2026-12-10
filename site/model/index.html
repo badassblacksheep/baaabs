@@ -23,11 +23,11 @@
   <meta name="twitter:image:alt" content="Front three-quarter view of the black geodesic sheep, with glowing amber eyes, a rooftop dance floor and twin exhaust masts.">
   <link rel="canonical" href="https://baaabs.org/model/">
   <link rel="stylesheet" href="/assets/typography.css">
-  <link rel="stylesheet" href="model.css?v=rev20-fixed-floor-1&amp;loading-wordmark">
+  <link rel="stylesheet" href="model.css?v=rev20-fixed-floor-1&amp;bearer-key-1">
   <script type="module" src="/assets/vendor/model-viewer-4.1.0.min.js"></script>
   <script defer src="/assets/panel-view-detail.js?v=rev20-fixed-floor-1"></script>
   <script defer src="/assets/animated-eyes.js?v=5.1"></script>
-  <script type="module" src="view.mjs?v=rev20-fixed-floor-1&amp;deck-poses-2-flame-02"></script>
+  <script type="module" src="view.mjs?v=rev20-fixed-floor-1&amp;bearer-key-1"></script>
 </head>
 <body>
   <main aria-label="Interactive BAAABS model">
@@ -37,6 +37,13 @@
       max-field-of-view="65deg" exposure="1.25" shadow-intensity="0.45" shadow-softness="0.9" interaction-prompt="none"
       alt="BAAABS on Earl. Drag to orbit, scroll or pinch to zoom, and shift-drag or use two fingers to pan."></model-viewer>
     <a class="home" href="/" aria-label="BAAABS home"><img src="/assets/brand/baaabs-wordmark-glow.svg" width="88" height="22" alt="BAAABS"></a>
+    <details id="steel-legend" open hidden>
+      <summary>Steel legend</summary>
+      <div class="steel-list">
+        <p>Tap a row to highlight its steel.</p>
+        <ul aria-label="Steel by member type"></ul>
+      </div>
+    </details>
     <div class="viewer-controls">
       <nav aria-label="Camera views" hidden>
         <button type="button" id="whole" aria-pressed="true"><img src="/assets/brand/baaabs-wordmark-glow.svg" width="76" height="19" alt="baaabs"></button>

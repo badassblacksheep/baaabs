@@ -51,7 +51,9 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   let plays = 0;
   const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#flame-effects': control(), '#flame-stop': control(), '#dancefloor': control(), '#driving': control(), '#cabin-bearer': control(), '#front-portal': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#front-rows': control(), '#wheelhouse': control(), '#lounge': control(), '#rear': control(), '#corner-angles': control(), '#front-supports': control(), '#rear-supports': control(), '#rear-channel': control(), '#engine': control(), '#underbody': control()};
   const location = {hash: '#rack'};
+  let bearerKeys = 0;
   runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, location, window: control(),
+    showBearerSteel() { bearerKeys++; return () => { bearerKeys--; }; },
     earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
   assert.match(read('model/index.html'), /id="paint-black"[^>]*hidden>Paint it Black</);
   viewer.load();
@@ -95,9 +97,12 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(foldedWing.pbrMetallicRoughness.baseColorFactor[3],1);
   assert.equal(openWing.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#cabin-bearer'].click();
+  elements['#cabin-bearer'].click();
+  assert.equal(bearerKeys, 1);
   for (const p of [angle,rail,web,openFrame]) assert.equal(p.pbrMetallicRoughness.baseColorFactor[3],1);
   for (const p of [skin,panel,fixedBoard,openWing,foldedWing,foldedFrame]) assert.equal(p.pbrMetallicRoughness.baseColorFactor[3],0);
   elements['#dancefloor'].click();
+  assert.equal(bearerKeys, 0);
   assert.equal(foldedWing.pbrMetallicRoughness.baseColorFactor[3],0);
   assert.equal(openWing.pbrMetallicRoughness.baseColorFactor[3],1);
   elements['#generator'].click();
@@ -176,6 +181,9 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
     for (const material of dj) assert.equal(material.pbrMetallicRoughness.baseColorFactor[3], 1, material.name);
   };
   visibleDJ();
+  location.hash = '#cabin-bearer';
+  viewer.load();
+  assert.equal(bearerKeys, 1);
   for (const key of Object.keys(elements).filter(key => elements[key]['aria-pressed'] !== undefined && key !== '#paint-black')) {
     elements[key].click();
     visibleDJ();

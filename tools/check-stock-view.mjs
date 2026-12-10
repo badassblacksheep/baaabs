@@ -132,6 +132,30 @@ try {
     return result;
   })()`);
   assert.deepEqual(poses, [0,1,1,0,0,1], 'Both wing surfaces must switch with the selected deck pose');
+  const steel = await evaluate(`(async () => {
+    const {slot} = await import('/assets/model-viewer-scene.mjs');
+    const scene = slot(document.querySelector('#earl'), 'scene');
+    const braces = [], angles = [];
+    scene.model.traverse(mesh => {
+      if (mesh.isMesh && mesh.userData.floor_role === 'plan tension strap') braces.push(mesh);
+      if (mesh.isMesh && mesh.userData.floor_role === 'center seam angle') angles.push(mesh);
+    });
+    const originals = [...braces, ...angles].map(mesh => [mesh, mesh.material]);
+    document.querySelector('#cabin-bearer').click();
+    const legend = document.querySelector('#steel-legend');
+    const rows = [...legend.querySelectorAll('button')];
+    const allHaveColor = (meshes, color) => meshes.every(mesh => mesh.material.color.getHexString() === color);
+    const colorsMatch = allHaveColor(braces, 'ba60ff') && allHaveColor(angles, 'ff871e');
+    const braceButton = rows.find(button => button.textContent.startsWith('Flat-bar X-braces'));
+    braceButton.click();
+    const highlighted = allHaveColor(braces, 'ba60ff') && allHaveColor(angles, '444149') && !legend.hidden;
+    braceButton.click();
+    const reset = allHaveColor(angles, 'ff871e') && braceButton.getAttribute('aria-pressed') === 'false';
+    document.querySelector('#whole').click();
+    return [braces.length, angles.length, rows.length, colorsMatch, highlighted, reset, legend.hidden,
+      originals.every(([mesh, material]) => mesh.material === material)];
+  })()`);
+  assert.deepEqual(steel, [12, 18, 11, true, true, true, true, true], 'Bearer legend and rendered steel must agree');
   const count = await evaluate(`(() => {
     const v = document.querySelector('#earl');
     function slot(o, key) {
