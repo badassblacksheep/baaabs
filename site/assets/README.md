@@ -6,6 +6,7 @@ Public asset URLs begin with `/assets/`. For example, the approved [heart-shaped
 | --- | --- |
 | Current ram, original ram, site and lineage wordmarks | [brand/](brand/) |
 | BSZ sheep-piloted UFO, drawn by Skip Lester for the 2025 BAAAHS bandana | [Original artwork](brand/bsz-sheep-ufo-original.svg) and [pink tractor beam](brand/bsz-sheep-ufo-pink.svg). Both use the `Problematic Intruders` layer from `baaahs_dana.ai`. The `tractor-beam` path sets the beam fill. |
+| Black Sheep Zone Low-Flying Sheep sign | [Complete sign](brand/bsz-low-flying-sheep-sign.svg) and [standalone upright UFO](brand/bsz-sheep-ufo-upright.svg). Three inks: sepia `#E8D2A8`, black `#000000`, and bubblegum pink `#FF85B9`. |
 | Forward-and-reverse logo morph (iteration 02) | [brand/baaahs-to-baaabs-iteration-02-loop.mp4](brand/baaahs-to-baaabs-iteration-02-loop.mp4), shown in the Pitch lineage section |
 | Pitch hero, responsive stills, donor and workshop imagery | [images/earl/](images/earl/) |
 | Patch product photos, material samples, game share image | [images/patch/](images/patch/), [images/materials/](images/materials/), [images/test-drive/](images/test-drive/) |
