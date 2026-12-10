@@ -111,6 +111,8 @@ jobs:
           python3 tools/build-survey-assembly.py --stations18 "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$STATIONS18_GLB"
           python3 tools/build-survey-assembly.py "$MODEL_BUILD_DIR/$STRUCTURAL_MODEL" "$MODEL_BUILD_DIR/$SURVEY_MODEL"
           python3 tools/build-perforated-models.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" "$MODEL_BUILD_DIR"
+      - name: Extract the standalone flame effect from the active assembly
+        run: python3 tools/build-flame-study.py "$MODEL_BUILD_DIR/$SURVEY_MODEL" site/flame-effects
       - name: Bake homepage and driving geometry from the release GLB
         run: |
           python3 tools/build-home-model.py --geometry-only "$MODEL_BUILD_DIR/$SURVEY_MODEL"

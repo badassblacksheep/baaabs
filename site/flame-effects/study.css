@@ -1,0 +1,34 @@
+:root{color-scheme:dark;--bg:#111016;--ink:#f7f2eb;--sub:#c5bdc9;--rule:#443c48;--accent:#ffc280}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65}
+a{color:inherit;text-underline-offset:.25em}
+a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid #9ff4ea;outline-offset:4px}
+.skip{position:absolute;left:1rem;top:-4rem;z-index:3;background:var(--bg)}
+.skip:focus{top:1rem}
+main,.masthead,footer{max-width:78rem;margin:auto;padding-inline:clamp(1.2rem,5vw,4rem)}
+.masthead,footer{display:flex;align-items:center;gap:1.6rem;min-height:4.8rem;font-size:.87rem}
+.masthead{justify-content:space-between;border-bottom:1px solid var(--rule)}
+.masthead img{display:block}.brand{font-family:var(--font-brand)}
+.intro{padding-block:clamp(2rem,5vw,4rem) 1.7rem}
+.eyebrow,.plate,caption{font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.intro h1{margin:.1em 0;font-size:clamp(2.8rem,7vw,5.9rem);line-height:1.1;font-weight:500;letter-spacing:-.065em}
+.intro p{max-width:64ch;margin:.8rem 0}.intro .stamp,.model-status{font-size:.85rem;color:var(--sub)}
+.inspector{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);border:1px solid var(--rule);background:#1c1920;scroll-margin-top:1rem}
+.instrument{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--rule)}
+.viewport{position:relative;min-height:27rem;flex:1;background:radial-gradient(ellipse at 50% 40%,#42404a,#24212b 78%);overflow:hidden}
+.viewport model-viewer,.fallback{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fallback{object-fit:contain}.viewport model-viewer{opacity:0;--poster-color:transparent;--progress-bar-color:var(--accent)}.ready model-viewer{opacity:1}.ready .fallback{visibility:hidden}
+.plate{position:absolute;left:1.2rem;top:1rem;color:#f3e9df;pointer-events:none;background:#15131ac9;padding:.15rem .55rem}.plate span{color:var(--accent)}
+.toolbar{background:#16141a;display:flex;gap:.3rem;flex-wrap:wrap;padding:.65rem;border-top:1px solid var(--rule)}[hidden]{display:none!important}
+button{font:inherit;font-size:.85rem;min-height:44px;color:var(--ink);background:none;border:1px solid transparent;padding:.4rem .8rem;cursor:pointer}
+button[aria-pressed=true]{background:#433644;border-color:#826b7c}
+.legend{padding:clamp(1.35rem,3vw,2.5rem)}h2{font-weight:500;letter-spacing:-.04em;line-height:1.2;font-size:clamp(1.4rem,3vw,2rem);margin:0 0 1rem}
+p{margin:0 0 1rem}.legend p,.legend dd,.record dd{color:var(--sub)}.legend p,.legend dl{font-size:.91rem}
+dl{margin:0}dt{font-weight:700}dd{margin:.2rem 0 1rem}i{display:inline-block;width:.65rem;height:.65rem;margin-right:.65rem;background:#d8dce2}.teal{background:#68d5cf}.red{background:#f56366}
+.actions,.sources{display:flex;flex-wrap:wrap;gap:.85rem 1.3rem;align-items:center;font-size:.86rem}.actions{margin-top:1.4rem}.primary{display:inline-block;padding:.65rem .9rem;background:var(--accent);color:#211713;text-decoration:none}.primary:hover{background:#ffdaad;color:#211713}
+.record{display:grid;grid-template-columns:1fr 2fr;gap:clamp(1rem,4vw,4rem);padding:2.5rem 0;border-bottom:1px solid var(--rule)}.inspector+.record{margin-top:1rem}
+.record p:last-child,.decisions dd:last-child{margin-bottom:0}.record a{color:#ffcc9b}.decisions dt{margin-top:1.2rem}.decisions dt:first-child{margin:0}
+.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:0 0 1rem;font-size:.9rem}caption{text-align:left;margin:.25rem 0 .65rem}th,td{padding:.7rem .6rem;vertical-align:top;text-align:left;border-bottom:1px solid var(--rule)}thead th{background:#28232b}tbody th{width:32%;font-weight:500}td{color:var(--sub)}footer{flex-wrap:wrap}
+@media(max-width:760px){.inspector,.record{grid-template-columns:1fr}.instrument{border:0}.viewport{min-height:23rem}.record{gap:.3rem}.legend{border-top:1px solid var(--rule)}}
+.pin{padding:.12rem .42rem;background:#141118e8;border:1px solid #968393;border-radius:.25rem;color:#fff;font-size:.72rem;pointer-events:none;transform:translateY(-1.8rem)}

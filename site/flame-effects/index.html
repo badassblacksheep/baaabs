@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111016">
+  <title>Flame effects · BAAABS design record</title>
+  <meta name="description" content="The removable BAAABS flame kit, in 3D. Follow the mast design, shutdown options, FAST feedback and open review items.">
+  <link rel="canonical" href="https://baaabs.org/flame-effects/">
+  <link rel="stylesheet" href="../assets/typography.css">
+  <link rel="stylesheet" href="study.css">
+  <script type="module" src="../assets/vendor/model-viewer-4.1.0.min.js"></script>
+  <script type="module" src="study.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the design record</a>
+<header class="masthead"><a href="../"><img src="../assets/brand/baaabs-wordmark-glow.svg" alt="BAAABS home" width="128" height="32"></a><a href="../poofers/">The poofers ↗</a></header>
+<main id="main">
+  <header class="intro">
+    <p class="eyebrow">Design record &nbsp;/&nbsp; FE–01</p>
+    <h1>Flame effects</h1>
+    <p>Two comically oversized exhaust stacks rise from the sheep’s rear. The entire flame kit belongs to <span class="brand">BAAABS</span>. I take it off when Earl goes back to being a bus.</p>
+    <p class="stamp"><time datetime="2026-12-09">9 December 2026</time> · Concept under review</p>
+  </header>
+  <section class="inspector" id="standalone" aria-labelledby="kit-title">
+    <div class="instrument">
+      <div class="viewport">
+        <img class="fallback" src="kit.png" alt="Detached kit with two tall chrome stacks, two aft equipment bays and two portable stop cases." width="760" height="680">
+        <model-viewer id="kit" src="flame-effect.glb" alt="Standalone BAAABS flame kit. Orbit to inspect both rear masts, the paired equipment spaces and the two loose control cases." camera-controls touch-action="pan-y" camera-orbit="57deg 78deg auto" field-of-view="31deg" min-camera-orbit="auto 0deg .15m" max-camera-orbit="auto 180deg 38m" exposure="1.35" interaction-prompt="none">
+          <span class="pin" slot="hotspot-driver" hidden>Driver</span>
+          <span class="pin" slot="hotspot-operator" hidden>Operator</span>
+        </model-viewer>
+        <div class="plate">FE–01 <span>/</span> Detached kit</div>
+      </div>
+      <div class="toolbar" aria-label="Detached kit camera" hidden>
+        <button type="button" data-view="kit" aria-pressed="true">Full kit</button>
+        <button type="button" data-view="bays" aria-pressed="false">Equipment bays</button>
+        <button type="button" data-view="controls" aria-pressed="false">Stop controls</button>
+      </div>
+    </div>
+    <div class="legend">
+      <h2 id="kit-title">The kit, off the sheep</h2>
+      <p>The stacks and aft bays keep their spacing from the vehicle model. I’ve placed the two loose stop cases side by side here so you can inspect them.</p>
+      <dl><dt><i class="silver"></i>Chrome stacks</dt><dd>Driver and passenger sides. Both outer shells lean aft.</dd>
+      <dt><i class="teal"></i>Aft equipment bays</dt><dd>The transparent volumes reserve space. The fit study leaves component selection, protection and restraints open.</dd>
+      <dt><i class="red"></i>Stop controls</dt><dd>A driver’s stop and a proposed second stop for the effect operator. The red buttons in this model are visual references.</dd></dl>
+      <p class="model-status" role="status"></p>
+      <div class="actions"><a class="primary" href="../model/#flame-effects">See it on <span class="brand">BAAABS</span> ↗</a><a href="flame-effect.glb" download>Download standalone GLB ↓</a></div>
+    </div>
+  </section>
+  <section class="record">
+    <h2>What FAST said</h2>
+    <div><p>On December 4, I asked whether the driver could remotely operate the shutdown from the front of the bus. On December 8, the Fire Art Safety Team (FAST) said a mechanical remote was possible and accepted a hardwired electrical stop within the driver’s reach as a design approach. The primary shutdown must work independently of software.</p>
+    <p>The December 9 follow-up raised heat during a long energized hold, switching transients and access for replacement. A normally closed motorized ball valve came up as an alternative. The conversation settled the approach I can submit. Hardware acceptance and on-playa inspection are still ahead.</p></div>
+  </section>
+  <section class="record">
+    <h2>Two different valve jobs</h2>
+    <div><p>Andy Lighthouse’s solenoid hardware is my starting point for the individual poofer effects. Keeping the safety shutdown available throughout a session is a different duty. I’m comparing two candidates for that job.</p>
+    <div class="table-scroll"><table><caption>Shared shutdown candidates · selection open</caption><thead><tr><th scope="col">Candidate</th><th scope="col">What would settle it</th></tr></thead><tbody>
+      <tr><th scope="row">Normally closed solenoid held open</th><td>Identify the exact valve and coil. Check the manufacturer’s fuel-service and continuous-duty ratings, heat limits and documented behavior on power loss. Review switching transients and service access.</td></tr>
+      <tr><th scope="row">Fail-close motorized ball valve</th><td>Identify the exact valve and actuator. Verify the assembly’s fuel-service rating and how quickly it closes if power disappears. An actuator that stays in its last position fails the shutdown objective.</td></tr>
+    </tbody></table></div>
+    <p>The earlier inventory lists a U.S. Solid valve. I haven’t established whether that entry identifies Andy’s hardware. I’ll record the exact models, evidence and review decision here.</p></div>
+  </section>
+  <section class="record"><h2>Shutdown and vehicle fit</h2><div>
+    <dl class="decisions">
+    <dt>One stop for both effects</dt><dd>Either accessible stop should disable both heads. Loss of safety power should have the same result. Restoring power or releasing a stop must leave the effect inhibited until the operator deliberately resets it. Residual fuel and isolation failure remain review items.</dd>
+    <dt>The driver and the operator</dt><dd>The model places a removable stop case at the driver’s side console. The operator pendant is shown stowed with the aft equipment. Its working position, sightlines and both people’s access to isolation need a physical mock-up. Burning Man’s published guidance calls for access to the manual main shutoff for both roles. I’ll document how the proposed arrangement meets that requirement with FAST. <a href="../model/#flame-stop">Inspect the driver’s position ↗</a></dd>
+    <dt>The roof deck and rear stairs</dt><dd>The lower lip of each modeled stack is about 14.3 ft above the fixed deck boards. Burning Man calls for at least 10 ft above any place a participant could stand. The boards are one datum. The wings, stairs, other reachable surfaces, wind and actual flame behavior still need review.</dd>
+    <dt>Setup and removal</dt><dd>The masts, aft equipment and controls travel as removable event equipment. Check engine service, emergency exits, stair access and the crew’s removal path on Earl. The bus and road views omit the kit.</dd>
+    <dt>Operating proposal</dt><dd>I’d like to use the effect on open playa. Use while moving remains a request. The vehicle needs its DMV license and the effect needs its own FAST inspection before operation. The audience perimeter is a separate FAST decision.</dd>
+    </dl></div>
+  </section>
+  <section class="record"><h2>Revision history</h2><div><p><strong>FE–01 · December 9, 2026</strong><br>First system study. The existing twin-mast concept gains removable control cases, an installed review view, a detached model and an open comparison of the two shutdown candidates. Fabrication and operation remain unreleased.</p>
+  <p class="sources"><a href="https://burningman.org/black-rock-city/bring-your-art/fire-art-guidelines/fire-on-mutant-vehicles/">Burning Man vehicle guidelines ↗</a><a href="https://burningman.org/black-rock-city/bring-your-art/fire-art-guidelines/fire-safety-agreements/flame-effects-on-mutant-vehicles/">DMV fire safety agreement ↗</a><a href="https://github.com/badassblacksheep/baaabs/tree/main/site/flame-effects">Public revision files ↗</a></p></div></section>
+</main>
+<footer><a href="../poofers/">The poofers</a><a href="../safety/">Vehicle safety</a><a href="../">Project home</a></footer>
+</body>
+</html>

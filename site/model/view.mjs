@@ -36,6 +36,8 @@ const views = {
   dancefloor: {frame: true,button: document.querySelector('#dancefloor'), orbit: '-19deg 70deg 16m', fov: '36deg'},
   driving: {frame: true, button: document.querySelector('#driving'), orbit: '26deg 76deg 16m', fov: '36deg'},
   'cabin-bearer': {skeleton: true, button: document.querySelector('#cabin-bearer'), orbit: '-30deg 65deg 16m', fov: '38deg'},
+  'flame-effects': {button: document.querySelector('#flame-effects'), orbit: '59deg 77deg 16m', fov: '39deg'},
+  'flame-stop': {button: document.querySelector('#flame-stop'), orbit: '-145deg 44deg 0.85m', fov: '56deg'},
   generator: {button: document.querySelector('#generator'), orbit: '157deg 78deg 6m'}
 };
 let materials = [];
@@ -67,7 +69,9 @@ function selectView(id) {
     else if (id === 'stepwell') hide = !entry.stepwell;
     else if (view.underside) hide = !entry.underbody;
     else if (id === 'earl' || id === 'entry' || view.interior || view.donor) hide = !entry.donor;
-    else if (id !== 'whole') hide = entry.sheet;
+    else if (id === 'flame-stop') hide = !entry.donor && !entry.flame;
+    else if (id !== 'whole' && id !== 'flame-effects') hide = entry.sheet;
+    if (entry.flame && !['whole', 'flame-effects', 'flame-stop'].includes(id)) hide = true;
     if (entry.folded && id !== 'driving') hide = true;
     if (entry.event && id === 'driving') hide = true;
     const ghost = Boolean(view.pickup && entry.bumper);
@@ -82,9 +86,9 @@ function selectView(id) {
   paintButton.hidden = id !== 'earl';
   if (!openings || id === 'earl') donorControls.hidden = paintButton.hidden;
   const donorView = id === 'earl' || view.donor || id === 'entry' || view.interior;
-  showBlack(id === 'whole' || view.frame || (Boolean(donorView) && donorBlack));
+  showBlack(id === 'whole' || id === 'flame-effects' || id === 'flame-stop' || view.frame || (Boolean(donorView) && donorBlack));
   if (!donorView) stopIntro();
-  if (id === 'whole') window.updatePanelVisibility?.(viewer, true);
+  if (id === 'whole' || id === 'flame-effects') window.updatePanelVisibility?.(viewer, true);
   viewer.cameraTarget = view.target ? view.target.map(m => m+'m').join(' ') : 'auto auto auto';
   viewer.cameraOrbit = view.orbit;
   viewer.fieldOfView = view.fov ?? 'auto';
@@ -131,6 +135,10 @@ function ready() {
   views.dancefloor.target = data?.seam_truss?.target_m;
   views.driving.target = data?.rail_station_design && views.dancefloor.target;
   views['cabin-bearer'].target = corners?.cabin_target_m && views['corner-angles'].target;
+  const study = data?.flame_study;
+  const flameMaterials = new Set(study?.materials);
+  views['flame-effects'].target = study?.target_m;
+  views['flame-stop'].target = study?.controls.driver;
   views.generator.target = data?.generator_hoist?.target_m;
   if (data?.survey_stations_world_x_m) {
     const [front,,,rear] = data.survey_stations_world_x_m;
@@ -140,6 +148,7 @@ function ready() {
   // The booth, mixer and couch are visible in every inspection view.
   materials = viewer.model.materials.filter(m => m.isLoaded && !m.name.startsWith('Workshop_equipment_DJ_')).map(material => ({
     material, color: [...material.pbrMetallicRoughness.baseColorFactor], mode: material.getAlphaMode(),
+    flame: flameMaterials.has(material.name),
     bumper: material.name.startsWith('Workshop_bus_Bumper_'),
     cornerStudy: /^(Workshop_bus_(?:Chassis_|Wheel_)|Workshop_deckframe_(?:Corner15|Rail16)_fixed_|Workshop_deckframe_SeamTruss_fixed_hot pink$)/.test(material.name),
     deckSteel: /^(?:Workshop_deckframe_|Workshop_equipment_Rev12_event_guard$)/.test(material.name),

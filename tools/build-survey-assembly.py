@@ -287,5 +287,8 @@ if __name__ == '__main__':
             if 'perimeter' in release:
                 model.doc['asset']['extras'].update(structural_geometry=release['perimeter'],
                                                     rear_roof_frame_method=scene['extras']['Deck concept'])
+    if active and release.get('flameEffectStudy'):
+        from earl_event_fit import install_flame_study
+        install_flame_study(model, release['flameEffectStudy'])
     apply_panel_skin(model, ACTIVE_SKIN if active else ROOT/'reference/panels'/('field10-skin.json' if args.field10 else 'field11-skin.json'))
     model.save(args.destination or MODELS / release['glb'])
