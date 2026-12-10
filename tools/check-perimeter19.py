@@ -32,7 +32,9 @@ close(front[:,2],rear[:,2])
 assert not roles['boxed toe']
 tube = config['crossBrace']
 for end,beam in [('front',front),('rear',rear)]:
-    wall = box(f'Rev 19 | {end} upper transverse chord')[:,0].mean()
+    chord_name, = [n['name'] for n,w in live if n.get('extras',{}).get('floor_role')=='upper end chord'
+                   and n['extras']['end']==end]
+    wall = box(chord_name)[:,0].mean()
     lower = box(f'Rev 19 | {end} center lower transverse chord')
     close(lower[:,0].mean(),wall)
     close(beam[:,0].mean(),wall)

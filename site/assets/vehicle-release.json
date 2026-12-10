@@ -1,8 +1,8 @@
 {
-  "revision": "19",
-  "assetVersion": "rev19-perimeter-2",
-  "glb": "baaabs-earl-iteration19.glb",
-  "blend": "baaabs-earl-iteration19.blend",
+  "revision": "20",
+  "assetVersion": "rev20-fixed-floor-1",
+  "glb": "baaabs-earl-iteration20.glb",
+  "blend": "baaabs-earl-iteration20.blend",
   "survey": "survey-results/measurements.json",
   "fieldFit": "structural/field-10/design.json",
   "floor": "structural/corners-12/design.json",
@@ -15,5 +15,6 @@
   "endConnections": "structural/returns-17/design.json",
   "cabinStations": "structural/stations-18/design.json",
   "perimeter": "structural/perimeter-19/design.json",
-  "flameEffectStudy": "02"
+  "flameEffectStudy": "02",
+  "fixedFloor": "structural/fixed-floor-20/design.json"
 }

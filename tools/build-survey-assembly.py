@@ -216,6 +216,7 @@ if __name__ == '__main__':
     parser.add_argument('--deck16', action='store_true', help='Reproduce the original permanent-deck pickups')
     parser.add_argument('--returns17', action='store_true', help='Reproduce the boxed returns with the four angle posts')
     parser.add_argument('--stations18', action='store_true', help='Reproduce the two-station frame before the perimeter truss')
+    parser.add_argument('--perimeter19', action='store_true', help='Reproduce the perimeter frame before the fixed-floor revision')
     args = parser.parse_args()
     aft = not (args.field10 or args.shell11)
     model = Model(args.source)
@@ -225,6 +226,8 @@ if __name__ == '__main__':
     recipe = json.loads((ROOT / 'site/assets/earl-deck-model.json').read_text())
     install_deck(model, recipe, donor_datums(model.doc)[0])
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
+    if args.perimeter19:
+        release = json.loads((ROOT/'site/structural/perimeter-19/release.json').read_text())
     if args.stations18:
         release = json.loads((ROOT/'site/structural/stations-18/release.json').read_text())
     if args.returns17:
@@ -287,6 +290,9 @@ if __name__ == '__main__':
             if 'perimeter' in release:
                 model.doc['asset']['extras'].update(structural_geometry=release['perimeter'],
                                                     rear_roof_frame_method=scene['extras']['Deck concept'])
+    if floor_path := release.get('fixedFloor'):
+        from fixed_floor20 import install_fixed_floor
+        install_fixed_floor(model, floor_path)
     if active and release.get('flameEffectStudy'):
         from earl_event_fit import install_flame_study
         install_flame_study(model, release['flameEffectStudy'])

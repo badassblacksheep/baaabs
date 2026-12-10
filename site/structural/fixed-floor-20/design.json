@@ -1,0 +1,9 @@
+{
+  "revision": 20,
+  "units": "inches",
+  "frontHeader": {"width": 3, "depth": 6, "wall": 0.125},
+  "seamAngle": {"leg": 2, "thickness": 0.125},
+  "strap": {"width": 1.25, "thickness": 0.25, "joistClearance": 0.25, "tierClearance": 0.25},
+  "endTab": {"lengthAcrossBus": 3, "widthAlongGirder": 3.5, "thickness": 0.1875},
+  "basis": "Nominal square-corner stock and lap plates for a fit and weight study. Welding, fasteners, stiffness, fatigue and load capacity await engineering verification."
+}

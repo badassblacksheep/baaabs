@@ -1,6 +1,6 @@
-import {spec as finish, bodyColor, rimColor, photoMask} from '../../model/paint/coating.mjs?v=rev19-perimeter-2';
-import {loadDonorPhoto} from '../donor-photo.mjs?v=rev19-perimeter-2';
-import {loadPanelSkin, panelFragment, panelShader} from '../panel-skin.mjs?v=rev19-perimeter-2';
+import {spec as finish, bodyColor, rimColor, photoMask} from '../../model/paint/coating.mjs?v=rev20-fixed-floor-1';
+import {loadDonorPhoto} from '../donor-photo.mjs?v=rev20-fixed-floor-1';
+import {loadPanelSkin, panelFragment, panelShader} from '../panel-skin.mjs?v=rev20-fixed-floor-1';
 
 const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');

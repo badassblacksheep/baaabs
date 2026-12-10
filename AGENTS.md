@@ -218,3 +218,7 @@ The active cabinStations recipe defines the square corner tubes and the two W4×
 ## Rev 19 perimeter truss
 
 The active perimeter recipe sets the core trim and brace envelope. Use --stations18 to reproduce Rev 18. Run check-perimeter19.py on the exported GLB to verify the four wall planes, brace endpoints, bumper beam and deployed wing geometry.
+
+## Rev 20 fixed dancefloor
+
+The active fixedFloor recipe fits the shared front crossmember, plywood seam angles and two-tier horizontal straps to the retained Rev 19 walls. The aft cabin header registers a pair of bracing endpoints. Reproduce the preceding model with --perimeter19. Run tools/check-fixed-floor20.py with the Rev 19 and Rev 20 GLBs to verify the framing against both exports. The comparison and open engineering checks are in site/structural/iteration-20.html.

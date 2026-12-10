@@ -34,12 +34,16 @@ elif front14:
 permanent = 'rail_station_design' in doc['scenes'][doc['scene']]['extras']
 if permanent:
     recipe['parts'] = [p for p in recipe['parts'] if p['layer']!='supports']
+if 'fixed_floor_design' in doc['scenes'][doc['scene']]['extras']:
+    # The dedicated fixed-floor check measures the replacement members in the exported scene.
+    recipe['parts'] = [p for p in recipe['parts'] if p['label'] != 'Transverse floor joist 1'
+                       and not p['label'].startswith(('Center seam block ', 'Plan diagonal '))]
 installed = []
 access = {}
 def visit(index, parent):
     n = doc['nodes'][index]
     world = parent @ node_matrix(n)
-    if n.get('extras', {}).get('floor_layer') in ('seam truss','front portal','corner supports'):
+    if n.get('extras', {}).get('floor_layer') in ('seam truss','front portal','corner supports','fixed floor'):
         return  # Checked independently against the exterior roof mesh.
     if 'floor_pose' in n.get('extras', {}):
         installed.append((n,world))

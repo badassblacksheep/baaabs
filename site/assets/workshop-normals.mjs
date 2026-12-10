@@ -1,4 +1,4 @@
-import {slot} from './model-viewer-scene.mjs?v=rev19-perimeter-2';
+import {slot} from './model-viewer-scene.mjs?v=rev20-fixed-floor-1';
 
 const minPixels = 32, maxPixels = 76;
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
