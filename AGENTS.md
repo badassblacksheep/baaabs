@@ -1,5 +1,17 @@
 # BAAABS design invariants
 
+## Data ownership, durability and consistency
+
+Owner directive (2026-12-12): GitHub is the default source of truth for project specifications, agent instructions, configuration, inventories and other versionable state. Durable application state belongs in repositories or persistent infrastructure controlled by the owner (including servers and storage under the owner's paid accounts). Agents, local workspaces and chat memory are consumers, not authoritative stores.
+
+- Assign exactly one authoritative writable store per dataset. Record its owner, location, schema, backup/restore procedure and dependent systems. Prefer open, exportable formats. Derived pages, reports, spreadsheets, caches and search indexes must identify their source and revision; do not maintain independent writable copies of the same facts.
+- Read the current authoritative revision before changing state. Pin consistent input snapshots by commit SHA or database transaction, preserve concurrent changes with compare-and-swap or transactional writes, reject conflicts rather than silently overwriting, and verify durable writes before acknowledging completion.
+- Use stable identifiers, uniqueness constraints and idempotent retries for externally sourced events; preserve audit history and reconcile against external authorities such as payment processors. Never infer that a failed or ambiguous operation succeeded.
+- Protect private records, credentials and personal information: use access-controlled private repositories or encrypted transactional storage and a secrets manager, never public Git history. Public views must be sanitized projections.
+- Maintain independent, versioned backups of important repositories (including LFS objects where applicable) and database state, encrypted as appropriate, with at least one off-site copy and periodically tested restores. Git history, replicas and synchronization alone are not backups. Establish measurable recovery-point and recovery-time objectives for critical stores.
+- Treat data unavailable or stale as unknown, not empty. Fail safely and report discrepancies, incomplete writes or unavailable sources; never silently substitute stale agent memory as authoritative state.
+- Existing third-party stores and integrations must be inventoried and migrated deliberately, with verified export, reconciliation, backup, cutover and rollback before retiring any old authority. Payment providers remain authoritative for their own payment events. No new paid infrastructure or destructive migration is authorized by this policy alone.
+
 ## Daily BAAABS Buy Scout
 
 The existing daily Buy Scout must use [the procurement scout specification](docs/project/procurement-scout.md) as its standing procurement instructions. Refresh it and its linked current/desired-state inputs from the latest `main` before every run; do not depend on a stale local checkout or hard-coded inventory in the automation prompt. For sound equipment, [the sound inventory](docs/project/sound-equipment-inventory.md) is the canonical register of owned assets and target gaps. Preserve the existing schedule, email delivery and scope exclusions. Do not create a second scout. If the repository is unavailable, disclose stale/unknown state rather than recommending duplicate purchases.
