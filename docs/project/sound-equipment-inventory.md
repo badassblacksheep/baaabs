@@ -10,13 +10,18 @@ This is the BAAABS sound equipment register, distinct from the proposed audio la
 | --- | --- | --- | ---: | --- | --- |
 | AUD-001–002 | Powered portable speaker | JBL PartyBox Stage 320 | 2 | Owned | Individually assign asset IDs during physical inventory. Parked, ground-supported use is the documented baseline; any vehicle-mounted arrangement requires separate structural and rigging review. |
 
-**Confirmed total: 2 units.** Purchase dates, costs, serial numbers, operating condition and included accessories have not yet been reconciled.
+| AUD-003 | Powered subwoofer | JBL PRX618S (18-inch) | 1 | Owned | Owner-confirmed. |
+| AUD-004 | Transport accessory | Subwoofer dolly | 1 | Owned | For AUD-003. |
+| AUD-005–006 | Powered PA speaker | Mackie Thump TH-15A | 2 | Owned | Owner-confirmed. |
+| AUD-007–008 | Speaker stand | Model unspecified | 2 | Owned | For AUD-005–006. |
+| AUD-009 | Audio cable | Long XLR cable | 1 | Owned | Exact length unrecorded. |
+
+**Confirmed total: 9 items (5 powered loudspeakers including the subwoofer, 4 accessories).** Quantities were confirmed by the owner on 2026-12-12. Purchase dates, costs, serial numbers, operating condition and additional accessories have not yet been reconciled.
 
 ## Acquisition leads — not counted as owned
 
 | Category | Equipment | Qty | Status |
 | --- | --- | ---: | --- |
-| Powered subwoofer | JBL PRX618S (18-inch) | 1 | Seller contact / test arranged; acquisition unconfirmed |
 | Digital mixer | Behringer XR18 | 1 | Availability inquiry; acquisition unconfirmed |
 | Passive PA speakers | JBL TR125 | 2 | Inquiry; acquisition unconfirmed |
 | Mixer | Ross (model unconfirmed) | 1 | Inquiry; acquisition unconfirmed |
@@ -27,7 +32,7 @@ These are historical procurement leads, not a shopping commitment or an approved
 
 ## Inventory gaps
 
-No owned subwoofer, mixer, DJ controller, microphone, audio cables/adapters, power distribution, mounting hardware, cases or spares have yet been verified in this register. This means unknown, not necessarily absent.
+No owned mixer, DJ controller, microphone, additional audio cables/adapters, power distribution, vehicle mounting hardware, cases or spares have yet been verified in this register. This means unknown, not necessarily absent.
 
 ## Maintenance
 
