@@ -1,5 +1,9 @@
 # BAAABS design invariants
 
+## Daily BAAABS Buy Scout
+
+The existing daily Buy Scout must use [the procurement scout specification](docs/project/procurement-scout.md) as its standing procurement instructions. Refresh it and its linked current/desired-state inputs from the latest `main` before every run; do not depend on a stale local checkout or hard-coded inventory in the automation prompt. For sound equipment, [the sound inventory](docs/project/sound-equipment-inventory.md) is the canonical register of owned assets and target gaps. Preserve the existing schedule, email delivery and scope exclusions. Do not create a second scout. If the repository is unavailable, disclose stale/unknown state rather than recommending duplicate purchases.
+
 ## Public website voice
 
 Use numbering in public-facing lists only when a meaningful order is evident (steps, rankings, sequences, or indexed references). Do not number unordered feature cards merely for decoration. Keep the Pitch concise; the Journal owns progress updates and the Cost owns spending transparency.
