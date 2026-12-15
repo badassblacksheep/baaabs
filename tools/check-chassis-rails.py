@@ -106,7 +106,11 @@ def verify(model):
         np.testing.assert_allclose([spans[0][1], spans[1][1]], [spans[1][0], spans[2][0]], atol=1e-6, rtol=0)
         # The Rev 15 corner post can extend beyond the rail end. Its return
         # connects to the web plate further inboard. Check that actual pickup.
+        # Rev 21 retains the donor channels but has no added pickups.
         pickups = dict(scene['portal_x_world_m'])
+        if 'shoulder_rails' in scene:
+            assert 'corner_supports' not in scene
+            pickups = {'front': spans[0][0], 'rear': spans[2][1]}
         if 'corner_supports' in scene:
             from body_workshop import world_meshes
             from survey_deck import mesh_bounds

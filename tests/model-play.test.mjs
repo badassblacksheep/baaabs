@@ -177,6 +177,29 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   assert.equal(paintButton['aria-pressed'], 'false');
   assert.equal(finish.on, false);
   assert.equal(plays, 1);
+  // Simulate a freshly loaded Rev 21 GLB, not the preceding Earl-only pose.
+  const shoe = part('Workshop_deckframe_Shoulder21_fixed_electric teal');
+  viewer.model.materials.push(shoe);
+  const railStudy = viewer.originalGltfJson.scenes[0].extras;
+  delete railStudy.corner_supports;
+  delete railStudy.bumper_returns;
+  railStudy.shoulder_rails = {front_target_m:[-5,3,-1],rear_target_m:[4,3,1],detail_target_m:[-4,3,1]};
+  for (const [hash,button,target] of [
+    ['shoulder-rails','corner-angles',railStudy.seam_truss.target_m],
+    ['front-overhang','front-supports',railStudy.shoulder_rails.front_target_m],
+    ['rear-overhang','rear-supports',railStudy.shoulder_rails.rear_target_m],
+    ['rivet-detail','front-portal',railStudy.shoulder_rails.detail_target_m],
+  ]) {
+    for (const piece of [shoe,web,skin,fixedBoard]) piece.pbrMetallicRoughness.baseColorFactor = [...color];
+    location.hash = '#'+hash;
+    viewer.load();
+    assert.equal(elements['#'+button]['aria-pressed'],'true');
+    assert.equal(viewer.cameraTarget,target.map(v=>v+'m').join(' '));
+    assert.equal(shoe.pbrMetallicRoughness.baseColorFactor[3],1);
+    assert.equal(fixedBoard.pbrMetallicRoughness.baseColorFactor[3],0);
+    assert.equal(web.pbrMetallicRoughness.baseColorFactor[3],1);
+    assert.equal(skin.pbrMetallicRoughness.baseColorFactor[3],1);
+  }
   const visibleDJ = () => {
     for (const material of dj) assert.equal(material.pbrMetallicRoughness.baseColorFactor[3], 1, material.name);
   };

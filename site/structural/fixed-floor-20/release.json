@@ -1,0 +1,20 @@
+{
+  "revision": "20",
+  "assetVersion": "rev20-fixed-floor-1",
+  "glb": "baaabs-earl-iteration20.glb",
+  "blend": "baaabs-earl-iteration20.blend",
+  "survey": "survey-results/measurements.json",
+  "fieldFit": "structural/field-10/design.json",
+  "floor": "structural/corners-12/design.json",
+  "body": "structural/skirt-13/design.json",
+  "frame": "structural/seam-truss/design.json",
+  "passengerCabin": "model/passenger-cabin.json",
+  "frontPortal": "structural/front-14/design.json",
+  "cornerSupports": "structural/corner-15/design.json",
+  "permanentDeck": "structural/rail-16/design.json",
+  "endConnections": "structural/returns-17/design.json",
+  "cabinStations": "structural/stations-18/design.json",
+  "perimeter": "structural/perimeter-19/design.json",
+  "flameEffectStudy": "02",
+  "fixedFloor": "structural/fixed-floor-20/design.json"
+}

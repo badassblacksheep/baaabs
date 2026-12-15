@@ -209,7 +209,7 @@ Rev 13 is the active body shell. The four removed aft crown pieces and their cli
 
 Maintain the active 206 panel IDs after the body fit. Split the largest eligible mirrored pairs by area, or join the smallest mirrored neighbors that share a plane and form a convex, stock-sized blank. Keep hoof panels separate from the skirts and retain existing seams when the count is on target. Check the deployed export with tools/check-panel-clearance.py for panel outlines and mesh intersections. The three intentional internal apertures are deducted from sheet area.
 
-The active dancefloor uses a longitudinal truss on each side, with eight paired foot landings on the field-survey R1–R8 planes and separate chassis-supported end portals. The `frame` entry in the vehicle release owns the fit and color palette. Use the finished exterior donor mesh for the bearing profiles. Preserve the five-pair floor in archived revisions. Verify the active GLB with `tools/check-seam-truss.py`. The survey identifies exterior seams. Bow capacity, attachments and occupied use remain open.
+The archived seam-foot dancefloor uses a longitudinal truss on each side, with eight paired foot landings on the field-survey R1–R8 planes and separate chassis-supported end portals. The `frame` entry in the vehicle release owns the fit and color palette. Use the finished exterior donor mesh for the bearing profiles. Preserve the five-pair floor in archived revisions. Verify the active GLB with `tools/check-seam-truss.py`. The survey identifies exterior seams. Bow capacity, attachments and occupied use remain open.
 
 ## Rev 14 front portal
 
@@ -237,4 +237,8 @@ The active perimeter recipe sets the core trim and brace envelope. Use --station
 
 ## Rev 20 fixed dancefloor
 
-The active fixedFloor recipe fits the shared front crossmember, plywood seam angles and two-tier horizontal straps to the retained Rev 19 walls. The aft cabin header registers a pair of bracing endpoints. Reproduce the preceding model with --perimeter19. Run tools/check-fixed-floor20.py with the Rev 19 and Rev 20 GLBs to verify the framing against both exports. The comparison and open engineering checks are in site/structural/iteration-20.html.
+The Rev 20 fixedFloor recipe fits the shared front crossmember, plywood seam angles and two-tier horizontal straps to the retained Rev 19 walls. The aft cabin header registers a pair of bracing endpoints. Reproduce the preceding model with --perimeter19. Run tools/check-fixed-floor20.py with the Rev 19 and Rev 20 GLBs to verify the framing against both exports. The comparison and open engineering checks are in site/structural/iteration-20.html.
+
+## Rev 21 shoulder rails
+
+The shoulderRails recipe supersedes the chassis, cabin and seam-foot supports. Keep the Rev 20 floor, retained folding hardware and donor. The preferred material for fabricated members is mild steel. Use --floor20 to reproduce the preceding assembly. Run tools/check-shoulder21.py on the Rev 20 and Rev 21 GLBs. Shoulder rail ends follow joists for illustration. No bow map, hole locations, capacity or transport approval is implied. See site/structural/iteration-21.html.

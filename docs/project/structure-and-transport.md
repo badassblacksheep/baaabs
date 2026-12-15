@@ -1,5 +1,7 @@
 # Earl’s structure and transport
 
+[Rev 21](https://baaabs.org/structural/iteration-21.html) is the active rooftop concept. It retains the fixed floor and folding wings and studies a mild-steel rail at each roof shoulder. The frame cantilevers at both ends. It has no added chassis posts or cabin columns. The body load path, end reactions and rivet details are unverified. The [3D review](https://baaabs.org/model/#shoulder-rails) shows the proposed fit.
+
 The [Rev 10 field-fit study](https://baaabs.org/structural/iteration-10.html) applies Earl’s recorded chassis and roof measurements to the [Rev 09 folding floor](https://baaabs.org/structural/iteration-09.html). Use the [survey results](https://baaabs.org/survey-results/) for measured dimensions and the [structural tracker](https://baaabs.org/structural/) for outstanding measurements and review decisions.
 
 ## Earlier support concepts

@@ -65,7 +65,7 @@ for end,keys in [('front',('CH-001','CH-002','CH-003')),('rear',('CH-009','CH-01
     seats = [pts for name,pts in end_nodes if 'sill seat' in name]
     shoes = [pts for name,pts in end_nodes if 'post shoe' in name]
     posts = [pts for name,pts in end_nodes if 'corner post' in name and '| fixed' in name]
-    if 'corner_supports' in scene['extras']:
+    if 'corner_supports' in scene['extras'] or 'shoulder_rails' in scene['extras']:
         assert not sills and not seats and not shoes and not posts, 'Superseded corner hardware remains in the scene'
     elif end=='front' and 'front_portal' in scene['extras']:
         assert not seats and not shoes and not posts

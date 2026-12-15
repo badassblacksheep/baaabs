@@ -1,8 +1,8 @@
-import {openingControls} from './openings.mjs?v=rev20-fixed-floor-1';
-import {showBearerSteel} from './bearer-steel.mjs';
+import {openingControls} from './openings.mjs?v=rev21-shoulder-1';
+import {showBearerSteel} from './bearer-steel.mjs?v=rev21-shoulder-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev20-fixed-floor-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev20-fixed-floor-1';
+import {earlFinish} from './paint/finish.mjs?v=rev21-shoulder-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev21-shoulder-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -78,6 +78,7 @@ function selectView(id) {
     let hide = false;
     if (view.skeleton) hide = !(entry.cornerStudy || entry.deckSteel);
     else if (view.pickup) hide = !(entry.cornerStudy || entry.underbody || entry.bumper);
+    else if (view.steelOnly) hide = !(entry.donor || (entry.deckSteel && !entry.event));
     else if (view.frame) hide = !entry.frameStudy;
     else if (id === 'stepwell') hide = !entry.stepwell;
     else if (view.underside) hide = !entry.underbody;
@@ -155,6 +156,16 @@ function ready() {
   views.dancefloor.target = data?.seam_truss?.target_m;
   views.driving.target = data?.rail_station_design && views.dancefloor.target;
   views['cabin-bearer'].target = corners?.cabin_target_m && views['corner-angles'].target;
+  if (data?.shoulder_rails) {
+    const rail = data.shoulder_rails;
+    const target = data.seam_truss.target_m;
+    // Keep the old entry points usable for saved model links.
+    Object.assign(views['corner-angles'], {skeleton:false, frame:true, steelOnly:true, target, orbit:'-19deg 82deg 15.2m'});
+    Object.assign(views['front-supports'], {pickup:false, frame:true, steelOnly:true, target:rail.front_target_m, orbit:'-155deg 86deg 4.5m'});
+    Object.assign(views['rear-supports'], {pickup:false, frame:true, steelOnly:true, target:rail.rear_target_m, orbit:'28deg 83deg 4.0m'});
+    Object.assign(views['front-portal'], {frame:true, steelOnly:true, target:rail.detail_target_m, orbit:'156deg 69deg 1.1m'});
+    views['cabin-bearer'].target = target;
+  }
   const study = data?.flame_study;
   const flameMaterials = new Set(study?.materials);
   views['flame-effects'].target = study?.target_m;
@@ -177,7 +188,7 @@ function ready() {
     bumper: material.name.startsWith('Workshop_bus_Bumper_'),
     cornerStudy: /^(Workshop_bus_(?:Chassis_|Wheel_)|Workshop_deckframe_(?:Corner15|Rail16)_fixed_|Workshop_deckframe_SeamTruss_fixed_hot pink$)/.test(material.name),
     deckSteel: /^(?:Workshop_deckframe_|Workshop_equipment_Rev12_event_guard$)/.test(material.name),
-    frameStudy: /^(Workshop_bus_|Workshop_(?:deck|deckframe|rails)_(?:Corner15|SeamTruss|Rail16|Rev12)_|Workshop_mounts_Field10_)/.test(material.name),
+    frameStudy: /^(Workshop_bus_|Workshop_(?:deck|deckframe|rails)_(?:Corner15|SeamTruss|Shoulder21|Rail16|Rev12)_|Workshop_mounts_Field10_)/.test(material.name),
     folded: /_folded_/.test(material.name), event: /_event_/.test(material.name),
     stepwell: /^Workshop_bus_(Chassis_|Entry_(rubber|aluminum)$)/.test(material.name),
     underbody: /^Workshop_bus_(Chassis|Bay|Wheel|Engine)_/.test(material.name),
@@ -188,7 +199,10 @@ function ready() {
   for (const [key, view] of Object.entries(views)) view.button.hidden = key !== 'whole' && !view.target;
   status.hidden = true;
   controls.hidden = false;
-  const requested = location.hash.slice(1);
+  const key = location.hash.slice(1);
+  const labels = {'shoulder-rails':'corner-angles','front-overhang':'front-supports',
+    'rear-overhang':'rear-supports','rivet-detail':'front-portal','steel':'cabin-bearer'};
+  const requested = Object.hasOwn(labels, key) ? labels[key] : key;
   selectView(Object.hasOwn(views, requested) && !views[requested].button.hidden ? requested : 'whole');
 }
 

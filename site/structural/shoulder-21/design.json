@@ -1,0 +1,21 @@
+{
+  "revision": 21,
+  "units": "inches",
+  "material": "Mild steel preferred for fabricated rails, gussets, end ties and frame. Grade, coating and fastener compatibility open.",
+  "status": "Geometry for discussion only. No verified bow map, joint specification, load rating, road release or occupancy approval.",
+  "firstJoist": 3,
+  "lastJoist": 18,
+  "bays": 8,
+  "webDisplayDepth": 1.0,
+  "latchSetback": 10.0,
+  "formedRail": {
+    "inboardReach": 3.5,
+    "outboardReach": 1.4,
+    "displayThickness": 0.1875,
+    "seamReliefHeight": 0.5
+  },
+  "gusset": {"halfWidth": 5, "rise": 4.5, "displayThickness": 0.1875},
+  "symbol": {"radius": 0.31, "height": 0.17},
+  "reviewColors": {"joint": "#ba60ff", "rivet": "#ffda48"},
+  "basis": "Trial fit to the outer roof mesh only. Joists locate the ends of the illustration, not bows. Continuous formed shoes with full-depth webs under the trusses. Joint marks are illustrative only. No holes cut in donor. No rub rail credit, no assumed pillar reinforcement or stiffness, no equal reaction assumption."
+}

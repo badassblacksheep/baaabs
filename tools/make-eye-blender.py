@@ -223,6 +223,11 @@ def add_survey_guides(doc):
         for i,station in enumerate(meta['roof_stations_in'],1):
             x = meta['roof_front_world_x_m'] + station*inch
             ruler(f'R{i} · {station:g} in aft of roof edge', [(x,-half,3.15),(x,half,3.15)])
+        if 'shoulder_rails' in meta:
+            for end, x in zip(('Front','Rear'),meta['shoulder_rails']['ends_m']):
+                ruler(end+' end of trial rail · bow location unknown', [(x,-half,3.15),(x,half,3.15)])
+            group.hide_viewport = True
+            return
         for end,keys in [('front',('CH-001','CH-002','CH-003')),('rear',('CH-009','CH-010','CH-011'))]:
             x = meta['portal_x_world_m'][end]
             z = metres('CH-006')+metres(keys[2])
