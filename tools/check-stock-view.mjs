@@ -137,27 +137,35 @@ try {
   const steel = await evaluate(`(async () => {
     const {slot} = await import('/assets/model-viewer-scene.mjs');
     const scene = slot(document.querySelector('#earl'), 'scene');
-    const braces = [], angles = [];
+    const braces = [], angles = [], rails = [], gussets = [], symbols = [];
     scene.model.traverse(mesh => {
-      if (mesh.isMesh && mesh.userData.floor_role === 'plan tension strap') braces.push(mesh);
-      if (mesh.isMesh && mesh.userData.floor_role === 'center seam angle') angles.push(mesh);
+      if (!mesh.isMesh) return;
+      const role = mesh.userData.floor_role;
+      if (role === 'plan tension strap') braces.push(mesh);
+      if (role === 'center seam angle') angles.push(mesh);
+      if (['shoulder shoe', 'shoulder web', 'shoulder cap'].includes(role)) rails.push(mesh);
+      if (role === 'truss gusset') gussets.push(mesh);
+      if (role === 'rivet symbols') symbols.push(mesh);
     });
-    const originals = [...braces, ...angles].map(mesh => [mesh, mesh.material]);
+    const originals = [...braces, ...angles, ...rails, ...gussets, ...symbols].map(mesh => [mesh, mesh.material]);
     document.querySelector('#cabin-bearer').click();
     const legend = document.querySelector('#steel-legend');
     const rows = [...legend.querySelectorAll('button')];
     const allHaveColor = (meshes, color) => meshes.every(mesh => mesh.material.color.getHexString() === color);
-    const colorsMatch = allHaveColor(braces, 'ba60ff') && allHaveColor(angles, 'ff871e');
+    const defaultColors = () => allHaveColor(braces, 'ff585c') && allHaveColor(angles, 'ff871e') &&
+      allHaveColor(rails, '00edcf') && allHaveColor(gussets, 'ba60ff') && allHaveColor(symbols, 'ffda48');
+    const colorsMatch = defaultColors();
     const braceButton = rows.find(button => button.textContent.startsWith('Flat-bar X-braces'));
     braceButton.click();
-    const highlighted = allHaveColor(braces, 'ba60ff') && allHaveColor(angles, '444149') && !legend.hidden;
+    const highlighted = allHaveColor(braces, 'ff585c') && !legend.hidden &&
+      [angles, rails, gussets, symbols].every(group => allHaveColor(group, '444149'));
     braceButton.click();
-    const reset = allHaveColor(angles, 'ff871e') && braceButton.getAttribute('aria-pressed') === 'false';
+    const reset = defaultColors() && braceButton.getAttribute('aria-pressed') === 'false';
     document.querySelector('#whole').click();
-    return [braces.length, angles.length, rows.length, colorsMatch, highlighted, reset, legend.hidden,
+    return [braces.length, angles.length, rails.length, gussets.length, symbols.length, rows.length, colorsMatch, highlighted, reset, legend.hidden,
       originals.every(([mesh, material]) => mesh.material === material)];
   })()`);
-  assert.deepEqual(steel, [12, 18, 11, true, true, true, true, true], 'Bearer legend and rendered steel must agree');
+  assert.deepEqual(steel, [12, 18, 6, 18, 18, 11, true, true, true, true, true], 'Bearer legend and rendered steel must agree');
   const count = await evaluate(`(() => {
     const v = document.querySelector('#earl');
     function slot(o, key) {
