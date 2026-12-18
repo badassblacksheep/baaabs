@@ -167,7 +167,7 @@ const drive = 'test-drive/index.html', mph=DRIVE_CONFIG.speedLimitMph;
 replace(drive,/<small>MPH &nbsp;\/&nbsp; LIMIT [\d.]+<\/small>/,'<small>MPH &nbsp;/&nbsp; LIMIT '+mph+'</small>');
 replace(drive,/<span><kbd>5<\/kbd> Cruise at [\d.]+<\/span>/,'<span><kbd>5</kbd> Cruise at '+mph+'</span>');
 replace(drive,/<button data-key="Digit5" id="cruise-button" aria-label="Cruise at [\d.]+ mph" aria-pressed="false">Cruise [\d.]+<\/button>/,'<button data-key="Digit5" id="cruise-button" aria-label="Cruise at '+mph+' mph" aria-pressed="false">Cruise '+mph+'</button>');
-replace(drive,/<p id="copy">One black sheep\. Two rear poofers\.<br>Keep it at [^<]+ miles an hour\.<\/p>/,'<p id="copy">One black sheep. Two rear poofers.<br>Keep it at '+speedLimitWords+' miles an hour.</p>');
+replace(drive,/<p id="copy">Keep it at [^<]+ miles an hour\.<\/p>/,'<p id="copy">Keep it at '+speedLimitWords+' miles an hour.</p>');
 for(const property of ['og','twitter']){
   const attribute=property==='og'?'property':'name';
   const pattern=new RegExp('<meta '+attribute+'="'+property+':description" content="Drive baaabs across deep playa, fire the poofers, and keep it at [^"]+ miles an hour\\.">');

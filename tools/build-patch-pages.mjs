@@ -29,7 +29,7 @@ function layout({ path, title, description, photo, alt, main, nav, edition }) {
 <header class="flock-header"><a class="flock-home" href="/" aria-label="BAAABS home"><img src="/assets/brand/baaabs-wordmark-glow.svg" alt="BAAABS" width="150" height="37"></a>
 ${nav}</header>
 <main id="main" class="patch-shop">${main}</main>
-<footer><a href="/">Meet BAAABS</a><a href="/costs/patches/breakdown/">Patch production costs</a><small>Privately owned. Community supported.</small></footer>
+<footer><a href="/">Meet BAAABS</a><a href="/costs/patches/breakdown/">Patch production costs</a></footer>
 </body></html>
 `;
 }
@@ -75,10 +75,10 @@ ${adjustable ? `<p>Choose 1–${adjustable.maxQuantity} patches at checkout.</p>
     pages.set(page, layout({ path, title: name + ' · BAAABS patch ' + id, description, photo, alt,
       main: details, nav: mainNavigation(page), edition }));
   }
-  const summary = 'Wear a little sheep. Help build a big one.';
+  const summary = 'BAAABS patches.';
   pages.set('patch/index.html', layout({ path: '/patch/', title: 'The patches · BAAABS', description: summary,
     photo: config.editions[0].photo, alt: config.editions[0].alt, nav: mainNavigation('patch/index.html'),
-    main: `<h1>The patches<span>.</span></h1><p class="intro">${summary} US shipping included.</p>
+    main: `<h1>The patches<span>.</span></h1><p class="intro">US shipping included.</p>
 <div class="patch-grid">${cards.join('\n')}</div>` }));
   return pages;
 }

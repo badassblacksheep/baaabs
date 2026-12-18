@@ -86,7 +86,7 @@
     const shareStatus = document.querySelector('#share-status');
     const canonical = document.querySelector('link[rel="canonical"]').href;
     try {
-      if (navigator.share) await navigator.share({ title: document.title, text: 'Wear a little sheep. Help build a big one.', url: canonical });
+      if (navigator.share) await navigator.share({ title: document.title, url: canonical });
       else if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(canonical);
         shareStatus.textContent = 'Link copied.';

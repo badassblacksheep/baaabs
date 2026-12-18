@@ -105,7 +105,7 @@ export function buildCostPages(ledger, navigation) {
     const photo = group ?? ledger.overview;
     const cents = group?.cents ?? total, approx = group?.estimated ?? estimated;
     const title = group ? group.name : 'What I’ve spent';
-    const description = group ? group.description : 'Follow the money behind the black sheep art bus, from buying Earl to stitching the fundraiser patches.';
+    const description = group ? group.description : 'BAAABS project costs.';
     const amountNote = approx ? `${money.format((cents - approx) / 100)} in exact payments plus about ${dollars.format(approx / 100)} ${estimateDescription}.` : 'Total of recorded payments.';
     const crumb = group ? `<a href="${costPath('total')}">All spending</a><span aria-hidden="true">/</span>${esc(group.name)}` : 'Project costs';
     const details = group ? itemList(group) : chart(groups, total);
@@ -120,7 +120,7 @@ export function buildCostPages(ledger, navigation) {
 <main id="main"><div class="topline"><div class="crumb">${crumb}</div><span>As of ${dateTag(ledger.asOf)}</span></div>
 <div class="hero"${group ? ` style="--accent:${group.color}"` : ''}><div class="hero-copy"><h1>${esc(title)}</h1>
 <p class="big-value" aria-label="${approx ? 'About ' + dollars.format(cents / 100) : money.format(cents / 100)}">${amount(cents, approx)}</p>
-<p class="hero-detail">${group ? esc(description) : 'Building <span class="sheep-name">BAAABS</span>, a black sheep art bus for Black Rock City.'}</p>
+${group ? '<p class="hero-detail">' + esc(description) + '</p>' : ''}
 <p class="hero-note">${group ? '<strong>' + share(cents, total) + '</strong> of all project spending.' : amountNote}</p></div>
 <figure class="hero-photo hero-${slug}"><img src="${esc(photo.image)}" alt="${esc(photo.alt)}" fetchpriority="high"><figcaption>${esc(photo.caption)}</figcaption></figure></div>
 ${details}${sectionLinks}
