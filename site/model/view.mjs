@@ -1,5 +1,6 @@
+import {installFooters, stations} from './bow-footers.mjs';
 import {openingControls} from './openings.mjs?v=rev21-shoulder-1';
-import {showBearerSteel} from './bearer-steel.mjs?v=rev21-shoulder-1';
+import {showBearerSteel} from './bearer-steel.mjs?v=rev21-shoulder-1&bow22=1';
 
 import {earlFinish} from './paint/finish.mjs?v=rev21-shoulder-1';
 import {playIntro, stopIntro} from './paint/intro.mjs?v=rev21-shoulder-1';
@@ -158,12 +159,13 @@ function ready() {
   views['cabin-bearer'].target = corners?.cabin_target_m && views['corner-angles'].target;
   if (data?.shoulder_rails) {
     const rail = data.shoulder_rails;
+    installFooters(viewer);
     const target = data.seam_truss.target_m;
     // Keep the old entry points usable for saved model links.
     Object.assign(views['corner-angles'], {skeleton:false, frame:true, steelOnly:true, target, orbit:'-19deg 82deg 15.2m'});
     Object.assign(views['front-supports'], {pickup:false, frame:true, steelOnly:true, target:rail.front_target_m, orbit:'-155deg 86deg 4.5m'});
     Object.assign(views['rear-supports'], {pickup:false, frame:true, steelOnly:true, target:rail.rear_target_m, orbit:'28deg 83deg 4.0m'});
-    Object.assign(views['front-portal'], {frame:true, steelOnly:true, target:rail.detail_target_m, orbit:'156deg 69deg 1.1m'});
+    Object.assign(views['front-portal'], {frame:true, steelOnly:true, target:[stations[7].x,2.91,1.14], orbit:'24deg 81deg 1.45m'});
     views['cabin-bearer'].target = target;
   }
   const study = data?.flame_study;
@@ -200,7 +202,7 @@ function ready() {
   status.hidden = true;
   controls.hidden = false;
   const key = location.hash.slice(1);
-  const labels = {'shoulder-rails':'corner-angles','front-overhang':'front-supports',
+  const labels = {'bow-footers':'corner-angles','footer-detail':'front-portal','shoulder-rails':'corner-angles','front-overhang':'front-supports',
     'rear-overhang':'rear-supports','rivet-detail':'front-portal','steel':'cabin-bearer'};
   const requested = Object.hasOwn(labels, key) ? labels[key] : key;
   selectView(Object.hasOwn(views, requested) && !views[requested].button.hidden ? requested : 'whole');

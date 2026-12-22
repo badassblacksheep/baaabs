@@ -114,7 +114,7 @@
 <dl id="details"></dl></details>
 <p id="panel-note" class="note"></p>
 </section>
-<div class="controls" style="margin-top:12px"><a href="/model/">Full-window model</a><button id="overall">Whole sheep</button><button id="focus">Focus selection</button><a href="assets/images/earl/earl-painted-panel-detail.jpg?v=rev21-shoulder-1">Painted panel close-up</a><a data-panel-material data-finish="Matte black paint" href="https://www.mcnichols.com/perforated-metal/round-hole/carbon-steel-cs-16126120">McNICHOLS stock specifications</a></div>
+<div class="controls" style="margin-top:12px"><a href="/model/">Full-window model</a><a href="/dancefloor/">Phase 1 dancefloor</a><a href="/dancefloor-workshop/">Steel workshop</a><button id="overall">Whole sheep</button><button id="focus">Focus selection</button><a href="assets/images/earl/earl-painted-panel-detail.jpg?v=rev21-shoulder-1">Painted panel close-up</a><a data-panel-material data-finish="Matte black paint" href="https://www.mcnichols.com/perforated-metal/round-hole/carbon-steel-cs-16126120">McNICHOLS stock specifications</a></div>
 <details class="workshop-downloads">
   <summary>Downloads</summary>
   <nav aria-label="Workshop downloads">
@@ -122,7 +122,7 @@
     <a id="download-panel" hidden download>Download selected panel GLB</a>
     <a href="assets/models/perforated-stock.glb" download>Download the full perforated stock sheet</a>
     <a href="assets/models/perforated-assembly.glb" download>Download full vehicle with perforated panels</a>
-    <a href="assets/models/baaabs-earl-iteration21.blend?v=rev21-shoulder-1" download>Download editable Blender model with survey rulers</a>
+    <a href="assets/models/baaabs-earl-iteration21.blend?v=rev21-shoulder-1" download>Download Rev 21 Blender model with survey rulers</a>
   </nav>
 </details>
 <aside class="structural-callout" aria-label="Current structural study"><div><strong>20-person target · A clear cabin</strong><p>Both sides of the rooftop dancefloor fold out. The end uprights stand on transverse sills spanning Earl’s chassis rails.</p></div><a href="structural/iteration-12.html">Open the Rev 12 corner study →</a></aside>
@@ -396,12 +396,14 @@ for(const p of DATA.panels.filter(p=>p.dj_booth)){
 $('#search').addEventListener('input',list);$('#region').addEventListener('change',list);$('#side').addEventListener('change',list);$('#focus').addEventListener('click',focus);$('#overall').addEventListener('click',()=>{stopPicking();clearFlash();model.cameraTarget='0m 3.5m 0m';model.cameraOrbit=matchMedia('(min-width: 1100px)').matches?'0deg 75deg 19m':'0deg 75deg 24m'});model.addEventListener('load',()=>{stopPicking();clearFlash();select(selected,false);if(!openLinkedView()&&matchMedia('(min-width: 1100px)').matches)model.cameraOrbit='0deg 75deg 19m'});model.addEventListener('error',()=>{$('#viewer-status').textContent='3D preview could not load. The panel table and downloads are still available.'});select(selected,false);$('#viewer-status').textContent=helpText;
 </script><script src="panel-layers.js?v=99489a4f3c"></script><script src="panel-inspector.js?v=08ec4c441b"></script>
 <script type="module">
+import {installFooters} from './model/bow-footers.mjs';
 import {attachWorkshopNormals} from './assets/workshop-normals.mjs?v=rev21-shoulder-1';
 import {earlFinish} from './model/paint/finish.mjs?v=rev21-shoulder-1';
 await customElements.whenDefined('model-viewer');
 let finish;
 window.updateWorkshopFinish = () => finish?.show(document.querySelector('#layer-bus').checked);
 function paintWorkshopEarl() {
+  installFooters(model);
   finish?.dispose();
   finish = earlFinish(model);
   window.updateWorkshopFinish();

@@ -242,3 +242,7 @@ The Rev 20 fixedFloor recipe fits the shared front crossmember, plywood seam ang
 ## Rev 21 shoulder rails
 
 The shoulderRails recipe supersedes the chassis, cabin and seam-foot supports. Keep the Rev 20 floor, retained folding hardware and donor. The preferred material for fabricated members is mild steel. Use --floor20 to reproduce the preceding assembly. Run tools/check-shoulder21.py on the Rev 20 and Rev 21 GLBs. Shoulder rail ends follow joists for illustration. No bow map, hole locations, capacity or transport approval is implied. See site/structural/iteration-21.html.
+
+## Rev 22 · Phase 1 dancefloor
+
+The current browser study uses site/model/bow-footers.mjs over the unchanged Rev 21 GLB. Keep the native release pinned until rebaked. The 15-bow count is observed. All offsets, profiles and joints are provisional. Preserve separate Party and Road poses at /dancefloor/ and the per-pose steel register at /dancefloor-workshop/. Recheck triangle blocks in site/dancefloor/parts.mjs against deck_wings16.py after any mesh change. See site/structural/iteration-22.html. No road, structural or occupancy approval.

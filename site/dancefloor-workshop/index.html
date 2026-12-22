@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steel workshop · BAAABS</title>
+<link rel="canonical" href="https://baaabs.org/dancefloor-workshop/">
+<link rel="stylesheet" href="/assets/typography.css">
+<link rel="stylesheet" href="/dancefloor/deck.css">
+<script type="module" src="/assets/vendor/model-viewer-4.1.0.min.js"></script>
+<script type="module" src="/dancefloor/deck.mjs"></script></head>
+<body class="shop">
+<header><a href="/"><img src="/assets/brand/baaabs-wordmark-glow.svg" alt="BAAABS" width="116" height="30"></a>
+<nav><a href="/dancefloor/">Dancefloor</a><a href="/structural/iteration-22.html">Design notes</a></nav></header>
+<main><div class="heading"><div><small>EARL &nbsp; / &nbsp; PHASE 01 &nbsp; / &nbsp; REV 22</small><h1>Steel workshop</h1></div>
+<div class="switch" role="group" aria-label="Deck configuration"><button id="party" aria-pressed="true">Party</button><button id="road" aria-pressed="false">Road</button></div></div>
+<div class="layout"><section aria-label="Deck model">
+<div class="stage">
+<model-viewer id="deck" alt="Steel workshop on the 2007 Thomas HDX" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0" min-camera-orbit="auto 0deg 0.06m" max-camera-orbit="auto 180deg 45m" field-of-view="32deg" exposure="1.23"></model-viewer>
+<p id="status" role="status">Loading Earl…</p>
+<div class="tools"><button id="reset">Perspective</button><button id="side">Side</button><button id="top">Top</button><button id="bottom">Below</button></div></div>
+<p id="caption" aria-live="polite"></p>
+<article id="detail"><h2>Pick a piece</h2><p>Tap steel in the model or choose a row in the register.</p></article>
+<div class="actions"><button id="focus" disabled>Zoom to piece</button><button id="isolate" aria-pressed="false" disabled>Isolate</button><button id="clear">Clear</button></div>
+</section>
+<aside><h2>Metal register <span id="count"></span></h2>
+<input type="search" aria-label="Search metal register" placeholder="Find a part, bow or ID" id="search">
+<div id="groups" aria-label="Filter by assembly"></div>
+<div class="row headings"><span>ID</span><span>Member</span><span>Position</span></div>
+<div id="rows"></div><p>Positions run from front to rear. Dimensions show the model’s bounding box along Earl’s axes, in inches. Do not use them as cut lengths.</p></aside>
+</div>
+<footer><strong>Concept only.</strong> No load rating, occupancy or road approval. The 102″ road limit includes all retained hardware and tolerances. <a href="/structural/iteration-22.html#joints">How the footers could attach</a> · <a href="/model/">Full sheep</a></footer>
+</main></body></html>

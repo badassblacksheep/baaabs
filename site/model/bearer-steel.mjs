@@ -2,9 +2,9 @@ import {slot} from '../assets/model-viewer-scene.mjs';
 
 // The exported meshes carry floor_role even when several sections share one finish.
 const groups = [
-  ['#00edcf', 'Shoulder rails', 'Formed shoes, webs and caps. Bow connections unverified.', ['shoulder shoe','shoulder web','shoulder cap']],
+  ['#00edcf', '26 regular saddles', '13 bow pairs. Positions provisional.', ['regular saddle']],
+  ['#ffda48', '4 end saddles', 'Front and rear pairs need separate templates.', ['end saddle']],
   ['#ba60ff', 'Mild-steel gussets', 'Inboard joint concepts', ['truss gusset']],
-  ['#ffda48', 'Rivet symbols', 'Illustrative heads only. No fastener schedule.', ['rivet symbols']],
   ['#ff269d', 'Perimeter & wing frames', 'Side girders, chords and folding leaf frames',
     ['Continuous side bearer', 'continuous lower chord', 'lower end chord', 'upper end chord', 'upper girder extension', 'leaf-frame']],
   ['#529bff', 'Floor joists & front header', '6 × 3 × ⅛ in tube at the front', ['floor joist', 'combined front header']],
