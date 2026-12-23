@@ -104,6 +104,56 @@ def check(model):
     return study
 
 
+def check_packed(native, before):
+    """Match the actual triangles in both compact viewers, including homepage visibility."""
+    import gzip
+    import struct
+
+    def faces(model, roles):
+        return np.vstack([tris for node, world in world_meshes(model)
+                          if node.get('extras', {}).get('floor_role') in roles
+                          for _, tris in surfaces(model, node, world)])
+
+    def keys(triangles):
+        return map(bytes, triangles.astype('<i4').reshape(-1, 9))
+
+    saddles, retired = faces(native, SADDLES), faces(before, RETIRED)
+    # Homepage batches have 14-byte vertices and 16-bit indices. Surface 0
+    # survives the switch between the complete sheep and the road pose.
+    expected = Counter(keys(np.rint(saddles * 1000)))
+    removed = set(keys(np.rint(retired * 1000)))
+    vertex = np.dtype([('xyz', '<i2', 3), ('rgb', 'u1', 3), ('surface', 'u1'), ('uv', '<u2', 2)])
+    found = Counter()
+    for name in ('shell.mesh', 'details.mesh'):
+        data = gzip.decompress((ROOT / 'site/assets/home-model' / name).read_bytes())
+        offset = 0
+        while offset < len(data):
+            count, size = struct.unpack_from('<II', data, offset)
+            offset += 8
+            vertices = np.frombuffer(data, vertex, count, offset)
+            offset += vertices.nbytes
+            indices = np.frombuffer(data, '<u2', size, offset).reshape(-1, 3)
+            offset += indices.nbytes
+            fixed = (vertices['surface'][indices] == 0).all(axis=1)
+            for key, visible in zip(keys(vertices['xyz'][indices]), fixed):
+                assert key not in removed, f'{name} still contains Rev 21 supports'
+                if key in expected:
+                    assert visible, f'{name} hides a saddle in one pose'
+                    found[key] += 1
+    assert found == expected, 'Missing or duplicated homepage saddle triangles'
+
+    # Driving mesh starts with two outlet locations, then unindexed XYZ/RGB
+    # vertices. Its writer uses JavaScript Math.round at 0.1 mm precision.
+    data = gzip.decompress((ROOT / 'site/test-drive/drive-model.mesh').read_bytes())
+    xyz = np.frombuffer(data, '<f4', offset=24).reshape(-1, 3, 6)[:, :, :3]
+    expected = Counter(keys(np.floor(saddles * 10000 + .5)))
+    removed = set(keys(np.floor(retired * 10000 + .5)))
+    packed = keys(np.rint(xyz * 10000))
+    found = Counter(key for key in packed if key in expected or key in removed)
+    assert found == expected, 'Driving mesh differs from the native saddle design'
+    print('Verified all 30 saddles and no retired rail geometry on the homepage and test drive.')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('full', type=Path)
@@ -119,6 +169,7 @@ if __name__ == '__main__':
         assert before.doc['asset']['extras']['model_revision'] == '21'
         assert geometry(before, RETIRED) == geometry(native, SADDLES), 'Retained Rev 21 geometry changed'
         print('All other active geometry matches the archived Rev 21 assembly.')
+        check_packed(native, before)
     if args.web:
         web = Model(args.web)
         assert web.doc['asset']['extras']['eyePages']

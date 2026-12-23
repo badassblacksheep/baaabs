@@ -355,6 +355,14 @@ try {
     'the painted homepage model, lettering and road configuration control', 35);
   await evaluate("document.querySelector('#skin-toggle').click()");
   await until("document.querySelector('#skin-toggle').textContent === 'Show sheep panels'", 'black Earl in road configuration', 5);
+  await evaluate("document.querySelector('#show-shoes').click()");
+  await until("location.hash === '#shoes' && !document.querySelector('#shoe-inspection').hidden",
+    'homepage shoe inspection', 5);
+  await evaluate("document.querySelector('#flip-shoes').click()");
+  await until("document.querySelector('#flip-shoes').textContent === 'Driver side'", 'passenger side', 5);
+  await evaluate("document.querySelector('#exit-shoes').click()");
+  assert.ok(await evaluate("document.querySelector('#shoe-inspection').hidden && document.querySelector('#skin-toggle').textContent === 'Show sheep panels'"),
+    'Closing the inspection must return to the previous road view');
   await cdp('Page.navigate', {url:new URL('/dancefloor/#road',modelUrl).href});
   await until("document.querySelector('#deck.ready') && document.querySelector('#width')?.textContent.includes('94')", 'Phase 1 road view', 60);
   await evaluate("document.querySelector('#party').click()");

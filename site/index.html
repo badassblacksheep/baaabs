@@ -6,7 +6,7 @@
 <meta name="description" content="a fiery sheep mutant vehicle reversibly built on a school bus">
 <link rel="canonical" href="https://baaabs.org/"><meta property="og:title" content="BAAABS — Where even black sheep belong"><meta property="og:description" content="a fiery sheep mutant vehicle reversibly built on a school bus"><meta property="og:image" content="https://baaabs.org/assets/images/earl/earl-front-x-hero.jpg?v=rev22-bows-1"><meta property="og:url" content="https://baaabs.org/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="image" href="assets/home-model/poster.jpg?v=rev22-bows-1" fetchpriority="high">
-<script type="module" src="assets/home-model/viewer.js?v=rev22-bows-1&amp;visible=1"></script>
+<script type="module" src="assets/home-model/viewer.js?v=rev22-bows-1&amp;visible=1&amp;shoes=1"></script>
 <link rel="stylesheet" href="assets/launch.css?v=word-art"><script src="assets/launch.js?v=earl-controls-1" defer></script>
 <link rel="stylesheet" href="assets/flock-nav.css">
 <link rel="stylesheet" href="assets/animated-eyes.css?v=5">
@@ -22,8 +22,23 @@
     <canvas id="home-sheep" tabindex="0" aria-label="Revolving baaabs with Ovine Sauron eyes. Drag or use arrow keys to orbit. Use plus and minus to zoom."></canvas>
     <img id="home-poster" src="assets/home-model/poster.jpg?v=rev22-bows-1" alt="baaabs with fiery eyes and a rooftop dance floor" fetchpriority="high">
   </div>
+<section id="shoe-inspection" hidden aria-label="Roof shoe inspection">
+    <div class="shoe-key"><strong>30 roof shoes</strong>15 per side · Proposed locations</div>
+    <div class="shoe-actions">
+      <button type="button" class="quiet" id="flip-shoes">Passenger side</button>
+      <a href="/model/#footer-detail" class="quiet">Close-up ↗</a>
+      <button type="button" class="quiet" id="exit-shoes" aria-label="Return to the previous model view">Return</button>
+    </div>
+  </section>
 <section class="acronym-play" aria-label="BAAABS word art">
 <style>
+#model.inspecting .acronym-play,#model.inspecting #hero-title,#model.inspecting .model-tools{display:none}
+.shoe-key,.shoe-actions{position:absolute;left:50%;transform:translateX(-50%);z-index:1;text-align:center}
+.shoe-key{top:3%;font-size:clamp(.7rem,1.4vw,.85rem);white-space:nowrap;pointer-events:none;text-shadow:0 1px 4px #100d1a}
+.shoe-key strong{display:block;color:#77f8e3;font:700 clamp(1rem,2.2vw,1.55rem)/1.25 var(--font-heading)}
+.shoe-actions{display:flex;bottom:3%;gap:clamp(4px,1vw,12px);white-space:nowrap}
+.shoe-actions .quiet{display:inline-flex;align-items:center;justify-content:center;min-height:42px;background:#100d1af2}
+@media(max-width:480px){.shoe-actions .quiet{font-size:11px;padding:6px 8px}}
 #earl-soundtrack{position:absolute;right:2vw;top:58px;z-index:2;width:min(320px,92%);padding:5px;background:#100d1a;border-radius:8px}#earl-soundtrack[hidden]{display:none}#earl-soundtrack iframe{display:block;width:100%;height:200px;border:0}#earl-soundtrack a{display:block;padding:4px 8px;font-size:12px}#push-it{white-space:nowrap}
  .home-orbit{position:relative;width:100%;height:min(65vw,64vh);min-height:300px;background:radial-gradient(ellipse at 30% 60%,#302139,transparent 55%),radial-gradient(ellipse at 78% 65%,#152e36,#100d1a 75%)}
 .home-orbit canvas,.home-orbit img{display:block;width:100%;height:100%}
@@ -176,6 +191,7 @@ setTimeout(advance,3400);
     <button id="skin-toggle" class="quiet" type="button" hidden>Show road configuration</button>
     <button id="push-it" class="quiet" type="button" aria-controls="earl-soundtrack" aria-label="Play Push It">▶ Push It</button>
     <a href="eyes.html?eyes=ovine" data-eye-link class="model-eye-link">Eye close-up ↗</a>
+    <a href="/model/#bow-footers" id="show-shoes" class="model-eye-link">30 roof shoes ↗</a>
     <span id="model-hint" class="micro">Drag to orbit baaabs</span>
   </div>
   </details>

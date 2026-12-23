@@ -6,6 +6,10 @@ const canvas = document.querySelector('#home-sheep');
 const poster = document.querySelector('#home-poster');
 const rotateButton = document.querySelector('#rotation-toggle');
 const skinButton = document.querySelector('#skin-toggle');
+const shoeLink = document.querySelector('#show-shoes');
+const inspection = document.querySelector('#shoe-inspection');
+const flipButton = document.querySelector('#flip-shoes');
+const exitButton = document.querySelector('#exit-shoes');
 const eyeButton = document.querySelector('[data-eye-pause]');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const base = new URL(import.meta.url);
@@ -18,7 +22,11 @@ let showSkin = true, skinReady = false;
 let flameMap, flameQuad, fireReady=false, showTime=0;
 const pointers = new Map();
 
-const projection = {vertical: .151, horizontal: .102};
+// Both cameras orbit the same buffers. Center the lower viewpoint on the roof line.
+const overview = {target:[.35,5.5,0], vertical:.151, horizontal:.102};
+const shoes = {target:[-.55,2.75,0], vertical:.32, horizontal:.154};
+let projection = overview, previousView;
+const defaultLabel = canvas.getAttribute('aria-label');
 let panelViewRange;
 
 const vertex = `
@@ -26,6 +34,8 @@ attribute vec3 pos, color;
 attribute vec2 uv;
 attribute float eye;
 uniform vec2 viewport;
+uniform vec3 target;
+uniform vec2 framing;
 uniform vec2 orbit;
 uniform float zoom;
 uniform mediump float age;
@@ -44,13 +54,13 @@ void main(){
     float height = .18+3.1*rise+.5*lift;
     p = outlet + vec3(c,0.,-s)*pos.x*width + vec3(.21,1.,0.)*(pos.y*height+lift*1.15);
   }
-  p -= vec3(.35,5.5,0.);
+  p -= target;
   float horizontal = c*p.x - s*p.z;
   float depth = s*p.x + c*p.z;
   float vertical = cos(orbit.y)*p.y - sin(orbit.y)*depth;
   float forward = sin(orbit.y)*p.y + cos(orbit.y)*depth;
   float aspect = viewport.x / viewport.y;
-  float scale = min(${projection.vertical}, aspect*${projection.horizontal})*zoom;
+  float scale = min(framing.x, aspect*framing.y)*zoom;
   float w = 1.-forward/60.;
   panelViewHeight = 2. * w / scale;
   gl_Position = vec4(horizontal*scale/aspect, vertical*scale, -forward/24., w);
@@ -155,12 +165,18 @@ function draw(now){
   const dt=lastTime ? Math.min(.1,(now-lastTime)/1000) : 0;
   lastTime=now;
   if(rotate && !pointers.size && now-lastDrag>1200) angle+=dt*14*Math.PI/180;
+  if(previousView){
+    const label=Math.cos(angle)>0?'Passenger side':'Driver side';
+    if(flipButton.textContent!==label)flipButton.textContent=label;
+  }
   if(rotate && !motion.matches)showTime=(showTime+dt)%6.8;
   if(animateEyes)eyeTime=(eyeTime+dt)%16;
   const ratio=Math.min(devicePixelRatio,1.75);
   const w=Math.max(1,Math.round(canvas.clientWidth*ratio)), h=Math.max(1,Math.round(canvas.clientHeight*ratio));
   if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform3fv(uniforms.target,projection.target);
+  gl.uniform2f(uniforms.framing,projection.vertical,projection.horizontal);
   gl.uniform2f(uniforms.viewport,w,h);gl.uniform2f(uniforms.orbit,angle,tilt);
   gl.uniform1f(uniforms.zoom,zoom);gl.uniform1f(uniforms.tile,Math.floor(eyeTime*12));
   gl.uniform1i(uniforms.textured,atlasReady);
@@ -176,7 +192,7 @@ function draw(now){
   }
   if(showSkin && fireReady && !motion.matches)drawFire();
   poster.hidden=true;
-  if(rotate || (animateEyes && atlasReady))schedule();
+  if(rotate || (showSkin && animateEyes && atlasReady))schedule();
 }
 function drawFire(){
   // Back-to-front order for the translucent plumes. Opaque vehicle depth still occludes them.
@@ -248,7 +264,7 @@ async function start(){
     gl=canvas.getContext('webgl',{alpha:true,antialias:true});
     if(!gl)throw Error('WebGL unavailable');
     program=initProgram();gl.enable(gl.DEPTH_TEST);
-    uniforms=Object.fromEntries(['viewport','orbit','zoom','tile','textured','age','seed','outlet','flameMap','busPhoto','showSkin'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    uniforms=Object.fromEntries(['viewport','target','framing','orbit','zoom','tile','textured','age','seed','outlet','flameMap','busPhoto','showSkin'].map(k=>[k,gl.getUniformLocation(program,k)]));
     attributes=Object.fromEntries(['pos','color','uv','eye'].map(k=>[k,gl.getAttribLocation(program,k)]));
     for(const id of Object.values(attributes))gl.enableVertexAttribArray(id);
     atlas=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,atlas);
@@ -273,9 +289,52 @@ async function start(){
     panelViewRange=range;skinReady=true;schedule();
     buttons();rotateButton.hidden=false;eyeButton.disabled=false;
     loadAtlas(version);loadFire(version);
-    loadMesh('details.mesh',version).then(()=>{if(version===generation)skinButton.hidden=false;}).catch(console.warn);
+    loadMesh('details.mesh',version).then(()=>{
+      if(!current())return;
+      skinButton.hidden=false;
+      shoeLink.href='#shoes';
+      syncInspection();
+    }).catch(console.warn);
   }catch(err){console.warn('Homepage model:',err);document.querySelector('#model-hint').textContent='3D preview unavailable';}
 }
+function faceShoes(side){
+  angle=side;
+  tilt=0;
+  zoom=1;
+  schedule();
+}
+function syncInspection(){
+  if(skinButton.hidden)return;
+  const active=location.hash==='#shoes';
+  if(active===!!previousView)return;
+  document.querySelector('#model').classList.toggle('inspecting',active);
+  inspection.hidden=!active;
+  if(active){
+    previousView={angle,tilt,zoom,rotate,showSkin};
+    projection=shoes;
+    rotate=showSkin=false;
+    canvas.setAttribute('aria-label','Proposed roof shoes in teal. Drag to orbit or use the arrow keys. Use plus and minus to zoom.');
+    faceShoes(0);
+    exitButton.focus({preventScroll:true});
+  }else{
+    ({angle,tilt,zoom,rotate,showSkin}=previousView);
+    previousView=undefined;
+    projection=overview;
+    canvas.setAttribute('aria-label',defaultLabel);
+    buttons();
+    schedule();
+  }
+}
+flipButton.onclick=()=>faceShoes(Math.cos(angle)>0?Math.PI:0);
+exitButton.onclick=()=>{
+  history.replaceState(history.state,'',location.pathname+location.search);
+  syncInspection();
+  (shoeLink.getClientRects().length?shoeLink:canvas).focus({preventScroll:true});
+};
+window.addEventListener('hashchange',syncInspection);
+window.addEventListener('keydown',event=>{
+  if(previousView && event.key==='Escape')exitButton.click();
+});
 skinButton.onclick=()=>{
   showSkin=!showSkin;
   skinButton.textContent=showSkin?'Show road configuration':'Show sheep panels';
@@ -283,7 +342,12 @@ skinButton.onclick=()=>{
 };
 rotateButton.onclick=()=>{rotate=!rotate;buttons();schedule();};
 eyeButton.onclick=()=>{animateEyes=!animateEyes;buttons();schedule();};
-motion.addEventListener('change',()=>{rotate=animateEyes=!motion.matches;buttons();schedule();});
+motion.addEventListener('change',()=>{
+  animateEyes=!motion.matches;
+  if(previousView)previousView.rotate=animateEyes;
+  else rotate=animateEyes;
+  buttons();schedule();
+});
 function setTilt(v){tilt=Math.max(-1.38,Math.min(1.38,v));}
 function setZoom(v){
   if (!panelViewRange || !canvas.clientHeight) return;
