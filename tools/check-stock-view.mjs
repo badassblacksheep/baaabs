@@ -137,35 +137,36 @@ try {
   const steel = await evaluate(`(async () => {
     const {slot} = await import('/assets/model-viewer-scene.mjs');
     const scene = slot(document.querySelector('#earl'), 'scene');
-    const braces = [], angles = [], rails = [], gussets = [], symbols = [];
+    const braces = [], angles = [], regularFeet = [], gussets = [], endFeet = [];
     scene.model.traverse(mesh => {
       if (!mesh.isMesh) return;
       const role = mesh.userData.floor_role;
       if (role === 'plan tension strap') braces.push(mesh);
       if (role === 'center seam angle') angles.push(mesh);
-      if (['shoulder shoe', 'shoulder web', 'shoulder cap'].includes(role)) rails.push(mesh);
+      if (role === 'regular saddle') regularFeet.push(mesh);
       if (role === 'truss gusset') gussets.push(mesh);
-      if (role === 'rivet symbols') symbols.push(mesh);
+      if (role === 'end saddle') endFeet.push(mesh);
+      if (['shoulder shoe','shoulder web','shoulder cap','rivet symbols'].includes(role)) throw Error('Retired shoulder geometry still visible');
     });
-    const originals = [...braces, ...angles, ...rails, ...gussets, ...symbols].map(mesh => [mesh, mesh.material]);
+    const originals = [...braces, ...angles, ...regularFeet, ...gussets, ...endFeet].map(mesh => [mesh, mesh.material]);
     document.querySelector('#cabin-bearer').click();
     const legend = document.querySelector('#steel-legend');
     const rows = [...legend.querySelectorAll('button')];
     const allHaveColor = (meshes, color) => meshes.every(mesh => mesh.material.color.getHexString() === color);
     const defaultColors = () => allHaveColor(braces, 'ff585c') && allHaveColor(angles, 'ff871e') &&
-      allHaveColor(rails, '00edcf') && allHaveColor(gussets, 'ba60ff') && allHaveColor(symbols, 'ffda48');
+      allHaveColor(regularFeet, '00edcf') && allHaveColor(gussets, 'ba60ff') && allHaveColor(endFeet, 'ffda48');
     const colorsMatch = defaultColors();
     const braceButton = rows.find(button => button.textContent.startsWith('Flat-bar X-braces'));
     braceButton.click();
     const highlighted = allHaveColor(braces, 'ff585c') && !legend.hidden &&
-      [angles, rails, gussets, symbols].every(group => allHaveColor(group, '444149'));
+      [angles, regularFeet, gussets, endFeet].every(group => allHaveColor(group, '444149'));
     braceButton.click();
     const reset = defaultColors() && braceButton.getAttribute('aria-pressed') === 'false';
     document.querySelector('#whole').click();
-    return [braces.length, angles.length, rails.length, gussets.length, symbols.length, rows.length, colorsMatch, highlighted, reset, legend.hidden,
+    return [braces.length, angles.length, regularFeet.length, gussets.length, endFeet.length, rows.length, colorsMatch, highlighted, reset, legend.hidden,
       originals.every(([mesh, material]) => mesh.material === material)];
   })()`);
-  assert.deepEqual(steel, [12, 18, 6, 18, 18, 11, true, true, true, true, true], 'Bearer legend and rendered steel must agree');
+  assert.deepEqual(steel, [12, 18, 26, 18, 4, 11, true, true, true, true, true], 'Bearer legend and rendered steel must agree');
   const count = await evaluate(`(() => {
     const v = document.querySelector('#earl');
     function slot(o, key) {
@@ -354,6 +355,28 @@ try {
     'the painted homepage model, lettering and road configuration control', 35);
   await evaluate("document.querySelector('#skin-toggle').click()");
   await until("document.querySelector('#skin-toggle').textContent === 'Show sheep panels'", 'black Earl in road configuration', 5);
+  await cdp('Page.navigate', {url:new URL('/dancefloor/#road',modelUrl).href});
+  await until("document.querySelector('#deck.ready') && document.querySelector('#width')?.textContent.includes('94')", 'Phase 1 road view', 60);
+  await evaluate("document.querySelector('#party').click()");
+  await until("document.querySelector('#width').textContent.includes('142')", 'party floor', 5);
+  await cdp('Page.navigate', {url:new URL('/dancefloor-workshop/',modelUrl).href});
+  await until("document.querySelectorAll('#rows .row').length === 518", 'party steel register', 60);
+  await evaluate("document.querySelector('#road').click()");
+  await until("document.querySelectorAll('#rows .row').length === 476", 'road steel register', 5);
+  const isolated = await evaluate(`(async () => {
+    const {slot} = await import('/assets/model-viewer-scene.mjs');
+    const scene = slot(document.querySelector('#deck'), 'scene');
+    const search = document.querySelector('#search');
+    search.value = 'B07';
+    search.dispatchEvent(new Event('input'));
+    const matches = document.querySelectorAll('#rows .row');
+    matches[0].click();
+    document.querySelector('#isolate').click();
+    let visible = 0;
+    scene.model.traverseVisible(m => {if(m.isMesh) visible++});
+    return [matches.length,visible];
+  })()`);
+  assert.deepEqual(isolated,[6,1]);
   assert.deepEqual(shaderErrors, []);
   console.log(`Chrome WebGL verified ${count} selectable panels, ${detail.cells} streamed cells, physical-detail picking, donor isolation and all four opening controls.`);
 } finally {
