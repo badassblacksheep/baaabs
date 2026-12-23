@@ -1,4 +1,4 @@
-import {slot} from './model-viewer-scene.mjs?v=rev21-shoulder-1';
+import {slot} from './model-viewer-scene.mjs?v=rev22-bows-1';
 
 const minPixels = 32, maxPixels = 76;
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);

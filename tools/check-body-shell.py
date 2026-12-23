@@ -70,7 +70,7 @@ for name,clouds in before.items():
             geometry['close'](original[:,1],current[:,1])
             assert np.abs(current-original).max() <= trim+0.0002, name
         continue
-    if name in retired_corners and any(k in new.doc['scenes'][new.doc['scene']]['extras'] for k in ('corner_supports','shoulder_rails')):
+    if name in retired_corners and any(k in new.doc['scenes'][new.doc['scene']]['extras'] for k in ('corner_supports','shoulder_rails','bow_footers')):
         assert name not in after
         continue
     if 'front_portal' in new.doc['scenes'][new.doc['scene']]['extras'] and name in retired_front:

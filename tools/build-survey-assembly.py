@@ -218,6 +218,7 @@ if __name__ == '__main__':
     parser.add_argument('--stations18', action='store_true', help='Reproduce the two-station frame before the perimeter truss')
     parser.add_argument('--perimeter19', action='store_true', help='Reproduce the perimeter frame before the fixed-floor revision')
     parser.add_argument('--floor20',action='store_true',help='Reproduce the fixed floor with chassis and cabin posts')
+    parser.add_argument('--shoulder21', action='store_true', help='Reproduce the continuous shoulder rails')
     args = parser.parse_args()
     aft = not (args.field10 or args.shell11)
     model = Model(args.source)
@@ -227,6 +228,8 @@ if __name__ == '__main__':
     recipe = json.loads((ROOT / 'site/assets/earl-deck-model.json').read_text())
     install_deck(model, recipe, donor_datums(model.doc)[0])
     release = json.loads((ROOT/'site/structural/field-11-release.json').read_text()) if args.shell11 else (FIELD10 if args.field10 else RELEASE)
+    if args.shoulder21:
+        release = json.loads((ROOT/'site/structural/shoulder-21/release.json').read_text())
     if args.floor20:
         release = json.loads((ROOT/'site/structural/fixed-floor-20/release.json').read_text())
     if args.perimeter19:
@@ -299,6 +302,9 @@ if __name__ == '__main__':
     if path := release.get('shoulderRails'):
         from shoulder21 import install_shoulders
         install_shoulders(model, path)
+    if path := release.get('bowFooters'):
+        from bow22 import install_bow_footers
+        install_bow_footers(model, path)
     if active and release.get('flameEffectStudy'):
         from earl_event_fit import install_flame_study
         install_flame_study(model, release['flameEffectStudy'])

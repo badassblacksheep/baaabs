@@ -1,7 +1,6 @@
-import {slot} from '../assets/model-viewer-scene.mjs';
-import {installFooters} from '../model/bow-footers.mjs';
-import {earlFinish} from '../model/paint/finish.mjs';
-import {collect,shown} from './parts.mjs';
+import {slot} from '../assets/model-viewer-scene.mjs?v=rev22-bows-1';
+import {earlFinish} from '../model/paint/finish.mjs?v=rev22-bows-1';
+import {collect,shown} from './parts.mjs?v=rev22-bows-1';
 
 const $=id=>document.getElementById(id);
 const viewer=$('deck'), shop=!!$('rows');
@@ -111,7 +110,6 @@ mode();
 viewer.addEventListener('error',failed);
 viewer.addEventListener('load',()=>{
   try{
-    installFooters(viewer);
     scene=slot(viewer,'scene');
     scene.model.traverse(m=>{if(m.isMesh)m.visible=shown(m.material.name,road,shop)});
     if(shop){
@@ -142,4 +140,4 @@ viewer.addEventListener('load',()=>{
   }catch(err){console.error(err);failed()}
 });
 new ResizeObserver(()=>{if(scene) camera(-23,67,isolated?selected:null)}).observe(viewer);
-viewer.src='/assets/models/baaabs-earl-iteration21-web.glb?v=rev21-shoulder-1&fe=02';
+viewer.src='/assets/models/baaabs-earl-iteration22-web.glb?v=rev22-bows-1&fe=02';

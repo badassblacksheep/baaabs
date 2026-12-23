@@ -1,6 +1,6 @@
-import {slot} from '../../assets/model-viewer-scene.mjs?v=rev21-shoulder-1';
+import {slot} from '../../assets/model-viewer-scene.mjs?v=rev22-bows-1';
 
-import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev21-shoulder-1';
+import {spec, bodyColor, rimColor, photoMask} from './coating.mjs?v=rev22-bows-1';
 
 const sheet = new Set(spec.bodyMaterials);
 const photograph = spec.photoMaterial;

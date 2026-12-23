@@ -223,6 +223,12 @@ def add_survey_guides(doc):
         for i,station in enumerate(meta['roof_stations_in'],1):
             x = meta['roof_front_world_x_m'] + station*inch
             ruler(f'R{i} · {station:g} in aft of roof edge', [(x,-half,3.15),(x,half,3.15)])
+        if 'bow_footers' in meta:
+            for station in meta['bow_footers']['stations']:
+                x = station['x']
+                ruler(station['id']+' · proposed bow center, unmeasured', [(x,-half,3.15),(x,half,3.15)])
+            group.hide_viewport = True
+            return
         if 'shoulder_rails' in meta:
             for end, x in zip(('Front','Rear'),meta['shoulder_rails']['ends_m']):
                 ruler(end+' end of trial rail · bow location unknown', [(x,-half,3.15),(x,half,3.15)])
@@ -240,6 +246,13 @@ def add_survey_guides(doc):
 def verify(destination, doc):
     bpy.ops.wm.open_mainfile(filepath=str(destination))
     scene = bpy.context.scene
+    if 'bow_footers' in doc['scenes'][doc.get('scene', 0)]['extras']:
+        feet = [obj for obj in scene.objects if obj.type=='MESH' and obj.get('floor_role') in ('regular saddle','end saddle')]
+        assert len(feet) == 30
+        for view in ('Event','Road'):
+            assert all(obj.name in scene.view_layers[view].objects for obj in feet), view
+        assert not any(obj.get('floor_role') in ('shoulder shoe','shoulder web','shoulder cap','rivet symbols') for obj in scene.objects)
+        print('Verified 30 native saddles in both Blender view layers')
     if doc['asset'].get('extras',{}).get('roof_iteration') in ('09','10','12'):
         for pose,layer,other in [('folded','Road','Event'),('event','Event','Road')]:
             permanent = 'rail_station_design' in doc['scenes'][doc.get('scene',0)]['extras']

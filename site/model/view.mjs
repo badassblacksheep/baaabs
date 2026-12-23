@@ -1,9 +1,8 @@
-import {installFooters, stations} from './bow-footers.mjs';
-import {openingControls} from './openings.mjs?v=rev21-shoulder-1';
-import {showBearerSteel} from './bearer-steel.mjs?v=rev21-shoulder-1&bow22=1';
+import {openingControls} from './openings.mjs?v=rev22-bows-1';
+import {showBearerSteel} from './bearer-steel.mjs?v=rev22-bows-1';
 
-import {earlFinish} from './paint/finish.mjs?v=rev21-shoulder-1';
-import {playIntro, stopIntro} from './paint/intro.mjs?v=rev21-shoulder-1';
+import {earlFinish} from './paint/finish.mjs?v=rev22-bows-1';
+import {playIntro, stopIntro} from './paint/intro.mjs?v=rev22-bows-1';
 
 const paintButton = document.querySelector('#paint-black');
 const donorControls = document.querySelector('#openings');
@@ -157,15 +156,14 @@ function ready() {
   views.dancefloor.target = data?.seam_truss?.target_m;
   views.driving.target = data?.rail_station_design && views.dancefloor.target;
   views['cabin-bearer'].target = corners?.cabin_target_m && views['corner-angles'].target;
-  if (data?.shoulder_rails) {
-    const rail = data.shoulder_rails;
-    installFooters(viewer);
+  if (data?.bow_footers || data?.shoulder_rails) {
+    const rail = data.bow_footers ?? data.shoulder_rails;
     const target = data.seam_truss.target_m;
     // Keep the old entry points usable for saved model links.
     Object.assign(views['corner-angles'], {skeleton:false, frame:true, steelOnly:true, target, orbit:'-19deg 82deg 15.2m'});
     Object.assign(views['front-supports'], {pickup:false, frame:true, steelOnly:true, target:rail.front_target_m, orbit:'-155deg 86deg 4.5m'});
     Object.assign(views['rear-supports'], {pickup:false, frame:true, steelOnly:true, target:rail.rear_target_m, orbit:'28deg 83deg 4.0m'});
-    Object.assign(views['front-portal'], {frame:true, steelOnly:true, target:[stations[7].x,2.91,1.14], orbit:'24deg 81deg 1.45m'});
+    Object.assign(views['front-portal'], {frame:true, steelOnly:true, target:rail.detail_target_m, orbit:'24deg 81deg 1.45m'});
     views['cabin-bearer'].target = target;
   }
   const study = data?.flame_study;

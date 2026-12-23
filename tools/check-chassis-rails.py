@@ -108,7 +108,7 @@ def verify(model):
         # connects to the web plate further inboard. Check that actual pickup.
         # Rev 21 retains the donor channels but has no added pickups.
         pickups = dict(scene['portal_x_world_m'])
-        if 'shoulder_rails' in scene:
+        if 'shoulder_rails' in scene or 'bow_footers' in scene:
             assert 'corner_supports' not in scene
             pickups = {'front': spans[0][0], 'rear': spans[2][1]}
         if 'corner_supports' in scene:

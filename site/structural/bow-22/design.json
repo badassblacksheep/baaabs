@@ -1,0 +1,20 @@
+{
+  "revision": 22,
+  "material": "Mild steel preferred. Display envelopes only. No section sizes, welds or fasteners specified.",
+  "status": "Concept geometry. No verified joint, capacity, occupancy or road approval.",
+  "basis": "15 bows counted on Earl, including front and rear. Center offsets and profile samples are provisional. Exterior seam rows do not locate hidden bows. Check both sides and template both ends separately.",
+  "firstOffsetIn": 23,
+  "displayPitchIn": 28,
+  "regularBows": 13,
+  "profileZmm": [1000, 1100.37, 1143.8, 1155.39, 1180.4, 1194.35],
+  "outerOffsetZYmm": [[0,7], [3,6], [5,4], [6,3], [7,1], [7,0]],
+  "displayReliefMm": 1,
+  "frontReliefMm": 7,
+  "shoeLengthMm": 100,
+  "webLengthMm": 86,
+  "rearShoeLengthMm": 80,
+  "rearWebLengthMm": 70,
+  "seatLengthMm": 100,
+  "seatThicknessMm": 9,
+  "seatZmm": [1099,1171]
+}

@@ -1,8 +1,8 @@
 {
-  "revision": "21",
-  "assetVersion": "rev21-shoulder-1",
-  "glb": "baaabs-earl-iteration21.glb",
-  "blend": "baaabs-earl-iteration21.blend",
+  "revision": "22",
+  "assetVersion": "rev22-bows-1",
+  "glb": "baaabs-earl-iteration22.glb",
+  "blend": "baaabs-earl-iteration22.blend",
   "survey": "survey-results/measurements.json",
   "fieldFit": "structural/field-10/design.json",
   "floor": "structural/corners-12/design.json",
@@ -17,5 +17,6 @@
   "perimeter": "structural/perimeter-19/design.json",
   "flameEffectStudy": "02",
   "fixedFloor": "structural/fixed-floor-20/design.json",
-  "shoulderRails": "structural/shoulder-21/design.json"
+  "shoulderRails": "structural/shoulder-21/design.json",
+  "bowFooters": "structural/bow-22/design.json"
 }

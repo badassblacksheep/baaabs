@@ -1,4 +1,4 @@
-// Triangle blocks follow deck_wings16.py and bow-footers.mjs. Keep pose
+// Triangle blocks follow deck_wings16.py and bow22.py. Keep pose
 // alternatives out of the active register. IDs follow the donor's node order.
 const parts = {
   'wing hinge': [['Front knuckle',60],['Center knuckle',60],['Aft knuckle',60],['Hinge pin',60],['Fixed hinge leaf',12]],
