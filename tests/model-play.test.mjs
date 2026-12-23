@@ -1,3 +1,5 @@
+import {stations,footer} from '../site/model/bow-footers.mjs';
+import {shown} from '../site/dancefloor/parts.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -52,7 +54,7 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
   const elements = {'#more-panel': morePanel, '#more-toggle': moreToggle, '#paint-black': paintButton, '#openings': control(), '#earl': viewer, '#front': control(), '#aft': control(), '#badge': control(), '#front-badge': control(), '#passenger': control(), nav: control(), '#status': control(), '#rack': control(), '#whole': control(), '#donor': control(), '#generator': control(), '#flame-effects': control(), '#flame-stop': control(), '#dancefloor': control(), '#driving': control(), '#cabin-bearer': control(), '#front-portal': control(), '#entry': control(), '#stepwell': control(), '#driver': control(), '#front-rows': control(), '#wheelhouse': control(), '#lounge': control(), '#rear': control(), '#corner-angles': control(), '#front-supports': control(), '#rear-supports': control(), '#rear-channel': control(), '#engine': control(), '#underbody': control()};
   const location = {hash: '#rack'};
   let bearerKeys = 0;
-  runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {document: {querySelector: key => elements[key]}, Event, location, window: control(),
+  runInNewContext(read('model/view.mjs').replace(/^import .*;$/gm, ''), {stations, installFooters: instance => assert.equal(instance,viewer), document: {querySelector: key => elements[key]}, Event, location, window: control(),
     showBearerSteel() { bearerKeys++; return () => { bearerKeys--; }; },
     earlFinish: () => finish, playIntro: () => ++plays, stopIntro() {}});
   assert.match(read('model/index.html'), /id="paint-black"[^>]*hidden>Paint it Black</);
@@ -188,7 +190,9 @@ test('the rack deep link reveals the cradle, and the baaabs view restores the as
     ['shoulder-rails','corner-angles',railStudy.seam_truss.target_m],
     ['front-overhang','front-supports',railStudy.shoulder_rails.front_target_m],
     ['rear-overhang','rear-supports',railStudy.shoulder_rails.rear_target_m],
-    ['rivet-detail','front-portal',railStudy.shoulder_rails.detail_target_m],
+    ['rivet-detail','front-portal',[stations[7].x,2.91,1.14]],
+    ['footer-detail','front-portal',[stations[7].x,2.91,1.14]],
+    ['bow-footers','corner-angles',railStudy.seam_truss.target_m],
   ]) {
     for (const piece of [shoe,web,skin,fixedBoard]) piece.pbrMetallicRoughness.baseColorFactor = [...color];
     location.hash = '#'+hash;
@@ -267,4 +271,26 @@ test('More can open and close the windows and storage bays from the default and 
     assert.equal(actions.get(button.dataset.group).time, 0);
   }
   controls.dispose();
+});
+
+test('Phase 1 shows disjoint Party and Road poses and 15 pairs of provisional footers', () => {
+  assert.equal(stations.filter(s=>s.end).length,2);
+  assert.equal(stations.filter(s=>!s.end).length,13);
+  assert.equal(new Set(stations.map(s=>s.id)).size,15);
+  for(const station of stations){
+    assert.equal(station.measured,false);
+    for(const sign of [1,-1]){
+      const p=footer(station,sign);
+      assert.equal(p.length,84*9);
+      assert.ok(p.every(Number.isFinite));
+      assert.ok(p.every((n,i)=>i%3!==2||sign*n>0));
+    }
+  }
+  for(const road of [true,false]) for(const workshop of [true,false]){
+    assert.equal(shown('Panel_01',road,workshop),false);
+    assert.equal(shown('Workshop_bus_Exterior_enamel',road,workshop),!workshop);
+    assert.equal(shown('Workshop_deckframe_Shoulder21_fixed_joint',road,workshop),true);
+    assert.equal(shown('Workshop_deckframe_Rail16_folded_hot pink',road,workshop),road);
+    assert.equal(shown('Workshop_equipment_Rev12_event_guard',road,workshop),!road);
+  }
 });
